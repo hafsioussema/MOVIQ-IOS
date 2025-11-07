@@ -1,0 +1,94 @@
+import Foundation
+
+enum APIError: Error {
+    case invalidURL
+    case noData
+    case decodingError
+    case networkError(Error)
+    case httpError(Int)
+}
+
+class APIService {
+    static let shared = APIService()
+    private let baseURL = "http://localhost:3000" // Remplacez par l'URL de votre API NestJS
+    
+    private init() {}
+    
+    func makeRequest<T: Codable>(
+        endpoint: String,
+        method: String = "GET",
+        body: Data? = nil,
+        headers: [String: String]? = nil
+    ) async throws -> T {
+        guard let url = URL(string: baseURL + endpoint) else {
+            throw APIError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        if let headers = headers {
+            for (key, value) in headers {
+                request.setValue(value, forHTTPHeaderField: key)
+            }
+        }
+
+        if let body = body {
+            request.httpBody = body
+        }
+
+        // Retry logic for transient network errors (e.g., server restarting)
+        let maxAttempts = 3
+        var attempt = 0
+        var lastNetworkError: Error?
+
+        while attempt < maxAttempts {
+            attempt += 1
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+
+                guard let httpResponse = response as? HTTPURLResponse else {
+                    throw APIError.networkError(NSError(domain: "", code: -1))
+                }
+
+                guard (200...299).contains(httpResponse.statusCode) else {
+                    throw APIError.httpError(httpResponse.statusCode)
+                }
+
+                let decoder = JSONDecoder()
+                decoder.keyDecodingStrategy = .convertFromSnakeCase
+
+                return try decoder.decode(T.self, from: data)
+            } catch _ as DecodingError {
+                // Decoding won't succeed by retrying; return immediately
+                throw APIError.decodingError
+            } catch {
+                // For network errors, retry a few times with backoff
+                lastNetworkError = error
+
+                // If it's an HTTP error (server responded with status), don't retry
+                if let apiErr = error as? APIError {
+                    switch apiErr {
+                    case .httpError:
+                        throw apiErr
+                    default:
+                        break
+                    }
+                }
+
+                // If underlying is URLError or connectivity issue, retry
+                if attempt < maxAttempts {
+                    let backoffMillis = UInt64(300 * pow(2.0, Double(attempt - 1)))
+                    try? await Task.sleep(nanoseconds: backoffMillis * 1_000_000)
+                    continue
+                } else {
+                    throw APIError.networkError(lastNetworkError ?? NSError(domain: "", code: -1))
+                }
+            }
+        }
+
+        // Fallback
+        throw APIError.networkError(lastNetworkError ?? NSError(domain: "", code: -1))
+    }
+}
