@@ -70,6 +70,8 @@ class RegisterViewModel: ObservableObject {
                 passwordError = "Password is required."
             } else if password.count < 6 {
                 passwordError = "At least 6 characters."
+            } else if !password.contains(where: { $0.isNumber }) {
+                passwordError = "Must contain at least one number."
             }
         }
         
