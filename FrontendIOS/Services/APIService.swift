@@ -57,9 +57,29 @@ class APIService {
                 }
 
                 let decoder = JSONDecoder()
-                decoder.keyDecodingStrategy = .convertFromSnakeCase
+                // Don't convert from snake_case - backend uses camelCase
+                // decoder.keyDecodingStrategy = .convertFromSnakeCase
+                
+                // Log response for debugging
+                if let responseString = String(data: data, encoding: .utf8) {
+                    print("📥 API Response: \(responseString.isEmpty ? "(empty)" : responseString)")
+                }
 
-                return try decoder.decode(T.self, from: data)
+                do {
+                    // Handle empty responses
+                    if data.isEmpty || String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespaces).isEmpty == true {
+                        print("⚠️ Empty response body received")
+                        // Try to decode as empty JSON object
+                        let emptyData = "{}".data(using: .utf8) ?? data
+                        return try decoder.decode(T.self, from: emptyData)
+                    }
+                    
+                    return try decoder.decode(T.self, from: data)
+                } catch let decodingError {
+                    print("❌ Decoding Error: \(decodingError)")
+                    print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+                    throw APIError.decodingError
+                }
             } catch _ as DecodingError {
                 // Decoding won't succeed by retrying; return immediately
                 throw APIError.decodingError
