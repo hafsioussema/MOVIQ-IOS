@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct ResetPasswordView: View {
+    let resetToken: String
+    
     @StateObject private var vm = ResetPasswordViewModel()
     @Environment(\.dismiss) private var dismiss
     @State private var showPassword = false
@@ -106,7 +108,10 @@ struct ResetPasswordView: View {
             }
             
             // 🟣 Bouton "Reset Password"
-            Button(action: vm.resetPassword) {
+            Button(action: {
+                vm.resetToken = resetToken
+                vm.resetPassword()
+            }) {
                 if vm.isLoading {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
@@ -160,6 +165,6 @@ struct ResetPasswordView: View {
 
 #Preview {
     NavigationStack {
-        ResetPasswordView()
+        ResetPasswordView(resetToken: "")
     }
 }

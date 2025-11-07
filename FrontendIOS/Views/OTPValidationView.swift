@@ -41,6 +41,8 @@ struct OTPValidationView: View {
                     .frame(width: 0, height: 0)
                     .opacity(0.05)
                     .onAppear {
+                        vm.contact = destination
+                        vm.method = method == .email ? "email" : "sms"
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                             self.isFocused = true
                         }
@@ -84,7 +86,7 @@ struct OTPValidationView: View {
         .background(Color.lightBackground.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $vm.isSuccess) {
-            ResetPasswordView()
+            ResetPasswordView(resetToken: vm.resetToken)
         }
     }
     

@@ -6,6 +6,7 @@ enum ResetMethod {
     case sms
 }
 
+@MainActor
 class ForgotPasswordViewModel: ObservableObject {
     @Published var method: ResetMethod = .email
     @Published var email = ""
@@ -60,9 +61,33 @@ class ForgotPasswordViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            self.isLoading = false
-            self.isSuccess = true
+        let contact = method == .email ? email : phone
+        
+        Task {
+            do {
+                try await AuthService.shared.sendOtp(contact: contact)
+                self.isLoading = false
+                self.isSuccess = true
+            } catch let error as APIError {
+                self.isLoading = false
+                switch error {
+                case .httpError(let code):
+                    if code == 404 {
+                        self.errorMessage = "Email or phone not found."
+                    } else {
+                        self.errorMessage = "Error: \(code)"
+                    }
+                case .networkError:
+                    self.errorMessage = "Network error. Please try again."
+                case .decodingError:
+                    self.errorMessage = "Invalid response from server."
+                default:
+                    self.errorMessage = "An error occurred."
+                }
+            } catch {
+                self.isLoading = false
+                self.errorMessage = "Unexpected error: \(error.localizedDescription)"
+            }
         }
     }
 }
