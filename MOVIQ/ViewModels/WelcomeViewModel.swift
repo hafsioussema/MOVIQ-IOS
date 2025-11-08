@@ -8,8 +8,9 @@ class WelcomeViewModel: ObservableObject {
     @Published var isUploadingAvatar = false
     @Published var isCompletingSetup = false
     @Published var uploadError: String? = nil
-    @Published var navigateToHome = false
     @Published var hasUploadedAvatar = false
+    
+    var onSetupComplete: (() -> Void)?
 
     init(data: OnboardingData) {
         self.onboardingData = data
@@ -77,8 +78,8 @@ class WelcomeViewModel: ObservableObject {
             print("📤 Completing user setup...")
             try await AuthService.shared.completeSetup()
             
-            print("✅ Setup completed - navigating to Home")
-            navigateToHome = true
+            print("✅ Setup completed - notifying parent")
+            onSetupComplete?()
             
         } catch APIError.httpError(let code) {
             uploadError = "Server error (\(code)). Could not complete setup."

@@ -2,7 +2,9 @@ import SwiftUI
 import AVKit
 
 struct ProfileView: View {
+    @EnvironmentObject var appViewModel: AppViewModel
     @Environment(\.dismiss) private var dismiss
+    @State private var isLoggingOut = false
     
     @State private var userName = "John Doe"
     @State private var userEmail = "john.doe@moviq.com"
@@ -31,18 +33,36 @@ struct ProfileView: View {
                         
                         // 👤 Avatar + Nom utilisateur
                         VStack(spacing: 12) {
-                            Image(systemName: "person.crop.circle.fill")
-                                .resizable()
-                                .scaledToFit()
+                            // Show avatar if available
+                            if let avatarURL = appViewModel.userProfile?.avatar,
+                               let url = URL(string: APIService.shared.baseURL + "/uploads/" + avatarURL) {
+                                AsyncImage(url: url) { image in
+                                    image
+                                        .resizable()
+                                        .scaledToFill()
+                                } placeholder: {
+                                    Image(systemName: "person.crop.circle.fill")
+                                        .resizable()
+                                        .scaledToFit()
+                                }
                                 .frame(width: 120, height: 120)
+                                .clipShape(Circle())
                                 .foregroundColor(.primaryPurple)
                                 .shadow(color: .primaryPurple.opacity(0.3), radius: 10, x: 0, y: 5)
+                            } else {
+                                Image(systemName: "person.crop.circle.fill")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 120, height: 120)
+                                    .foregroundColor(.primaryPurple)
+                                    .shadow(color: .primaryPurple.opacity(0.3), radius: 10, x: 0, y: 5)
+                            }
                             
-                            Text(userName)
+                            Text(appViewModel.userProfile?.username ?? userName)
                                 .font(.title2.bold())
                                 .foregroundColor(.white)
                             
-                            Text(userEmail)
+                            Text(appViewModel.userProfile?.email ?? userEmail)
                                 .font(.subheadline)
                                 .foregroundColor(.white.opacity(0.8))
                         }
@@ -50,9 +70,14 @@ struct ProfileView: View {
                         
                         // 📋 Informations utilisateur
                         VStack(alignment: .leading, spacing: 12) {
-                            ProfileRow(title: "Full Name", value: userName)
-                            ProfileRow(title: "Email", value: userEmail)
-                            ProfileRow(title: "Role", value: userRole)
+                            ProfileRow(title: "Username", value: appViewModel.userProfile?.username ?? userName)
+                            ProfileRow(title: "Email", value: appViewModel.userProfile?.email ?? userEmail)
+                            if let gender = appViewModel.userProfile?.gender {
+                                ProfileRow(title: "Gender", value: gender == "boy" ? "Male" : "Female")
+                            }
+                            if let bio = appViewModel.userProfile?.bio {
+                                ProfileRow(title: "Bio", value: bio)
+                            }
                         }
                         .padding()
                         .background(Color.white.opacity(0.9))
@@ -74,19 +99,30 @@ struct ProfileView: View {
                         
                         // 🚪 Bouton de déconnexion
                         Button {
-                            AuthService.shared.logout()
-                            dismiss()
+                            Task {
+                                isLoggingOut = true
+                                await appViewModel.logout()
+                                isLoggingOut = false
+                            }
                         } label: {
-                            Text("Log out")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.red)
-                                .cornerRadius(25)
-                                .shadow(radius: 4)
-                                .padding(.horizontal)
+                            HStack {
+                                if isLoggingOut {
+                                    ProgressView()
+                                        .tint(.white)
+                                } else {
+                                    Text("Log out")
+                                        .font(.headline)
+                                }
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.red)
+                            .cornerRadius(25)
+                            .shadow(radius: 4)
+                            .padding(.horizontal)
                         }
+                        .disabled(isLoggingOut)
                         .padding(.bottom, 40)
                     }
                 }

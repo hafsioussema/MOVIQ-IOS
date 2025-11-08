@@ -3,6 +3,7 @@ import PhotosUI
 
 struct WelcomeView: View {
     @StateObject var viewModel: WelcomeViewModel
+    @EnvironmentObject var appViewModel: AppViewModel
     @State private var showGreeting = false
     @State private var showAvatar = false
     @State private var showUploadButton = false
@@ -51,7 +52,11 @@ struct WelcomeView: View {
                     ZStack {
                         Circle()
                             .stroke(
-                                LinearGradient(colors: [.purple, .pink.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                LinearGradient(
+                                    colors: [.purple, .pink.opacity(0.8)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
                                 lineWidth: 5
                             )
                             .frame(width: 190, height: 190)
@@ -72,8 +77,7 @@ struct WelcomeView: View {
                             AsyncImage(url: viewModel.avatarURL) { image in
                                 image.resizable()
                             } placeholder: {
-                                ProgressView()
-                                    .tint(.white)
+                                ProgressView().tint(.white)
                             }
                             .scaledToFill()
                             .frame(width: 170, height: 170)
@@ -178,26 +182,23 @@ struct WelcomeView: View {
                 Spacer()
             }
             .padding(.horizontal, 20)
-
-            // 🚀 Navigation to Home
-            NavigationLink(
-                destination: HomeView()
-                    .navigationBarBackButtonHidden(true),
-                isActive: $viewModel.navigateToHome
-            ) {
-                EmptyView()
-            }
-            .hidden()
         }
-        // 🌈 Animations à l’apparition
+        // 🌈 Animations à l'apparition
         .onAppear {
             withAnimation(.easeIn(duration: 0.9)) { showGreeting = true }
+
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 withAnimation(.spring(response: 0.7, dampingFraction: 0.8)) { showAvatar = true }
                 animateGlow = true
             }
+
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
                 withAnimation(.easeIn(duration: 0.6)) { showUploadButton = true }
+            }
+
+            // ✅ Callback pour désactiver l'onboarding une fois terminé
+            viewModel.onSetupComplete = {
+                appViewModel.shouldShowOnboarding = false
             }
         }
     }
@@ -214,4 +215,5 @@ struct WelcomeView: View {
             )
         )
     )
+    .environmentObject(AppViewModel())
 }

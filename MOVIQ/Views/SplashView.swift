@@ -2,7 +2,8 @@ import SwiftUI
 import AVKit
 
 struct SplashView: View {
-    @State private var isActive = false
+    @StateObject private var appViewModel = AppViewModel()
+    @State private var showSplash = true
     @State private var animateLogo = false
     @State private var animateText = false
     @State private var animateGlow = false
@@ -10,11 +11,42 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            // 🎥 Fond vidéo MOVIQ
+            if showSplash {
+                splashScreen
+                    .transition(.opacity)
+            } else {
+                // ✅ Main content based on authentication state
+                if appViewModel.isCheckingAuth {
+                    loadingView
+                } else if appViewModel.isAuthenticated {
+                    if appViewModel.shouldShowOnboarding {
+                        OnboardingView(username: appViewModel.userProfile?.username ?? "")
+                            .environmentObject(appViewModel)
+                            .transition(.opacity)
+                    } else {
+                        HomeView()
+                            .environmentObject(appViewModel)
+                            .transition(.opacity)
+                    }
+                } else {
+                    LoginView()
+                        .environmentObject(appViewModel)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.5), value: showSplash)
+        .onAppear {
+            startAnimations()
+        }
+    }
+
+    // MARK: - Splash Screen
+    private var splashScreen: some View {
+        ZStack {
             VideoBackgroundView(videoName: "background_video")
                 .ignoresSafeArea()
-            
-            // 🌌 Dégradé lumineux pour profondeur
+
             LinearGradient(
                 colors: [
                     Color.black.opacity(0.55),
@@ -26,9 +58,8 @@ struct SplashView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 40) {
-                // 🌀 Logo MOVIQ (animation d’entrée + sortie)
+                // 🌀 Logo MOVIQ
                 ZStack {
-                    // Halo violet-bleu animé
                     Circle()
                         .fill(
                             RadialGradient(
@@ -46,16 +77,15 @@ struct SplashView: View {
                         .blur(radius: animateGlow ? 60 : 30)
                         .scaleEffect(animateGlow ? 1.1 : 0.9)
                         .animation(.easeInOut(duration: 2).repeatForever(autoreverses: true), value: animateGlow)
-                    
-                    // Logo MOVIQ
+
                     Image("moviq_logo")
                         .resizable()
                         .scaledToFit()
                         .frame(width: animateLogo ? 200 : 90, height: animateLogo ? 200 : 90)
                         .opacity(animateLogo ? 1 : 0)
                         .scaleEffect(exitAnimation ? 3.0 : (animateLogo ? 1 : 0.6))
-                        .shadow(color: Color.white.opacity(0.8), radius: 35)
-                        .shadow(color: Color.primaryPurple.opacity(0.9), radius: 45)
+                        .shadow(color: .white.opacity(0.8), radius: 35)
+                        .shadow(color: .primaryPurple.opacity(0.9), radius: 45)
                         .animation(.easeOut(duration: 1.2), value: animateLogo)
                         .animation(.easeInOut(duration: 0.8), value: exitAnimation)
                 }
@@ -67,9 +97,9 @@ struct SplashView: View {
                         .foregroundColor(.white)
                         .opacity(animateText ? 1 : 0)
                         .scaleEffect(animateText ? 1 : 0.8)
-                        .shadow(color: Color.primaryPurple.opacity(0.9), radius: 20)
+                        .shadow(color: .primaryPurple.opacity(0.9), radius: 20)
                         .animation(.easeOut(duration: 1.0).delay(0.5), value: animateText)
-                    
+
                     Text("Connecting unique talents with opportunity.")
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.9))
@@ -78,33 +108,41 @@ struct SplashView: View {
                         .animation(.easeOut(duration: 1.0).delay(0.8), value: animateText)
                 }
             }
-            .onAppear {
-                animateLogo = true
-                animateText = true
-                animateGlow = true
+        }
+    }
 
-                // ⏳ Lancer l'animation de sortie avant la transition
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
-                    withAnimation(.easeInOut(duration: 0.8)) {
-                        exitAnimation = true
-                    }
-                }
-
-                // 🚀 Transition vers LoginView
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
-                    withAnimation(.easeInOut(duration: 0.9)) {
-                        isActive = true
-                    }
-                }
+    // MARK: - Loading View
+    private var loadingView: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VStack(spacing: 20) {
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: .primaryPurple))
+                    .scaleEffect(1.5)
+                Text("Loading...")
+                    .foregroundColor(.white)
+                    .font(.subheadline)
             }
+        }
+    }
 
-            if isActive {
-                LoginView()
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .trailing).combined(with: .opacity),
-                        removal: .opacity)
-                    )
-                    .zIndex(1)
+    // MARK: - Animations
+    private func startAnimations() {
+        animateLogo = true
+        animateText = true
+        animateGlow = true
+
+        // 🔁 Exit animation
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+            withAnimation(.easeInOut(duration: 0.8)) {
+                exitAnimation = true
+            }
+        }
+
+        // 🚀 Transition vers le contenu principal
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+            withAnimation(.easeInOut(duration: 0.9)) {
+                showSplash = false
             }
         }
     }

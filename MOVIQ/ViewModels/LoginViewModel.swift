@@ -10,11 +10,10 @@ class LoginViewModel: ObservableObject {
     @Published var isValid = false
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
-    @Published var isAuthenticated = false // ✅ Navigation
-    @Published var navigateToOnboarding = false // ✅ Navigation to onboarding
-    @Published var navigateToWelcome = false
     @Published var username: String = ""
     @Published var userProfile: UserProfile? = nil
+    
+    var onLoginSuccess: ((UserProfile) -> Void)?
 
     
     @Published var hasEditedEmail = false
@@ -99,20 +98,16 @@ class LoginViewModel: ObservableObject {
         isLoading = false
     }
     
-    /// Check if user has completed setup and navigate accordingly
+    /// Check if user has completed setup and notify parent
     private func checkUserSetupStatus() async {
         do {
             let profile = try await AuthService.shared.getUserProfile()
             userProfile = profile
             username = profile.username
             
-            if profile.hasCompletedSetup {
-                print("✅ User has completed setup - navigating to Home")
-                isAuthenticated = true
-            } else {
-                print("⚠️ User has not completed setup - navigating to Onboarding")
-                navigateToOnboarding = true
-            }
+            // Notify parent (AppViewModel) via callback
+            onLoginSuccess?(profile)
+            
         } catch {
             print("❌ Error fetching user profile: \(error)")
             errorMessage = "Unable to fetch user profile. Please try again."

@@ -72,6 +72,7 @@ final class PlayerView: UIView {
 // MARK: - 🧩 LoginView
 struct LoginView: View {
     @StateObject private var vm = LoginViewModel()
+    @EnvironmentObject var appViewModel: AppViewModel
     @State private var showPassword = false
 
     var body: some View {
@@ -290,13 +291,18 @@ struct LoginView: View {
                     .padding(.bottom, 20)
                 }
                 .navigationBarHidden(true)
-                .navigationDestination(isPresented: $vm.isAuthenticated) {
-                    HomeView()
-                        .navigationBarBackButtonHidden(true)
-                }
-                .navigationDestination(isPresented: $vm.navigateToOnboarding) {
-                    OnboardingView(username: vm.username)
-                        .navigationBarBackButtonHidden(true)
+                .onAppear {
+                    // Connect login success callback to AppViewModel
+                    vm.onLoginSuccess = { profile in
+                        appViewModel.userProfile = profile
+                        if profile.hasCompletedSetup {
+                            appViewModel.isAuthenticated = true
+                            appViewModel.shouldShowOnboarding = false
+                        } else {
+                            appViewModel.isAuthenticated = true
+                            appViewModel.shouldShowOnboarding = true
+                        }
+                    }
                 }
             }
         }

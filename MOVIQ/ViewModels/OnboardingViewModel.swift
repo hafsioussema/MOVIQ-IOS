@@ -11,6 +11,7 @@ class OnboardingViewModel: ObservableObject {
     @Published var isSaving = false
     @Published var saveError: String? = nil
     
+    
     init(username: String = "") {
         self.username = username
     }

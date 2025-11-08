@@ -14,9 +14,44 @@ class AuthService {
         return UserDefaults.standard.string(forKey: tokenKey)
     }
     
-    func logout() {
+    func isLoggedIn() -> Bool {
+        return getToken() != nil
+    }
+    
+    func logout() async throws {
+        guard let token = getToken() else {
+            print("⚠️ No token found, clearing local data")
+            clearLocalData()
+            return
+        }
+        
+        print("📤 Logging out user...")
+        
+        do {
+            // Call backend logout endpoint
+            struct LogoutResponse: Codable {
+                let message: String?
+            }
+            
+            let _: LogoutResponse = try await APIService.shared.makeRequest(
+                endpoint: "/auth/logout",
+                method: "POST",
+                headers: ["Authorization": "Bearer \(token)"]
+            )
+            
+            print("✅ Logout successful on backend")
+            
+        } catch {
+            print("⚠️ Backend logout failed: \(error), clearing local data anyway")
+            // Continue to clear local data even if backend call fails
+        }
+        
+        clearLocalData()
+    }
+    
+    private func clearLocalData() {
         UserDefaults.standard.removeObject(forKey: tokenKey)
-        print("👋 User logged out")
+        print("👋 User logged out - local data cleared")
     }
     
     // MARK: - User Profile Operations
