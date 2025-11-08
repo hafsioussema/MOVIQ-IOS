@@ -7,26 +7,26 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		FAFDEF922EB7D52C008804D2 /* FrontendIOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FrontendIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FAFDEF922EB7D52C008804D2 /* MOVIQ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MOVIQ.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		429D46602EBE0CB500A0E90B /* Exceptions for "FrontendIOS" folder in "FrontendIOS" target */ = {
+		429D46602EBE0CB500A0E90B /* Exceptions for "MOVIQ" folder in "MOVIQ" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = FAFDEF912EB7D52C008804D2 /* FrontendIOS */;
+			target = FAFDEF912EB7D52C008804D2 /* MOVIQ */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		FAFDEF942EB7D52C008804D2 /* FrontendIOS */ = {
+		FAFDEF942EB7D52C008804D2 /* MOVIQ */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				429D46602EBE0CB500A0E90B /* Exceptions for "FrontendIOS" folder in "FrontendIOS" target */,
+				429D46602EBE0CB500A0E90B /* Exceptions for "MOVIQ" folder in "MOVIQ" target */,
 			);
-			path = FrontendIOS;
+			path = MOVIQ;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -45,7 +45,7 @@
 		FAFDEF892EB7D52C008804D2 = {
 			isa = PBXGroup;
 			children = (
-				FAFDEF942EB7D52C008804D2 /* FrontendIOS */,
+				FAFDEF942EB7D52C008804D2 /* MOVIQ */,
 				FAFDEF932EB7D52C008804D2 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -53,7 +53,7 @@
 		FAFDEF932EB7D52C008804D2 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				FAFDEF922EB7D52C008804D2 /* FrontendIOS.app */,
+				FAFDEF922EB7D52C008804D2 /* MOVIQ.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -61,9 +61,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		FAFDEF912EB7D52C008804D2 /* FrontendIOS */ = {
+		FAFDEF912EB7D52C008804D2 /* MOVIQ */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = FAFDEF9D2EB7D52D008804D2 /* Build configuration list for PBXNativeTarget "FrontendIOS" */;
+			buildConfigurationList = FAFDEF9D2EB7D52D008804D2 /* Build configuration list for PBXNativeTarget "MOVIQ" */;
 			buildPhases = (
 				FAFDEF8E2EB7D52C008804D2 /* Sources */,
 				FAFDEF8F2EB7D52C008804D2 /* Frameworks */,
@@ -74,13 +74,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				FAFDEF942EB7D52C008804D2 /* FrontendIOS */,
+				FAFDEF942EB7D52C008804D2 /* MOVIQ */,
 			);
-			name = FrontendIOS;
+			name = MOVIQ;
 			packageProductDependencies = (
 			);
-			productName = FrontendIOS;
-			productReference = FAFDEF922EB7D52C008804D2 /* FrontendIOS.app */;
+			productName = MOVIQ;
+			productReference = FAFDEF922EB7D52C008804D2 /* MOVIQ.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -98,7 +98,7 @@
 					};
 				};
 			};
-			buildConfigurationList = FAFDEF8D2EB7D52C008804D2 /* Build configuration list for PBXProject "FrontendIOS" */;
+			buildConfigurationList = FAFDEF8D2EB7D52C008804D2 /* Build configuration list for PBXProject "MOVIQ" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -112,7 +112,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				FAFDEF912EB7D52C008804D2 /* FrontendIOS */,
+				FAFDEF912EB7D52C008804D2 /* MOVIQ */,
 			);
 		};
 /* End PBXProject section */
@@ -190,6 +190,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_FILE = "MOVIQ/Info.plist\n";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -247,6 +248,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_FILE = "MOVIQ/Info.plist\n";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -266,7 +268,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = FrontendIOS/Info.plist;
+				INFOPLIST_FILE = MOVIQ/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -277,7 +279,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = tn.esprit.FrontendIOS;
+				PRODUCT_BUNDLE_IDENTIFIER = tn.esprit.MOVIQ;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -294,7 +296,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = FrontendIOS/Info.plist;
+				INFOPLIST_FILE = MOVIQ/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -305,7 +307,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = tn.esprit.FrontendIOS;
+				PRODUCT_BUNDLE_IDENTIFIER = tn.esprit.MOVIQ;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -316,7 +318,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		FAFDEF8D2EB7D52C008804D2 /* Build configuration list for PBXProject "FrontendIOS" */ = {
+		FAFDEF8D2EB7D52C008804D2 /* Build configuration list for PBXProject "MOVIQ" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FAFDEF9B2EB7D52D008804D2 /* Debug */,
@@ -325,7 +327,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		FAFDEF9D2EB7D52D008804D2 /* Build configuration list for PBXNativeTarget "FrontendIOS" */ = {
+		FAFDEF9D2EB7D52D008804D2 /* Build configuration list for PBXNativeTarget "MOVIQ" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FAFDEF9E2EB7D52D008804D2 /* Debug */,
