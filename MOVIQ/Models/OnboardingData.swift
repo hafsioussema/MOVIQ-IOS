@@ -27,12 +27,12 @@ let onboardingPages = [
 
 
 struct OnboardingData {
-    let fullName: String
+    let username: String
     let gender: String
     let dateOfBirth: Date
     let bio: String?
 
-    // Calcul automatique de l’âge
+    // Calcul automatique de l'âge
     var age: Int {
         let calendar = Calendar.current
         let components = calendar.dateComponents([.year], from: dateOfBirth, to: Date())

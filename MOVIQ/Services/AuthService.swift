@@ -19,6 +19,132 @@ class AuthService {
         print("👋 User logged out")
     }
     
+    // MARK: - User Profile Operations
+    
+    /// Get current user profile
+    func getUserProfile() async throws -> UserProfile {
+        guard let token = getToken() else {
+            throw APIError.noData
+        }
+        
+        print("📤 Fetching user profile...")
+        
+        let profile: UserProfile = try await APIService.shared.makeRequest(
+            endpoint: "/user/me",
+            method: "GET",
+            headers: ["Authorization": "Bearer \(token)"]
+        )
+        
+        print("✅ User profile fetched successfully")
+        print("   Has completed setup: \(profile.hasCompletedSetup)")
+        
+        return profile
+    }
+    
+    /// Update user profile data
+    func updateUserProfile(dateOfBirth: String, gender: String, bio: String?) async throws {
+        guard let token = getToken() else {
+            throw APIError.noData
+        }
+        
+        let updateData = UpdateUserData(
+            dateOfBirth: dateOfBirth,
+            gender: gender,
+            bio: bio
+        )
+        
+        guard let jsonData = try? JSONEncoder().encode(updateData) else {
+            throw APIError.noData
+        }
+        
+        print("📤 Updating user profile...")
+        if let jsonString = String(data: jsonData, encoding: .utf8) {
+            print("   Request body: \(jsonString)")
+        }
+        
+        let _: UserProfile = try await APIService.shared.makeRequest(
+            endpoint: "/user/me",
+            method: "PATCH",
+            body: jsonData,
+            headers: ["Authorization": "Bearer \(token)"]
+        )
+        
+        print("✅ User profile updated successfully")
+    }
+    
+    /// Upload user avatar
+    func uploadAvatar(imageData: Data) async throws -> String {
+        guard let token = getToken() else {
+            throw APIError.noData
+        }
+        
+        guard let url = URL(string: APIService.shared.baseURL + "/user/avatar") else {
+            throw APIError.invalidURL
+        }
+        
+        print("📤 Uploading avatar...")
+        
+        let boundary = UUID().uuidString
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        
+        var body = Data()
+        
+        // Add image data
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"avatar.jpg\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: image/jpeg\r\n\r\n".data(using: .utf8)!)
+        body.append(imageData)
+        body.append("\r\n".data(using: .utf8)!)
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+        
+        request.httpBody = body
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw APIError.networkError(NSError(domain: "", code: -1))
+        }
+        
+        guard (200...299).contains(httpResponse.statusCode) else {
+            throw APIError.httpError(httpResponse.statusCode)
+        }
+        
+        struct AvatarResponse: Codable {
+            let message: String?
+            let avatar: String?
+        }
+        
+        let decoder = JSONDecoder()
+        let avatarResponse = try decoder.decode(AvatarResponse.self, from: data)
+        
+        print("✅ Avatar uploaded successfully")
+        return avatarResponse.avatar ?? ""
+    }
+    
+    /// Complete user setup
+    func completeSetup() async throws {
+        guard let token = getToken() else {
+            throw APIError.noData
+        }
+        
+        print("📤 Completing user setup...")
+        
+        struct CompleteSetupResponse: Codable {
+            let hasCompletedSetup: Bool
+        }
+        
+        let _: CompleteSetupResponse = try await APIService.shared.makeRequest(
+            endpoint: "/auth/complete-setup",
+            method: "POST",
+            headers: ["Authorization": "Bearer \(token)"]
+        )
+        
+        print("✅ User setup completed successfully")
+    }
+    
     // MARK: - OTP Operations
     
     /// Send OTP to email or phone

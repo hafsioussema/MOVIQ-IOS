@@ -292,6 +292,11 @@ struct LoginView: View {
                 .navigationBarHidden(true)
                 .navigationDestination(isPresented: $vm.isAuthenticated) {
                     HomeView()
+                        .navigationBarBackButtonHidden(true)
+                }
+                .navigationDestination(isPresented: $vm.navigateToOnboarding) {
+                    OnboardingView(username: vm.username)
+                        .navigationBarBackButtonHidden(true)
                 }
             }
         }

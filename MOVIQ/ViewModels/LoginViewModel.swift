@@ -11,8 +11,10 @@ class LoginViewModel: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
     @Published var isAuthenticated = false // ✅ Navigation
+    @Published var navigateToOnboarding = false // ✅ Navigation to onboarding
     @Published var navigateToWelcome = false
-    @Published var fullName: String = ""
+    @Published var username: String = ""
+    @Published var userProfile: UserProfile? = nil
 
     
     @Published var hasEditedEmail = false
@@ -80,7 +82,10 @@ class LoginViewModel: ObservableObject {
             if let token = response.accessToken {
                 print("✅ Auth success: \(token)")
                 AuthService.shared.saveToken(token)
-                isAuthenticated = true
+                
+                // ✅ Check user profile to determine navigation
+                await checkUserSetupStatus()
+                
             } else {
                 errorMessage = response.message ?? "Unexpected response from server."
             }
@@ -92,5 +97,26 @@ class LoginViewModel: ObservableObject {
         }
         
         isLoading = false
+    }
+    
+    /// Check if user has completed setup and navigate accordingly
+    private func checkUserSetupStatus() async {
+        do {
+            let profile = try await AuthService.shared.getUserProfile()
+            userProfile = profile
+            username = profile.username
+            
+            if profile.hasCompletedSetup {
+                print("✅ User has completed setup - navigating to Home")
+                isAuthenticated = true
+            } else {
+                print("⚠️ User has not completed setup - navigating to Onboarding")
+                navigateToOnboarding = true
+            }
+        } catch {
+            print("❌ Error fetching user profile: \(error)")
+            errorMessage = "Unable to fetch user profile. Please try again."
+            isLoading = false
+        }
     }
 }

@@ -88,7 +88,7 @@ struct WelcomeView: View {
                 // 👤 Nom, âge, bio
                 if showAvatar {
                     VStack(spacing: 6) {
-                        Text("\(viewModel.onboardingData.fullName), \(viewModel.onboardingData.age) years old")
+                        Text("\(viewModel.onboardingData.username), \(viewModel.onboardingData.age) years old")
                             .font(.title3.weight(.semibold))
                             .foregroundColor(.white)
                             .transition(.opacity)
@@ -104,36 +104,73 @@ struct WelcomeView: View {
                     }
                 }
 
-                // 📸 Bouton de mise à jour de photo
+                // 📸 Bouton de mise à jour de photo + Continue
                 if showUploadButton {
-                    PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        HStack {
-                            Image(systemName: "camera.fill")
-                                .font(.title3)
-                            Text("Upload My Photo")
-                                .fontWeight(.semibold)
-                        }
-                        .foregroundColor(.white)
-                        .padding(.vertical, 16)
-                        .padding(.horizontal, 50)
-                        .background(
-                            LinearGradient(
-                                colors: [.purple.opacity(0.8), .pink.opacity(0.8)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .cornerRadius(30)
-                        .shadow(color: .purple.opacity(0.5), radius: 10, y: 4)
-                        .scaleEffect(showUploadButton ? 1.0 : 0.8)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.7), value: showUploadButton)
-                    }
-                    .onChange(of: selectedPhoto) { _, newItem in
-                        Task {
-                            if let data = try? await newItem?.loadTransferable(type: Data.self),
-                               let image = UIImage(data: data) {
-                                viewModel.updateAvatar(with: image)
+                    VStack(spacing: 20) {
+                        // Upload photo
+                        PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                            HStack {
+                                Image(systemName: "camera.fill")
+                                    .font(.title3)
+                                Text("Upload My Photo")
+                                    .fontWeight(.semibold)
                             }
+                            .foregroundColor(.white)
+                            .padding(.vertical, 16)
+                            .padding(.horizontal, 50)
+                            .background(
+                                LinearGradient(
+                                    colors: [.purple.opacity(0.8), .pink.opacity(0.8)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .cornerRadius(30)
+                            .shadow(color: .purple.opacity(0.5), radius: 10, y: 4)
+                            .scaleEffect(showUploadButton ? 1.0 : 0.8)
+                            .animation(.spring(response: 0.6, dampingFraction: 0.7), value: showUploadButton)
+                        }
+                        .onChange(of: selectedPhoto) { _, newItem in
+                            Task {
+                                if let data = try? await newItem?.loadTransferable(type: Data.self),
+                                   let image = UIImage(data: data) {
+                                    viewModel.updateAvatar(with: image)
+                                }
+                            }
+                        }
+
+                        // Continue button
+                        Button {
+                            Task {
+                                await viewModel.completeSetupAndNavigate()
+                            }
+                        } label: {
+                            HStack {
+                                if viewModel.isCompletingSetup {
+                                    ProgressView().tint(.white)
+                                } else {
+                                    Text("Continue to MOVIQ")
+                                        .fontWeight(.bold)
+                                    Image(systemName: "arrow.right.circle.fill")
+                                        .font(.title3)
+                                }
+                            }
+                            .foregroundColor(.white)
+                            .padding(.vertical, 16)
+                            .padding(.horizontal, 40)
+                            .background(Color.primaryPurple)
+                            .cornerRadius(30)
+                            .shadow(color: .primaryPurple.opacity(0.5), radius: 10, y: 4)
+                        }
+                        .disabled(viewModel.isCompletingSetup)
+
+                        // ⚠️ Error message
+                        if let error = viewModel.uploadError {
+                            Text(error)
+                                .foregroundColor(.red)
+                                .font(.caption)
+                                .padding(.horizontal, 40)
+                                .multilineTextAlignment(.center)
                         }
                     }
                 }
@@ -141,6 +178,16 @@ struct WelcomeView: View {
                 Spacer()
             }
             .padding(.horizontal, 20)
+
+            // 🚀 Navigation to Home
+            NavigationLink(
+                destination: HomeView()
+                    .navigationBarBackButtonHidden(true),
+                isActive: $viewModel.navigateToHome
+            ) {
+                EmptyView()
+            }
+            .hidden()
         }
         // 🌈 Animations à l’apparition
         .onAppear {
@@ -160,7 +207,7 @@ struct WelcomeView: View {
     WelcomeView(
         viewModel: WelcomeViewModel(
             data: OnboardingData(
-                fullName: "Hafsi Oussema",
+                username: "Hafsi Oussema",
                 gender: "Male",
                 dateOfBirth: Date(timeIntervalSince1970: 915148800),
                 bio: "Passionate about creativity and mobile innovation."
