@@ -11,6 +11,9 @@ class LoginViewModel: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
     @Published var isAuthenticated = false // ✅ Navigation
+    @Published var navigateToWelcome = false
+    @Published var fullName: String = ""
+
     
     @Published var hasEditedEmail = false
     @Published var hasEditedPassword = false

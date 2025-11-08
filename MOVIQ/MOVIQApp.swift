@@ -1,18 +1,16 @@
-//
-//  FrontendIOSApp.swift
-//  FrontendIOS
-//
-//  Created by oussema on 02/11/2025.
-//
-
-import SwiftUI
+import SwiftUI  // ← OBLIGATOIRE
 
 @main
 struct MOVIQApp: App {
+    @AppStorage("hasSeenOnboarding") var hasSeenOnboarding = false
+
     var body: some Scene {
         WindowGroup {
-            SplashView()
+            if hasSeenOnboarding {
+                SplashView()
+            } else {
+                OnboardingView()
+            }
         }
     }
 }
-
