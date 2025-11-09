@@ -24,7 +24,7 @@ struct SplashView: View {
                             .environmentObject(appViewModel)
                             .transition(.opacity)
                     } else {
-                        HomeView()
+                        MainView()
                             .environmentObject(appViewModel)
                             .transition(.opacity)
                     }
@@ -83,7 +83,6 @@ struct SplashView: View {
                         .scaledToFit()
                         .frame(width: animateLogo ? 200 : 90, height: animateLogo ? 200 : 90)
                         .opacity(animateLogo ? 1 : 0)
-                        .scaleEffect(exitAnimation ? 3.0 : (animateLogo ? 1 : 0.6))
                         .shadow(color: .white.opacity(0.8), radius: 35)
                         .shadow(color: .primaryPurple.opacity(0.9), radius: 45)
                         .animation(.easeOut(duration: 1.2), value: animateLogo)
