@@ -3,21 +3,20 @@ import AVKit
 
 struct ProfileView: View {
     @EnvironmentObject var appViewModel: AppViewModel
-    @Environment(\.dismiss) private var dismiss
     @State private var isLoggingOut = false
-    
-    @State private var userName = "John Doe"
-    @State private var userEmail = "john.doe@moviq.com"
-    @State private var userRole = "Creative Talent"
-    
+
+    // Valeurs fallback
+    @State private var defaultAvatarBoy = "https://avatar.iran.liara.run/public/boy"
+    @State private var defaultAvatarGirl = "https://avatar.iran.liara.run/public/girl"
+
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎬 Fond vidéo animé depuis les Assets
+                // 🎬 Fond vidéo MOVIQ
                 VideoBackgroundView(videoName: "background_video")
                     .ignoresSafeArea()
-                
-                // 🌫️ Voile MOVIQ pour lisibilité
+
+                // 🌫️ Voile lisibilité
                 LinearGradient(
                     colors: [
                         Color.black.opacity(0.45),
@@ -27,77 +26,91 @@ struct ProfileView: View {
                     endPoint: .bottomTrailing
                 )
                 .ignoresSafeArea()
-                
-                ScrollView {
-                    VStack(spacing: 32) {
-                        
-                        // 👤 Avatar + Nom utilisateur
-                        VStack(spacing: 12) {
-                            // Show avatar if available
-                            if let avatarURL = appViewModel.userProfile?.avatar,
-                               let url = URL(string: APIService.shared.baseURL + "/uploads/" + avatarURL) {
-                                AsyncImage(url: url) { image in
-                                    image
-                                        .resizable()
-                                        .scaledToFill()
-                                } placeholder: {
-                                    Image(systemName: "person.crop.circle.fill")
-                                        .resizable()
-                                        .scaledToFit()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 30) {
+                        // 👤 Avatar + Nom
+                        VStack(spacing: 16) {
+                            let avatarURL: URL? = {
+                                if let avatar = appViewModel.userProfile?.avatar {
+                                    return URL(string: APIService.shared.baseURL + "/uploads/" + avatar)
+                                } else {
+                                    let gender = appViewModel.userProfile?.gender ?? "boy"
+                                    let username = appViewModel.userProfile?.username ?? "user"
+                                    let base = gender == "girl" ? defaultAvatarGirl : defaultAvatarBoy
+                                    return URL(string: "\(base)?username=\(username)")
                                 }
-                                .frame(width: 120, height: 120)
+                            }()
+
+                            ZStack {
+                                // Halo violet
+                                Circle()
+                                    .stroke(
+                                        AngularGradient(colors: [.purple, .pink, .purple], center: .center),
+                                        lineWidth: 5
+                                    )
+                                    .frame(width: 160, height: 160)
+                                    .shadow(color: .purple.opacity(0.6), radius: 15)
+
+                                AsyncImage(url: avatarURL) { phase in
+                                    if let image = phase.image {
+                                        image
+                                            .resizable()
+                                            .scaledToFill()
+                                    } else if phase.error != nil {
+                                        Image(systemName: "person.fill")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .padding(30)
+                                            .foregroundColor(.white.opacity(0.5))
+                                    } else {
+                                        ProgressView().tint(.white)
+                                    }
+                                }
+                                .frame(width: 140, height: 140)
                                 .clipShape(Circle())
-                                .foregroundColor(.primaryPurple)
-                                .shadow(color: .primaryPurple.opacity(0.3), radius: 10, x: 0, y: 5)
-                            } else {
-                                Image(systemName: "person.crop.circle.fill")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 120, height: 120)
-                                    .foregroundColor(.primaryPurple)
-                                    .shadow(color: .primaryPurple.opacity(0.3), radius: 10, x: 0, y: 5)
                             }
-                            
-                            Text(appViewModel.userProfile?.username ?? userName)
-                                .font(.title2.bold())
+
+                            Text(appViewModel.userProfile?.username ?? "User")
+                                .font(.title.bold())
                                 .foregroundColor(.white)
-                            
-                            Text(appViewModel.userProfile?.email ?? userEmail)
+
+                            Text(appViewModel.userProfile?.email ?? "")
                                 .font(.subheadline)
                                 .foregroundColor(.white.opacity(0.8))
                         }
                         .padding(.top, 60)
-                        
-                        // 📋 Informations utilisateur
-                        VStack(alignment: .leading, spacing: 12) {
-                            ProfileRow(title: "Username", value: appViewModel.userProfile?.username ?? userName)
-                            ProfileRow(title: "Email", value: appViewModel.userProfile?.email ?? userEmail)
-                            if let gender = appViewModel.userProfile?.gender {
-                                ProfileRow(title: "Gender", value: gender == "boy" ? "Male" : "Female")
-                            }
-                            if let bio = appViewModel.userProfile?.bio {
-                                ProfileRow(title: "Bio", value: bio)
-                            }
-                        }
-                        .padding()
-                        .background(Color.white.opacity(0.9))
-                        .cornerRadius(20)
-                        .shadow(color: .black.opacity(0.15), radius: 8)
-                        .padding(.horizontal)
-                        
-                        // ⚙️ Section des paramètres MOVIQ
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Account Settings")
-                                .font(.headline)
-                                .foregroundColor(.white)
+
+                        // 💬 Bio
+                        if let bio = appViewModel.userProfile?.bio {
+                            Text("“\(bio)”")
+                                .font(.callout.italic())
+                                .foregroundColor(.white.opacity(0.8))
                                 .padding(.horizontal)
-                            
-                            ProfileActionRow(icon: "key.fill", title: "Change Password", color: .orange)
-                            ProfileActionRow(icon: "bell.fill", title: "Notification Preferences", color: .blue)
-                            ProfileActionRow(icon: "info.circle.fill", title: "About MOVIQ", color: .green)
+                                .multilineTextAlignment(.center)
+                                .transition(.opacity)
                         }
-                        
-                        // 🚪 Bouton de déconnexion
+
+                        // 📋 Informations utilisateur (comme Android)
+                        VStack(spacing: 12) {
+                            GlassRow(icon: "person.fill", label: "Username", value: appViewModel.userProfile?.username ?? "-")
+                            GlassRow(icon: "envelope.fill", label: "Email", value: appViewModel.userProfile?.email ?? "-")
+
+                            if let gender = appViewModel.userProfile?.gender {
+                                GlassRow(icon: "figure.and.child.holdinghands", label: "Gender", value: gender == "boy" ? "Male" : "Female")
+                            }
+
+                            if let dob = appViewModel.userProfile?.dateOfBirth {
+                                GlassRow(icon: "calendar", label: "Date of Birth", value: String(dob.prefix(10)))
+                            }
+
+                            if let bio = appViewModel.userProfile?.bio {
+                                GlassRow(icon: "quote.bubble.fill", label: "Bio", value: bio)
+                            }
+                        }
+                        .padding(.horizontal)
+
+                        // 🚪 Logout
                         Button {
                             Task {
                                 isLoggingOut = true
@@ -107,84 +120,70 @@ struct ProfileView: View {
                         } label: {
                             HStack {
                                 if isLoggingOut {
-                                    ProgressView()
-                                        .tint(.white)
+                                    ProgressView().tint(.white)
                                 } else {
-                                    Text("Log out")
-                                        .font(.headline)
+                                    Label("Log out", systemImage: "arrow.right.circle.fill")
+                                        .font(.headline.bold())
                                 }
                             }
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .padding()
-                            .background(Color.red)
+                            .background(
+                                LinearGradient(
+                                    colors: [.red.opacity(0.8), .red.opacity(0.6)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
                             .cornerRadius(25)
-                            .shadow(radius: 4)
+                            .shadow(color: .red.opacity(0.3), radius: 8)
                             .padding(.horizontal)
                         }
                         .disabled(isLoggingOut)
-                        .padding(.bottom, 40)
+                        .padding(.bottom, 50)
                     }
                 }
             }
-            .navigationTitle("Profile")
-            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
 
-// MARK: - Ligne d’information (Nom / Email / Rôle)
-struct ProfileRow: View {
-    let title: String
-    let value: String
-    
-    var body: some View {
-        HStack {
-            Text(title)
-                .fontWeight(.semibold)
-                .foregroundColor(.primaryPurple)
-            Spacer()
-            Text(value)
-                .foregroundColor(.gray)
-        }
-        .padding(.vertical, 6)
-        .padding(.horizontal)
-    }
-}
+// MARK: - Carte d'information translucide
+struct GlassRow: View {
+    var icon: String
+    var label: String
+    var value: String
 
-// MARK: - Ligne d’action (Change password, etc.)
-struct ProfileActionRow: View {
-    let icon: String
-    let title: String
-    let color: Color
-    
     var body: some View {
         HStack {
             Image(systemName: icon)
                 .foregroundColor(.white)
                 .padding(10)
-                .background(color)
+                .background(.ultraThinMaterial)
                 .clipShape(Circle())
-            
-            Text(title)
-                .fontWeight(.medium)
-                .foregroundColor(.primaryPurple)
-            
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label)
+                    .font(.footnote)
+                    .foregroundColor(.white.opacity(0.6))
+                Text(value)
+                    .font(.body.bold())
+                    .foregroundColor(.white)
+            }
+
             Spacer()
-            
-            Image(systemName: "chevron.right")
-                .foregroundColor(.gray.opacity(0.6))
         }
         .padding()
-        .background(Color.white.opacity(0.9))
-        .cornerRadius(15)
-        .shadow(color: .black.opacity(0.1), radius: 4)
-        .padding(.horizontal)
+        .background(.ultraThinMaterial)
+        .cornerRadius(20)
+        .shadow(color: .white.opacity(0.1), radius: 5)
     }
 }
 
 #Preview {
     NavigationStack {
         ProfileView()
+            .environmentObject(AppViewModel())
     }
 }
