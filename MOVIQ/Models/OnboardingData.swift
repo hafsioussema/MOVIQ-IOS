@@ -1,5 +1,6 @@
 import Foundation
 
+// MARK: - User Onboarding Page (for user data collection after login)
 struct OnboardingPage: Identifiable {
     let id = UUID()
     let title: String
@@ -7,25 +8,26 @@ struct OnboardingPage: Identifiable {
     let imageName: String?
 }
 
+// User data collection onboarding pages (shown after login if profile incomplete)
 let onboardingPages = [
     OnboardingPage(
-        title: "Welcome to MOVIQ",
-        subtitle: "Discover and connect with unique talents.",
+        title: "Complete Your Profile",
+        subtitle: "Let's personalize your MOVIQ experience with a few details.",
         imageName: nil
     ),
     OnboardingPage(
-        title: "Explore Opportunities",
-        subtitle: "Collaborate, learn, and grow your creative journey.",
+        title: "Tell Us About You",
+        subtitle: "Help us understand your preferences to provide better recommendations.",
         imageName: nil
     ),
     OnboardingPage(
-        title: "Share Your Story",
-        subtitle: "Build your profile and inspire others around the world.",
+        title: "Almost There!",
+        subtitle: "Just a few more details and you're ready to explore the cinema world.",
         imageName: nil
     )
 ]
 
-
+// MARK: - User Data Model
 struct OnboardingData {
     let username: String
     let gender: String

@@ -78,20 +78,9 @@ struct LoginView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎬 Fond vidéo (depuis Assets)
+                // 🎥 Fond vidéo (comme l'état initial)
                 VideoBackgroundView(videoName: "background_video")
                     .ignoresSafeArea()
-
-                // 🌫️ Voile MOVIQ pour lisibilité
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.4),
-                        Color.primaryPurple.opacity(0.25)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
 
                 // 🧱 Contenu principal
                 VStack(spacing: 24) {

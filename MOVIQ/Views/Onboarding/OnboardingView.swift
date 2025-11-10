@@ -3,7 +3,6 @@ import AVKit
 
 struct OnboardingView: View {
     @StateObject private var viewModel: OnboardingViewModel
-    @AppStorage("hasSeenOnboarding") var hasSeenOnboarding = false
     @State private var showDatePicker = false
     
     init(username: String = "") {

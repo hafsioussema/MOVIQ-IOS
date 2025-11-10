@@ -79,19 +79,19 @@ struct MainView: View {
                 Group {
                     switch currentRoute {
                     case "home":
-                        Text("🏠 Home")
+                        Text(" Home")
                             .font(.title2.bold())
                             .foregroundColor(.white)
                     case "discover":
-                        Text("🔍 Discover")
+                        Text(" Discover")
                             .font(.title2.bold())
                             .foregroundColor(.white)
                     case "community":
-                        Text("👥 Community")
+                        Text(" Community")
                             .font(.title2.bold())
                             .foregroundColor(.white)
                     case "games":
-                        Text("🎮 Games")
+                        Text(" Games")
                             .font(.title2.bold())
                             .foregroundColor(.white)
                     case "profile":

@@ -11,20 +11,9 @@ struct RegisterView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎬 Fond vidéo animé depuis les Assets
+                // 🎥 Fond vidéo (comme l'état initial)
                 VideoBackgroundView(videoName: "background_video")
                     .ignoresSafeArea()
-                
-                // 🌫️ Voile violet sombre pour lisibilité
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.4),
-                        Color.primaryPurple.opacity(0.25)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
                 
                 ScrollView {
                     VStack(spacing: 24) {
