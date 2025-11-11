@@ -494,31 +494,6 @@ struct LanguageButton: View {
     }
 }
 
-// MARK: - Movie Genre Enum
-enum MovieGenre: String, CaseIterable {
-    case action = "Action"
-    case comedy = "Comedy"
-    case drama = "Drama"
-    case horror = "Horror"
-    case scifi = "Sci-Fi"
-    case romance = "Romance"
-    case thriller = "Thriller"
-    case animation = "Animation"
-    
-    var icon: String {
-        switch self {
-        case .action: return "bolt.fill"
-        case .comedy: return "face.smiling"
-        case .drama: return "theater.masks"
-        case .horror: return "moon.stars.fill"
-        case .scifi: return "sparkles"
-        case .romance: return "heart.fill"
-        case .thriller: return "exclamationmark.triangle.fill"
-        case .animation: return "paintbrush.fill"
-        }
-    }
-}
-
 #Preview {
     ImprovedOnboardingView()
         .environmentObject(AppViewModel())

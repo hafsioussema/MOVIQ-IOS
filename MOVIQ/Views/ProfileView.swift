@@ -4,6 +4,9 @@ import AVKit
 struct ProfileView: View {
     @EnvironmentObject var appViewModel: AppViewModel
     @State private var isLoggingOut = false
+    @State private var animateAvatar = false
+    @State private var animateParticles = false
+    @State private var showEditOptions = false
 
     // Valeurs fallback
     @State private var defaultAvatarBoy = "https://avatar.iran.liara.run/public/boy"
@@ -16,21 +19,35 @@ struct ProfileView: View {
                 VideoBackgroundView(videoName: "background_video")
                     .ignoresSafeArea()
 
-                // 🌫️ Voile lisibilité
+                // 🌫️ Voile lisibilité premium
                 LinearGradient(
                     colors: [
-                        Color.black.opacity(0.45),
-                        Color.primaryPurple.opacity(0.25)
+                        Color.black.opacity(0.55),
+                        Color.primaryPurple.opacity(0.35),
+                        Color.black.opacity(0.50)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 .ignoresSafeArea()
+                
+                // ✨ Particules décoratives animées
+                Canvas { context, size in
+                    for i in 0..<20 {
+                        var path = Path()
+                        let x = Double(i % 5) * 100
+                        let y = Double(i / 5) * 150
+                        let scale = animateParticles ? 1.2 : 0.8
+                        path.addEllipse(in: CGRect(x: x, y: y, width: 3 * scale, height: 3 * scale))
+                        context.fill(path, with: .color(.purple.opacity(Double.random(in: 0.15...0.35))))
+                    }
+                }
+                .ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 30) {
-                        // 👤 Avatar + Nom
-                        VStack(spacing: 16) {
+                    VStack(spacing: 32) {
+                        // 👤 Avatar Section - Premium (EN PREMIER)
+                        VStack(spacing: 20) {
                             let avatarURL: URL? = {
                                 if let avatar = appViewModel.userProfile?.avatar {
                                     return URL(string: APIService.shared.baseURL + "/uploads/" + avatar)
@@ -43,14 +60,60 @@ struct ProfileView: View {
                             }()
 
                             ZStack {
-                                // Halo violet
+                                // Halo extérieur animé triple-couche
                                 Circle()
                                     .stroke(
-                                        AngularGradient(colors: [.purple, .pink, .purple], center: .center),
-                                        lineWidth: 5
+                                        LinearGradient(
+                                            colors: [.purple.opacity(0.3), .pink.opacity(0.15), .purple.opacity(0.2)],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: 10
                                     )
-                                    .frame(width: 160, height: 160)
-                                    .shadow(color: .purple.opacity(0.6), radius: 15)
+                                    .frame(width: 210, height: 210)
+                                    .blur(radius: 3)
+                                    .scaleEffect(animateAvatar ? 1.08 : 0.95)
+
+                                // Halo principal AngularGradient
+                                Circle()
+                                    .stroke(
+                                        AngularGradient(
+                                            colors: [.purple, .pink, .cyan, .pink, .purple],
+                                            center: .center
+                                        ),
+                                        lineWidth: 7
+                                    )
+                                    .frame(width: 185, height: 185)
+                                    .shadow(color: .purple.opacity(0.9), radius: 25, x: 0, y: 0)
+                                    .shadow(color: .pink.opacity(0.7), radius: 12, x: 0, y: 0)
+                                    .shadow(color: .cyan.opacity(0.4), radius: 8, x: 0, y: 0)
+                                
+                                // Halo blanc intérieur brillant
+                                Circle()
+                                    .stroke(
+                                        LinearGradient(
+                                            colors: [.white.opacity(0.4), .clear, .white.opacity(0.2)],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: 2.5
+                                    )
+                                    .frame(width: 180, height: 180)
+                                    .opacity(animateAvatar ? 0.9 : 0.4)
+
+                                // Edit button overlay
+                                NavigationLink(destination: EditProfileView()) {
+                                    Image(systemName: "pencil.circle.fill")
+                                        .font(.system(size: 32, weight: .semibold))
+                                        .foregroundColor(.primaryPurple)
+                                        .background(
+                                            Circle()
+                                                .fill(Color.black.opacity(0.5))
+                                                .frame(width: 48, height: 48)
+                                        )
+                                }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                                .offset(x: -12, y: 12)
 
                                 AsyncImage(url: avatarURL) { phase in
                                     if let image = phase.image {
@@ -61,56 +124,260 @@ struct ProfileView: View {
                                         Image(systemName: "person.fill")
                                             .resizable()
                                             .scaledToFit()
-                                            .padding(30)
-                                            .foregroundColor(.white.opacity(0.5))
+                                            .padding(40)
+                                            .foregroundColor(.white.opacity(0.6))
                                     } else {
-                                        ProgressView().tint(.white)
+                                        ZStack {
+                                            Circle()
+                                                .fill(Color.primaryPurple.opacity(0.2))
+                                            ProgressView()
+                                                .tint(.white)
+                                        }
                                     }
                                 }
-                                .frame(width: 140, height: 140)
+                                .frame(width: 165, height: 165)
                                 .clipShape(Circle())
+                                .overlay(
+                                    Circle()
+                                        .stroke(
+                                            LinearGradient(
+                                                colors: [.white.opacity(0.5), .clear],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            ),
+                                            lineWidth: 2
+                                        )
+                                        .frame(width: 165, height: 165)
+                                )
+                            }
+                            .padding(.top, 40)
+                            .onAppear {
+                                withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) {
+                                    animateAvatar = true
+                                }
+                                withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) {
+                                    animateParticles = true
+                                }
                             }
 
-                            Text(appViewModel.userProfile?.username ?? "User")
-                                .font(.title.bold())
-                                .foregroundColor(.white)
+                            VStack(spacing: 10) {
+                                Text(appViewModel.userProfile?.username ?? "User")
+                                    .font(.system(size: 32, weight: .bold, design: .default))
+                                    .foregroundColor(.white)
+                                    .shadow(color: .purple.opacity(0.6), radius: 5, x: 0, y: 2)
 
-                            Text(appViewModel.userProfile?.email ?? "")
-                                .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.8))
+                                Text(appViewModel.userProfile?.email ?? "")
+                                    .font(.system(size: 15, weight: .semibold, design: .default))
+                                    .foregroundColor(.white.opacity(0.8))
+                                    .tracking(0.8)
+                                    .lineLimit(1)
+                            }
                         }
-                        .padding(.top, 60)
 
-                        // 💬 Bio
-                        if let bio = appViewModel.userProfile?.bio {
-                            Text("“\(bio)”")
-                                .font(.callout.italic())
-                                .foregroundColor(.white.opacity(0.8))
+                        // 💬 Bio avec design premium
+                        if let bio = appViewModel.userProfile?.bio, !bio.isEmpty {
+                            VStack(spacing: 12) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "quote.bubble.fill")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundColor(.primaryPurple)
+                                    Text("Bio")
+                                        .font(.subheadline.bold())
+                                        .foregroundColor(.white)
+                                    Spacer()
+                                }
                                 .padding(.horizontal)
-                                .multilineTextAlignment(.center)
-                                .transition(.opacity)
+                                
+                                Text("\"\(bio)\"")
+                                    .font(.system(size: 15, weight: .medium, design: .default).italic())
+                                    .foregroundColor(.white.opacity(0.95))
+                                    .lineLimit(nil)
+                                    .padding(14)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .fill(Color.white.opacity(0.06))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 16)
+                                                    .stroke(
+                                                        LinearGradient(
+                                                            colors: [.purple.opacity(0.3), .pink.opacity(0.1)],
+                                                            startPoint: .topLeading,
+                                                            endPoint: .bottomTrailing
+                                                        ),
+                                                        lineWidth: 1
+                                                    )
+                                            )
+                                    )
+                                    .padding(.horizontal)
+                            }
+                            .transition(.opacity.combined(with: .scale))
                         }
 
-                        // 📋 Informations utilisateur (comme Android)
-                        VStack(spacing: 12) {
-                            GlassRow(icon: "person.fill", label: "Username", value: appViewModel.userProfile?.username ?? "-")
-                            GlassRow(icon: "envelope.fill", label: "Email", value: appViewModel.userProfile?.email ?? "-")
+                        // 📋 Informations personnelles
+                        VStack(spacing: 16) {
+                            Text("Personal Information")
+                                .font(.headline.bold())
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal)
+                            
+                            VStack(spacing: 10) {
+                                PremiumInfoRow(
+                                    icon: "person.fill",
+                                    label: "Username",
+                                    value: appViewModel.userProfile?.username ?? "-"
+                                )
+                                
+                                PremiumInfoRow(
+                                    icon: "envelope.fill",
+                                    label: "Email",
+                                    value: appViewModel.userProfile?.email ?? "-"
+                                )
 
-                            if let gender = appViewModel.userProfile?.gender {
-                                GlassRow(icon: "figure.and.child.holdinghands", label: "Gender", value: gender == "boy" ? "Male" : "Female")
-                            }
+                                if let gender = appViewModel.userProfile?.gender {
+                                    PremiumInfoRow(
+                                        icon: "figure.and.child.holdinghands",
+                                        label: "Gender",
+                                        value: gender == "boy" ? "Male" : "Female"
+                                    )
+                                }
 
-                            if let dob = appViewModel.userProfile?.dateOfBirth {
-                                GlassRow(icon: "calendar", label: "Date of Birth", value: String(dob.prefix(10)))
+                                if let dob = appViewModel.userProfile?.dateOfBirth {
+                                    PremiumInfoRow(
+                                        icon: "calendar",
+                                        label: "Birth Date",
+                                        value: String(dob.prefix(10))
+                                    )
+                                }
                             }
-
-                            if let bio = appViewModel.userProfile?.bio {
-                                GlassRow(icon: "quote.bubble.fill", label: "Bio", value: bio)
-                            }
+                            .padding(14)
+                            .background(
+                                RoundedRectangle(cornerRadius: 20)
+                                    .fill(Color.white.opacity(0.06))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .stroke(
+                                                LinearGradient(
+                                                    colors: [.purple.opacity(0.2), .pink.opacity(0.1)],
+                                                    startPoint: .topLeading,
+                                                    endPoint: .bottomTrailing
+                                                ),
+                                                lineWidth: 1.5
+                                            )
+                                    )
+                            )
+                            .padding(.horizontal)
                         }
-                        .padding(.horizontal)
 
-                        // 🚪 Logout
+                        // 🌍 Préférences et Paramètres
+                        if hasPreferences {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("Preferences & Settings")
+                                    .font(.headline.bold())
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal)
+
+                                if let country = appViewModel.userProfile?.country, !country.isEmpty {
+                                    PremiumInfoRow(
+                                        icon: "flag.fill",
+                                        label: "Country",
+                                        value: country
+                                    )
+                                    .padding(.horizontal)
+                                }
+
+                                // 🎬 Genres favoris
+                                if let genres = appViewModel.userProfile?.favoriteGenres, !genres.isEmpty {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: "film.fill")
+                                                .font(.system(size: 14, weight: .semibold))
+                                                .foregroundColor(.primaryPurple)
+                                            Text("Favorite Genres")
+                                                .font(.subheadline.bold())
+                                                .foregroundColor(.white)
+                                        }
+                                        
+                                        let genresList = genres.joined(separator: " • ")
+                                        Text(genresList)
+                                            .font(.system(size: 14, weight: .medium, design: .default))
+                                            .foregroundColor(.white.opacity(0.85))
+                                            .lineLimit(nil)
+                                    }
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .fill(Color.white.opacity(0.05))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 14)
+                                                    .stroke(
+                                                        LinearGradient(
+                                                            colors: [.cyan.opacity(0.2), .purple.opacity(0.1)],
+                                                            startPoint: .topLeading,
+                                                            endPoint: .bottomTrailing
+                                                        ),
+                                                        lineWidth: 1
+                                                    )
+                                            )
+                                    )
+                                    .padding(.horizontal)
+                                }
+
+                                // 🌐 Langues préférées
+                                if let languages = appViewModel.userProfile?.preferredLanguages, !languages.isEmpty {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: "globe")
+                                                .font(.system(size: 14, weight: .semibold))
+                                                .foregroundColor(.primaryPurple)
+                                            Text("Preferred Languages")
+                                                .font(.subheadline.bold())
+                                                .foregroundColor(.white)
+                                        }
+                                        
+                                        let languagesList = languages.joined(separator: " • ")
+                                        Text(languagesList)
+                                            .font(.system(size: 14, weight: .medium, design: .default))
+                                            .foregroundColor(.white.opacity(0.85))
+                                            .lineLimit(nil)
+                                    }
+                                    .padding(12)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .fill(Color.white.opacity(0.05))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 14)
+                                                    .stroke(
+                                                        LinearGradient(
+                                                            colors: [.cyan.opacity(0.2), .purple.opacity(0.1)],
+                                                            startPoint: .topLeading,
+                                                            endPoint: .bottomTrailing
+                                                        ),
+                                                        lineWidth: 1
+                                                    )
+                                            )
+                                    )
+                                    .padding(.horizontal)
+                                }
+
+                                // 📺 Fréquence de visionnage
+                                if let frequency = appViewModel.userProfile?.watchFrequency, !frequency.isEmpty {
+                                    PremiumInfoRow(
+                                        icon: "tv.fill",
+                                        label: "Watch Frequency",
+                                        value: frequency
+                                    )
+                                    .padding(.horizontal)
+                                }
+                            }
+                            .padding(.vertical, 8)
+                        }
+
+                        // 🚪 Logout Button
                         Button {
                             Task {
                                 isLoggingOut = true
@@ -118,72 +385,82 @@ struct ProfileView: View {
                                 isLoggingOut = false
                             }
                         } label: {
-                            HStack {
+                            HStack(spacing: 12) {
                                 if isLoggingOut {
-                                    ProgressView().tint(.white)
+                                    ProgressView()
+                                        .tint(.white)
                                 } else {
-                                    Label("Log out", systemImage: "arrow.right.circle.fill")
-                                        .font(.headline.bold())
+                                    Image(systemName: "arrow.right.circle.fill")
+                                        .font(.system(size: 18, weight: .semibold))
+                                    Text("Log out")
+                                        .font(.system(size: 16, weight: .bold, design: .default))
                                 }
                             }
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
-                            .padding()
+                            .padding(.vertical, 16)
                             .background(
                                 LinearGradient(
-                                    colors: [.red.opacity(0.8), .red.opacity(0.6)],
+                                    colors: [.red.opacity(0.85), .red.opacity(0.65)],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
-                            .cornerRadius(25)
-                            .shadow(color: .red.opacity(0.3), radius: 8)
-                            .padding(.horizontal)
+                            .cornerRadius(18)
+                            .shadow(color: .red.opacity(0.5), radius: 12, x: 0, y: 6)
                         }
-                        .disabled(isLoggingOut)
-                        .padding(.bottom, 50)
+                        .padding(.horizontal)
+                        .padding(.bottom, 40)
                     }
+                    .padding(.top, 20)
                 }
             }
         }
     }
+    
+    private var hasPreferences: Bool {
+        (appViewModel.userProfile?.country?.isEmpty ?? true) == false ||
+        (appViewModel.userProfile?.favoriteGenres?.isEmpty ?? true) == false ||
+        (appViewModel.userProfile?.preferredLanguages?.isEmpty ?? true) == false ||
+        (appViewModel.userProfile?.watchFrequency?.isEmpty ?? true) == false
+    }
 }
 
-// MARK: - Carte d'information translucide
-struct GlassRow: View {
-    var icon: String
-    var label: String
-    var value: String
-
+// MARK: - Premium Info Row Component
+struct PremiumInfoRow: View {
+    let icon: String
+    let label: String
+    let value: String
+    
     var body: some View {
-        HStack {
+        HStack(spacing: 14) {
             Image(systemName: icon)
-                .foregroundColor(.white)
-                .padding(10)
-                .background(.ultraThinMaterial)
-                .clipShape(Circle())
-
-            VStack(alignment: .leading, spacing: 4) {
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(.primaryPurple)
+                .frame(width: 28)
+            
+            VStack(alignment: .leading, spacing: 3) {
                 Text(label)
-                    .font(.footnote)
-                    .foregroundColor(.white.opacity(0.6))
+                    .font(.system(size: 12, weight: .semibold, design: .default))
+                    .foregroundColor(.white.opacity(0.65))
+                    .tracking(0.3)
+                
                 Text(value)
-                    .font(.body.bold())
-                    .foregroundColor(.white)
+                    .font(.system(size: 15, weight: .semibold, design: .default))
+                    .foregroundColor(.white.opacity(0.95))
+                    .lineLimit(2)
             }
-
+            
             Spacer()
         }
-        .padding()
-        .background(.ultraThinMaterial)
-        .cornerRadius(20)
-        .shadow(color: .white.opacity(0.1), radius: 5)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .background(Color.white.opacity(0.04))
+        .cornerRadius(12)
     }
 }
 
 #Preview {
-    NavigationStack {
-        ProfileView()
-            .environmentObject(AppViewModel())
-    }
+    ProfileView()
+        .environmentObject(AppViewModel())
 }

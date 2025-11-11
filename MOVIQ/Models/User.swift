@@ -7,14 +7,18 @@ struct User: Codable {
 
 // MARK: - User Profile Response from /user/me
 struct UserProfile: Codable {
-    let id: String
-    let email: String
-    let username: String
-    let dateOfBirth: String?
-    let gender: String?
-    let bio: String?
-    let avatar: String?
-    let hasCompletedSetup: Bool
+    var id: String
+    var email: String
+    var username: String
+    var dateOfBirth: String?
+    var gender: String?
+    var bio: String?
+    var avatar: String?
+    var hasCompletedSetup: Bool
+    var country: String?
+    var preferredLanguages: [String]?
+    var favoriteGenres: [String]?
+    var watchFrequency: String?
     
     enum CodingKeys: String, CodingKey {
         case id = "_id"
@@ -25,6 +29,10 @@ struct UserProfile: Codable {
         case bio
         case avatar
         case hasCompletedSetup
+        case country
+        case preferredLanguages
+        case favoriteGenres
+        case watchFrequency
     }
 }
 

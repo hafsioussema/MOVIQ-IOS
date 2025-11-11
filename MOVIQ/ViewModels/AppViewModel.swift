@@ -75,4 +75,28 @@ class AppViewModel: ObservableObject {
         shouldShowOnboarding = false
         userProfile = nil
     }
+    
+    /// Refresh user profile from backend
+    func refreshUserProfile() async {
+        do {
+            let profile = try await AuthService.shared.getUserProfile()
+            userProfile = profile
+            
+            // Update shouldShowOnboarding based on the refreshed profile
+            if profile.hasCompletedSetup {
+                shouldShowOnboarding = false
+                print("✅ Setup completed - hiding onboarding")
+            } else {
+                shouldShowOnboarding = true
+                print("⚠️ Setup not completed - showing onboarding")
+            }
+            
+            print("✅ User profile refreshed successfully")
+            print("   Has completed setup: \(profile.hasCompletedSetup)")
+            print("   Should show onboarding: \(shouldShowOnboarding)")
+        } catch {
+            print("⚠️ Error refreshing profile: \(error)")
+        }
+    }
 }
+

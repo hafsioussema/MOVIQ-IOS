@@ -107,6 +107,32 @@ class AuthService {
         print("✅ User profile updated successfully")
     }
     
+    /// Update complete user profile with all onboarding data
+    func updateCompleteUserProfile(_ profile: CompleteUserProfile) async throws {
+        guard let token = getToken() else {
+            throw APIError.noData
+        }
+        
+        guard let jsonData = try? JSONEncoder().encode(profile) else {
+            throw APIError.noData
+        }
+        
+        print("📤 Updating complete user profile with all data...")
+        if let jsonString = String(data: jsonData, encoding: .utf8) {
+            print("   Request body: \(jsonString)")
+        }
+        
+        let _: UserProfile = try await APIService.shared.makeRequest(
+            endpoint: "/user/me",
+            method: "PATCH",
+            body: jsonData,
+            headers: ["Authorization": "Bearer \(token)"]
+        )
+        
+        print("✅ Complete profile updated successfully")
+        print("   - Country, Languages, Genres, Watch Frequency saved!")
+    }
+    
     /// Upload user avatar
     func uploadAvatar(imageData: Data) async throws -> String {
         guard let token = getToken() else {

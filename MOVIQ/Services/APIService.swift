@@ -111,4 +111,38 @@ class APIService {
         // Fallback
         throw APIError.networkError(lastNetworkError ?? NSError(domain: "", code: -1))
     }
+    
+    // MARK: - Profile Methods
+    func updateProfile(with data: [String: Any]) async throws -> Bool {
+        guard let jsonData = try? JSONSerialization.data(withJSONObject: data) else {
+            throw APIError.invalidURL
+        }
+        
+        guard let url = URL(string: baseURL + "/user/me") else {
+            throw APIError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "PATCH"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Ajouter le token d'authentification
+        if let token = AuthService.shared.getToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        request.httpBody = jsonData
+
+        let (_, response) = try await URLSession.shared.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw APIError.networkError(NSError(domain: "", code: -1))
+        }
+
+        guard (200...299).contains(httpResponse.statusCode) else {
+            throw APIError.httpError(httpResponse.statusCode)
+        }
+
+        return true
+    }
 }

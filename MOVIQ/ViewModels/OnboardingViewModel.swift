@@ -70,10 +70,19 @@ class OnboardingViewModel: ObservableObject {
             )
             
             print("✅ User profile data successfully saved to backend.")
+            print("   Gender: \(genderValue)")
+            print("   Date of Birth: \(dateString)")
+            print("   Bio: \(bio.isEmpty ? "None" : bio)")
+            
+            // Wait a moment to ensure backend has processed the update
+            try await Task.sleep(500)
+            
+            // Trigger navigation
             navigateToWelcome = true
             
         } catch APIError.httpError(let code) {
             saveError = "Server error (\(code)). Please try again."
+            print("❌ Server error: \(code)")
         } catch {
             print("❌ Network error: \(error.localizedDescription)")
             saveError = "Network error. Please check your connection."
