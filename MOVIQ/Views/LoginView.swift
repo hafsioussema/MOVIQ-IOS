@@ -244,15 +244,22 @@ struct LoginView: View {
                         }
 
                         Button {
-                            print("Google login tapped")
+                            Task { 
+                                await vm.signInWithGoogle()
+                            }
                         } label: {
                             HStack {
-                                Image("google_icon")
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fit)
-                                    .frame(width: 20, height: 20)
-                                Text("Sign in with Google")
-                                    .fontWeight(.medium)
+                                if vm.isGoogleAuthenticating {
+                                    ProgressView()
+                                        .progressViewStyle(CircularProgressViewStyle(tint: .gray))
+                                } else {
+                                    Image("google_icon")
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fit)
+                                        .frame(width: 20, height: 20)
+                                    Text("Sign in with Google")
+                                        .fontWeight(.medium)
+                                }
                             }
                             .font(.headline)
                             .foregroundColor(.black)
@@ -262,6 +269,8 @@ struct LoginView: View {
                             .cornerRadius(25)
                             .shadow(radius: 1)
                         }
+                        .disabled(vm.isGoogleAuthenticating)
+                        .opacity(vm.isGoogleAuthenticating ? 0.6 : 1)
                     }
                     .padding(.horizontal)
 

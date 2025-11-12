@@ -14,6 +14,8 @@ class LoginViewModel: ObservableObject {
     @Published var userProfile: UserProfile? = nil
     
     var onLoginSuccess: ((UserProfile) -> Void)?
+    
+    @Published var isGoogleAuthenticating = false
 
     
     @Published var hasEditedEmail = false
@@ -96,6 +98,49 @@ class LoginViewModel: ObservableObject {
         }
         
         isLoading = false
+    }
+    
+    /// Initiate Google OAuth sign-in flow
+    func signInWithGoogle() async {
+        isGoogleAuthenticating = true
+        errorMessage = nil
+        
+        do {
+            print("🔐 Starting Google sign-in...")
+            
+            // Step 1: Initiate OAuth and get authorization code
+            let authCode = try await GoogleAuthService.shared.initiateGoogleLogin()
+            print("✅ Received authorization code: \(authCode.prefix(20))...")
+            
+            // Step 2: Exchange code for tokens
+            let response = try await GoogleAuthService.shared.exchangeCodeForTokens(code: authCode)
+            print("✅ Tokens received from backend")
+            
+            // Step 3: Save access token
+            AuthService.shared.saveToken(response.accessToken)
+            print("✅ Token saved successfully")
+            
+            // Step 4: Fetch user profile
+            let profile = try await AuthService.shared.getUserProfile()
+            userProfile = profile
+            username = profile.username
+            
+            print("✅ Google sign-in successful!")
+            print("   User: \(profile.username)")
+            print("   Has completed setup: \(profile.hasCompletedSetup)")
+            
+            // Step 5: Notify parent (AppViewModel) via callback
+            onLoginSuccess?(profile)
+            
+        } catch GoogleAuthError.cancelled {
+            print("⚠️ User cancelled Google sign-in")
+            errorMessage = nil // Don't show error for user cancellation
+        } catch {
+            print("❌ Google sign-in failed: \(error)")
+            errorMessage = "Google sign-in failed. Please try again."
+        }
+        
+        isGoogleAuthenticating = false
     }
     
     /// Check if user has completed setup and notify parent
