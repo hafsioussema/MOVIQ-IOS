@@ -61,7 +61,7 @@ class LoginViewModel: ObservableObject {
         return emailPredicate.evaluate(with: email)
     }
 
-    func login() async {
+    func login(rememberMe: Bool = false) async {
         guard isValid else {
             errorMessage = "Please fix the highlighted errors."
             return
@@ -74,7 +74,8 @@ class LoginViewModel: ObservableObject {
             let body = ["email": email, "password": password]
             let jsonData = try JSONSerialization.data(withJSONObject: body)
             
-            let response: AuthResponse = try await APIService.shared.makeRequest(
+            // Use LoginResponse to capture refreshToken when backend returns it
+            let response: LoginResponse = try await APIService.shared.makeRequest(
                 endpoint: "/auth/login",
                 method: "POST",
                 body: jsonData
@@ -82,11 +83,22 @@ class LoginViewModel: ObservableObject {
             
             if let token = response.accessToken {
                 print("✅ Auth success: \(token)")
-                AuthService.shared.saveToken(token)
-                
+
+                // Update tokens for current session and optionally persist for Remember Me
+                AuthService.shared.updateTokens(
+                    accessToken: token,
+                    refreshToken: response.refreshToken,
+                    rememberUser: rememberMe
+                )
+                if rememberMe {
+                    print("✅ Token saved (remember me)")
+                } else {
+                    print("ℹ️ Remember me not enabled — tokens kept for session only")
+                }
+
                 // ✅ Check user profile to determine navigation
                 await checkUserSetupStatus()
-                
+
             } else {
                 errorMessage = response.message ?? "Unexpected response from server."
             }
@@ -101,7 +113,7 @@ class LoginViewModel: ObservableObject {
     }
     
     /// Initiate Google OAuth sign-in flow
-    func signInWithGoogle() async {
+    func signInWithGoogle(rememberMe: Bool = false) async {
         isGoogleAuthenticating = true
         errorMessage = nil
         
@@ -116,9 +128,24 @@ class LoginViewModel: ObservableObject {
             let response = try await GoogleAuthService.shared.exchangeCodeForTokens(code: authCode)
             print("✅ Tokens received from backend")
             
-            // Step 3: Save access token
-            AuthService.shared.saveToken(response.accessToken)
-            print("✅ Token saved successfully")
+            // Step 3: Update tokens for session and persist based on Remember Me
+            if let accessToken = response.accessToken {
+                AuthService.shared.updateTokens(
+                    accessToken: accessToken,
+                    refreshToken: response.refreshToken,
+                    rememberUser: rememberMe
+                )
+                if rememberMe {
+                    print("✅ Token saved (remember me)")
+                } else {
+                    print("ℹ️ Remember me not enabled — tokens kept for session only")
+                }
+            } else {
+                print("❌ Google authentication succeeded but no access token was returned.")
+                errorMessage = "Google sign-in failed. Please try again."
+                isGoogleAuthenticating = false
+                return
+            }
             
             // Step 4: Fetch user profile
             let profile = try await AuthService.shared.getUserProfile()

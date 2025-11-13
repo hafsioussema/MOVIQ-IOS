@@ -74,6 +74,7 @@ struct LoginView: View {
     @StateObject private var vm = LoginViewModel()
     @EnvironmentObject var appViewModel: AppViewModel
     @State private var showPassword = false
+    @AppStorage("rememberMe") private var rememberMe: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -171,6 +172,18 @@ struct LoginView: View {
                     }
                     .padding(.horizontal)
 
+                    // ✅ Remember Me toggle (persisted)
+                    HStack {
+                        Toggle(isOn: $rememberMe) {
+                            Text("Remember me")
+                                .font(.subheadline)
+                                .foregroundColor(.gray)
+                        }
+                        .toggleStyle(SwitchToggleStyle(tint: Color.primaryPurple))
+                        Spacer()
+                    }
+                    .padding(.horizontal)
+
                     // ⚠️ Erreur globale
                     if let error = vm.errorMessage {
                         Text(error)
@@ -189,7 +202,7 @@ struct LoginView: View {
 
                     // 🟣 Bouton Login
                     Button {
-                        Task { await vm.login() }
+                        Task { await vm.login(rememberMe: rememberMe) }
                     } label: {
                         if vm.isLoading {
                             ProgressView()
@@ -245,7 +258,7 @@ struct LoginView: View {
 
                         Button {
                             Task { 
-                                await vm.signInWithGoogle()
+                                await vm.signInWithGoogle(rememberMe: rememberMe)
                             }
                         } label: {
                             HStack {
