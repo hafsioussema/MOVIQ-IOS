@@ -87,9 +87,8 @@ struct MainView: View {
                             .font(.title2.bold())
                             .foregroundColor(.white)
                     case "community":
-                        Text(" Community")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
+                        CommunityFeedView()
+                            .environmentObject(appViewModel)
                     case "games":
                         Text(" Games")
                             .font(.title2.bold())
