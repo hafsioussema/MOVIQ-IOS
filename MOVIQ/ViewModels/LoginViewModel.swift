@@ -5,9 +5,6 @@ import Combine
 class LoginViewModel: ObservableObject {
     @Published var email = ""
     @Published var password = ""
-    @Published var emailError: String? = nil
-    @Published var passwordError: String? = nil
-    @Published var isValid = false
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
     @Published var username: String = ""
@@ -18,52 +15,12 @@ class LoginViewModel: ObservableObject {
     @Published var isGoogleAuthenticating = false
 
     
-    @Published var hasEditedEmail = false
-    @Published var hasEditedPassword = false
-    
-    private var cancellables = Set<AnyCancellable>()
-    
-    init() {
-        Publishers.CombineLatest($email, $password)
-            .sink { [weak self] email, password in
-                self?.validate(email: email, password: password)
-            }
-            .store(in: &cancellables)
-    }
-    
-    private func validate(email: String, password: String) {
-        emailError = nil
-        passwordError = nil
-        errorMessage = nil
-        
-        if hasEditedEmail {
-            if email.isEmpty {
-                emailError = "Email is required."
-            } else if !isValidEmail(email) {
-                emailError = "Invalid email format."
-            }
-        }
-        
-        if hasEditedPassword {
-            if password.isEmpty {
-                passwordError = "Password is required."
-            } else if password.count < 6 {
-                passwordError = "At least 6 characters."
-            }
-        }
-        
-        isValid = emailError == nil && passwordError == nil && !email.isEmpty && !password.isEmpty
-    }
-    
-    func isValidEmail(_ email: String) -> Bool {
-        let emailFormat = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
-        let emailPredicate = NSPredicate(format: "SELF MATCHES %@", emailFormat)
-        return emailPredicate.evaluate(with: email)
-    }
+    func login(rememberMe: Bool = false) async {
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedPassword = password.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    func login() async {
-        guard isValid else {
-            errorMessage = "Please fix the highlighted errors."
+        guard !trimmedEmail.isEmpty, !trimmedPassword.isEmpty else {
+            errorMessage = "Please enter your email and password."
             return
         }
 
@@ -71,10 +28,11 @@ class LoginViewModel: ObservableObject {
         errorMessage = nil
         
         do {
-            let body = ["email": email, "password": password]
+            let body = ["email": trimmedEmail, "password": trimmedPassword]
             let jsonData = try JSONSerialization.data(withJSONObject: body)
             
-            let response: AuthResponse = try await APIService.shared.makeRequest(
+            // Use LoginResponse to capture refreshToken when backend returns it
+            let response: LoginResponse = try await APIService.shared.makeRequest(
                 endpoint: "/auth/login",
                 method: "POST",
                 body: jsonData
@@ -82,17 +40,32 @@ class LoginViewModel: ObservableObject {
             
             if let token = response.accessToken {
                 print("✅ Auth success: \(token)")
-                AuthService.shared.saveToken(token)
-                
+
+                // Update tokens for current session and optionally persist for Remember Me
+                AuthService.shared.updateTokens(
+                    accessToken: token,
+                    refreshToken: response.refreshToken,
+                    rememberUser: rememberMe
+                )
+                if rememberMe {
+                    print("✅ Token saved (remember me)")
+                } else {
+                    print("ℹ️ Remember me not enabled — tokens kept for session only")
+                }
+
                 // ✅ Check user profile to determine navigation
                 await checkUserSetupStatus()
-                
+
             } else {
                 errorMessage = response.message ?? "Unexpected response from server."
             }
             
         } catch APIError.httpError(let code) {
-            errorMessage = code == 401 ? "Invalid email or password." : "Server error (\(code))."
+            if code == 400 || code == 401 {
+                errorMessage = "Invalid email or password."
+            } else {
+                errorMessage = "Server error (\(code))."
+            }
         } catch {
             errorMessage = "Network error. Please check your connection."
         }
@@ -101,7 +74,7 @@ class LoginViewModel: ObservableObject {
     }
     
     /// Initiate Google OAuth sign-in flow
-    func signInWithGoogle() async {
+    func signInWithGoogle(rememberMe: Bool = false) async {
         isGoogleAuthenticating = true
         errorMessage = nil
         
@@ -116,9 +89,24 @@ class LoginViewModel: ObservableObject {
             let response = try await GoogleAuthService.shared.exchangeCodeForTokens(code: authCode)
             print("✅ Tokens received from backend")
             
-            // Step 3: Save access token
-            AuthService.shared.saveToken(response.accessToken)
-            print("✅ Token saved successfully")
+            // Step 3: Update tokens for session and persist based on Remember Me
+            if let accessToken = response.accessToken {
+                AuthService.shared.updateTokens(
+                    accessToken: accessToken,
+                    refreshToken: response.refreshToken,
+                    rememberUser: rememberMe
+                )
+                if rememberMe {
+                    print("✅ Token saved (remember me)")
+                } else {
+                    print("ℹ️ Remember me not enabled — tokens kept for session only")
+                }
+            } else {
+                print("❌ Google authentication succeeded but no access token was returned.")
+                errorMessage = "Google sign-in failed. Please try again."
+                isGoogleAuthenticating = false
+                return
+            }
             
             // Step 4: Fetch user profile
             let profile = try await AuthService.shared.getUserProfile()

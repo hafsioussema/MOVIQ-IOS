@@ -34,6 +34,13 @@ class APIService {
             }
         }
 
+        // If Authorization header not explicitly provided, attach access token from AuthService (if any)
+        if request.value(forHTTPHeaderField: "Authorization") == nil {
+            if let token = AuthService.shared.getToken() {
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            }
+        }
+
         if let body = body {
             request.httpBody = body
         }

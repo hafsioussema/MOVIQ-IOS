@@ -4,18 +4,64 @@ class AuthService {
     static let shared = AuthService()
     private init() {}
     
-    private let tokenKey = "accessToken"
+    // Key names stored in Keychain
+    private let accessKey = "moviq_access_token"
+    private let refreshKey = "moviq_refresh_token"
     
-    func saveToken(_ token: String) {
-        UserDefaults.standard.set(token, forKey: tokenKey)
+    // Volatile (in-memory) session tokens — cleared when app terminates
+    private var volatileAccessToken: String?
+    private var volatileRefreshToken: String?
+
+    // Backward-compatible single-token save (keeps API used elsewhere)
+    func saveToken(_ token: String, refreshToken: String? = nil) {
+        updateTokens(accessToken: token, refreshToken: refreshToken, rememberUser: true)
+    }
+
+    // Save both tokens explicitly
+    func saveTokens(accessToken: String, refreshToken: String?) {
+        updateTokens(accessToken: accessToken, refreshToken: refreshToken, rememberUser: true)
     }
     
+    /// Update session tokens and optionally persist them depending on Remember Me
+    func updateTokens(accessToken: String, refreshToken: String?, rememberUser: Bool) {
+        // Always keep tokens in-memory for the current session
+        volatileAccessToken = accessToken
+        volatileRefreshToken = refreshToken
+        
+        if rememberUser {
+            persistTokens(accessToken: accessToken, refreshToken: refreshToken)
+        } else {
+            clearPersistentTokens()
+        }
+    }
+    
+    private func persistTokens(accessToken: String, refreshToken: String?) {
+        let _ = KeychainManager.save(key: accessKey, value: accessToken)
+        if let refresh = refreshToken {
+            let _ = KeychainManager.save(key: refreshKey, value: refresh)
+        }
+    }
+    
+    private func clearPersistentTokens() {
+        let _ = KeychainManager.delete(key: accessKey)
+        let _ = KeychainManager.delete(key: refreshKey)
+    }
+    
+    private func clearSessionTokens() {
+        volatileAccessToken = nil
+        volatileRefreshToken = nil
+    }
+
+    // Return access token (keeps same name used in other files)
     func getToken() -> String? {
-        return UserDefaults.standard.string(forKey: tokenKey)
+        return volatileAccessToken ?? KeychainManager.read(key: accessKey)
     }
-    
+
+    func getAccessToken() -> String? { return getToken() }
+    func getRefreshToken() -> String? { return volatileRefreshToken ?? KeychainManager.read(key: refreshKey) }
+
     func isLoggedIn() -> Bool {
-        return getToken() != nil
+        return getAccessToken() != nil
     }
     
     func logout() async throws {
@@ -50,8 +96,9 @@ class AuthService {
     }
     
     private func clearLocalData() {
-        UserDefaults.standard.removeObject(forKey: tokenKey)
-        print("👋 User logged out - local data cleared")
+        clearSessionTokens()
+        clearPersistentTokens()
+        print("👋 User logged out - local data cleared (Keychain)")
     }
     
     // MARK: - User Profile Operations

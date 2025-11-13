@@ -7,10 +7,19 @@
 
 import SwiftUI
 import AVKit
+import PhotosUI
+import UIKit
 
 struct ImprovedOnboardingView: View {
     @StateObject private var viewModel: ImprovedOnboardingViewModel
     @EnvironmentObject var appViewModel: AppViewModel
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var isProcessingPhoto = false
+    @State private var showCountrySelector = false
+    
+    private let countryList: [String] = Locale.isoRegionCodes
+        .compactMap { Locale.current.localizedString(forRegionCode: $0) }
+        .sorted()
     
     init(username: String = "") {
         _viewModel = StateObject(wrappedValue: ImprovedOnboardingViewModel(username: username))
@@ -54,9 +63,13 @@ struct ImprovedOnboardingView: View {
                     languageCountryStep()
                         .tag(2)
                     
-                    // Step 4: Bio et photo de profil
-                    profileStep()
+                    // Step 4: Fréquence de visionnage + résumé
+                    frequencySummaryStep()
                         .tag(3)
+                    
+                    // Step 5: Bio et photo de profil
+                    profileStep()
+                        .tag(4)
                 }
                 .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
                 .animation(.easeInOut, value: viewModel.currentStep)
@@ -107,6 +120,7 @@ struct ImprovedOnboardingView: View {
                             Task {
                                 await viewModel.completeOnboarding()
                                 if viewModel.onboardingCompleted {
+                                    await appViewModel.refreshUserProfile()
                                     appViewModel.shouldShowOnboarding = false
                                 }
                             }
@@ -116,15 +130,35 @@ struct ImprovedOnboardingView: View {
                             }
                         }
                     }) {
+                        let buttonTitle: String = {
+                            if viewModel.isLastStep {
+                                return "Finish"
+                            } else if viewModel.currentStep == viewModel.totalSteps - 2 {
+                                return "Complete"
+                            } else {
+                                return "Next"
+                            }
+                        }()
+                        
+                        let buttonIcon: String = {
+                            if viewModel.isLastStep {
+                                return "checkmark.circle.fill"
+                            } else if viewModel.currentStep == viewModel.totalSteps - 2 {
+                                return "sparkles"
+                            } else {
+                                return "arrow.right"
+                            }
+                        }()
+                        
                         HStack(spacing: 8) {
-                            Text(viewModel.isLastStep ? "Finish" : "Next")
+                            Text(buttonTitle)
                                 .font(.headline)
                             
                             if viewModel.isSaving {
                                 ProgressView()
                                     .tint(.white)
                             } else {
-                                Image(systemName: viewModel.isLastStep ? "checkmark.circle.fill" : "arrow.right")
+                                Image(systemName: buttonIcon)
                             }
                         }
                         .foregroundColor(.white)
@@ -140,8 +174,8 @@ struct ImprovedOnboardingView: View {
                         .cornerRadius(25)
                         .shadow(color: .primaryPurple.opacity(0.5), radius: 10, y: 4)
                     }
-                    .disabled(!viewModel.canProceed || viewModel.isSaving)
-                    .opacity(viewModel.canProceed ? 1 : 0.5)
+                    .disabled(!viewModel.canProceed || viewModel.isSaving || isProcessingPhoto || viewModel.isUploadingAvatar)
+                    .opacity((viewModel.canProceed && !isProcessingPhoto && !viewModel.isUploadingAvatar) ? 1 : 0.5)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 50)
@@ -160,68 +194,149 @@ struct ImprovedOnboardingView: View {
     // MARK: - Step 1: Informations personnelles
     @ViewBuilder
     private func personalInfoStep() -> some View {
-        VStack(spacing: 24) {
-            // Icon
-            Image(systemName: "person.circle.fill")
-                .font(.system(size: 60))
-                .foregroundColor(.primaryPurple)
-                .padding(.bottom, 8)
-            
-            Text("Personal Information")
-                .font(.title2.bold())
-                .foregroundColor(.white)
-            
-            Text("Tell us a bit about yourself")
-                .font(.subheadline)
-                .foregroundColor(.white.opacity(0.7))
-                .padding(.bottom, 16)
-            
-            // Date de naissance
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Date of Birth *")
-                    .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.8))
-                
-                DatePicker(
-                    "",
-                    selection: $viewModel.dateOfBirth,
-                    in: ...Date(),
-                    displayedComponents: .date
-                )
-                .datePickerStyle(.compact)
-                .labelsHidden()
-                .accentColor(.primaryPurple)
-                .padding()
-                .background(Color.white.opacity(0.15))
-                .cornerRadius(12)
-                
-                if !viewModel.isOldEnough {
-                    Text("⚠️ You must be at least 13 years old")
-                        .font(.caption)
-                        .foregroundColor(.red)
+        ScrollView {
+            VStack(spacing: 24) {
+                // Icon & title
+                VStack(spacing: 8) {
+                    Image(systemName: "person.circle.fill")
+                        .font(.system(size: 60))
+                        .foregroundColor(.primaryPurple)
+                    
+                    Text("Tell Us About You")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    Text("Help us personalize your experience with MOVIQ.")
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
                 }
-            }
-            .padding(.horizontal, 24)
-            
-            // Genre
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Gender *")
-                    .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.8))
+                .padding(.top, 12)
                 
-                Picker("Gender", selection: $viewModel.gender) {
-                    Text("Male").tag("Male")
-                    Text("Female").tag("Female")
-                    Text("Other").tag("Other")
-                    Text("Prefer not to say").tag("Prefer not to say")
+                // Date of birth card
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "calendar")
+                            .font(.title2)
+                            .foregroundColor(.primaryPurple)
+                            .padding(12)
+                            .background(Color.white.opacity(0.1))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Date of Birth *")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                            Text("We use this to tailor recommendations.")
+                                .font(.caption)
+                                .foregroundColor(.white.opacity(0.6))
+                        }
+                    }
+                    
+                    DatePicker(
+                        "Select your birth date",
+                        selection: $viewModel.dateOfBirth,
+                        in: ...Date(),
+                        displayedComponents: .date
+                    )
+                    .labelsHidden()
+                    .datePickerStyle(.graphical)
+                    .tint(.primaryPurple)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    
+                    if !viewModel.isOldEnough {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.yellow)
+                            Text("You must be at least 13 years old to use MOVIQ.")
+                                .font(.caption)
+                                .foregroundColor(.yellow)
+                        }
+                    }
                 }
-                .pickerStyle(SegmentedPickerStyle())
-                .background(Color.white.opacity(0.15))
-                .cornerRadius(12)
+                .padding(20)
+                .background(Color.white.opacity(0.12))
+                .cornerRadius(20)
+                .padding(.horizontal, 24)
+                
+                // Gender selection card
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "figure.stand")
+                            .font(.title2)
+                            .foregroundColor(.primaryPurple)
+                            .padding(12)
+                            .background(Color.white.opacity(0.1))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Gender *")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                            Text("Choose the identity that suits you best.")
+                                .font(.caption)
+                                .foregroundColor(.white.opacity(0.6))
+                        }
+                    }
+                    
+                    VStack(spacing: 12) {
+                        let genderOptions = [
+                            ("Male", "figure.wave"),
+                            ("Female", "figure.dress"),
+                            ("Other", "person.fill.questionmark"),
+                            ("Prefer not to say", "eye.slash")
+                        ]
+                        
+                        ForEach(genderOptions, id: \.0) { option in
+                            Button {
+                                viewModel.gender = option.0
+                            } label: {
+                                HStack {
+                                    Image(systemName: option.1)
+                                        .foregroundColor(.white)
+                                    Text(option.0)
+                                        .font(.body.weight(.semibold))
+                                    Spacer()
+                                    if viewModel.gender == option.0 {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.white)
+                                    }
+                                }
+                                .foregroundColor(.white)
+                                .padding(.vertical, 14)
+                                .padding(.horizontal, 16)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .fill(
+                                            viewModel.gender == option.0 ?
+                                                Color.primaryPurple :
+                                                Color.white.opacity(0.12)
+                                        )
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .stroke(
+                                            viewModel.gender == option.0 ?
+                                                Color.white.opacity(0.9) :
+                                                Color.white.opacity(0.15),
+                                            lineWidth: viewModel.gender == option.0 ? 2 : 1
+                                        )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(20)
+                .background(Color.white.opacity(0.12))
+                .cornerRadius(20)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 24)
         }
-        .padding(.vertical, 32)
+        .scrollIndicators(.hidden)
     }
     
     // MARK: - Step 2: Préférences de films
@@ -265,25 +380,6 @@ struct ImprovedOnboardingView: View {
                     .padding(.horizontal, 24)
                 }
                 
-                // Fréquence de visionnage
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("How often do you watch movies?")
-                        .font(.subheadline.bold())
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 24)
-                    
-                    Picker("Frequency", selection: $viewModel.watchFrequency) {
-                        Text("Daily").tag("Daily")
-                        Text("Weekly").tag("Weekly")
-                        Text("Monthly").tag("Monthly")
-                        Text("Rarely").tag("Rarely")
-                    }
-                    .pickerStyle(SegmentedPickerStyle())
-                    .padding(.horizontal, 24)
-                    .background(Color.white.opacity(0.15))
-                    .cornerRadius(12)
-                    .padding(.horizontal, 24)
-                }
             }
             .padding(.vertical, 32)
         }
@@ -292,61 +388,258 @@ struct ImprovedOnboardingView: View {
     // MARK: - Step 3: Langues et pays
     @ViewBuilder
     private func languageCountryStep() -> some View {
-        VStack(spacing: 24) {
-            // Icon
-            Image(systemName: "globe")
-                .font(.system(size: 60))
-                .foregroundColor(.primaryPurple)
-                .padding(.bottom, 8)
-            
-            Text("Language & Location")
-                .font(.title2.bold())
-                .foregroundColor(.white)
-            
-            Text("Personalize your content")
-                .font(.subheadline)
-                .foregroundColor(.white.opacity(0.7))
-                .padding(.bottom, 16)
-            
-            // Pays
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Country")
+        ScrollView {
+            VStack(spacing: 20) {
+                Image(systemName: "globe.europe.africa.fill")
+                    .font(.system(size: 54))
+                    .foregroundColor(.primaryPurple)
+                    .padding(.top, 8)
+                
+                Text("Language & Location")
+                    .font(.title2.bold())
+                    .foregroundColor(.white)
+                
+                Text("Choose your preferred language and where you're watching from.")
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.8))
-                
-                TextField("Select your country", text: $viewModel.country)
-                    .padding()
-                    .background(Color.white.opacity(0.15))
-                    .cornerRadius(12)
-                    .foregroundColor(.white)
-            }
-            .padding(.horizontal, 24)
-            
-            // Langues préférées
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Preferred Languages")
-                    .font(.subheadline.bold())
-                    .foregroundColor(.white)
+                    .foregroundColor(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
+                    .padding(.bottom, 8)
                 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    ForEach(["English", "French", "Spanish", "German", "Arabic", "Chinese"], id: \.self) { language in
-                        LanguageButton(
-                            language: language,
-                            isSelected: viewModel.selectedLanguages.contains(language),
-                            action: {
+                // Langues préférées en style boutons
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Preferred Languages *")
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.7))
+                        .padding(.bottom, 4)
+                    
+                    VStack(spacing: 12) {
+                        let languages = ["English", "French", "Spanish", "German", "Arabic", "Chinese"]
+                        ForEach(languages, id: \.self) { language in
+                            Button {
                                 viewModel.toggleLanguage(language)
+                            } label: {
+                                HStack {
+                                    Text(language)
+                                        .font(.body.weight(.semibold))
+                                    Spacer()
+                                    if viewModel.selectedLanguages.contains(language) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.white)
+                                    }
+                                }
+                                .foregroundColor(.white)
+                                .padding()
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .fill(
+                                            viewModel.selectedLanguages.contains(language)
+                                                ? Color.primaryPurple
+                                                : Color.white.opacity(0.12)
+                                        )
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .stroke(
+                                            viewModel.selectedLanguages.contains(language)
+                                                ? Color.white.opacity(0.9)
+                                                : Color.white.opacity(0.15),
+                                            lineWidth: viewModel.selectedLanguages.contains(language) ? 2 : 1
+                                        )
+                                )
                             }
-                        )
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
                 .padding(.horizontal, 24)
+                
+                // Pays
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Country")
+                        .font(.subheadline.bold())
+                        .foregroundColor(.white.opacity(0.8))
+                    
+                    Button {
+                        showCountrySelector.toggle()
+                    } label: {
+                        HStack {
+                            Text(viewModel.country.isEmpty ? "Select your country" : viewModel.country)
+                                .foregroundColor(.white)
+                            Spacer()
+                            Image(systemName: "chevron.down")
+                                .foregroundColor(.white.opacity(0.7))
+                        }
+                        .padding()
+                        .background(Color.white.opacity(0.12))
+                        .cornerRadius(14)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .stroke(Color.white.opacity(0.15), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+            }
+        }
+        .scrollIndicators(.hidden)
+        .sheet(isPresented: $showCountrySelector) {
+            NavigationStack {
+                List(countryList, id: \.self) { country in
+                    Button(country) {
+                        viewModel.country = country
+                        showCountrySelector = false
+                    }
+                }
+                .navigationTitle("Select Country")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") { showCountrySelector = false }
+                    }
+                }
             }
         }
         .padding(.vertical, 32)
     }
     
-    // MARK: - Step 4: Bio et profil
+    // MARK: - Step 4: Frequency + Summary
+    @ViewBuilder
+    private func frequencySummaryStep() -> some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 60))
+                    .foregroundColor(.primaryPurple)
+                    .padding(.top, 8)
+                
+                Text("Almost Done!")
+                    .font(.title2.bold())
+                    .foregroundColor(.white)
+                
+                Text("How often do you watch movies?")
+                    .font(.subheadline)
+                    .foregroundColor(.white.opacity(0.7))
+                    .padding(.horizontal, 24)
+                
+                let frequencyOptions = [
+                    "Daily",
+                    "Few times a week",
+                    "Weekly",
+                    "Few times a month",
+                    "Monthly",
+                    "Rarely"
+                ]
+                
+                VStack(spacing: 12) {
+                    ForEach(frequencyOptions, id: \.self) { option in
+                        Button {
+                            viewModel.watchFrequency = option
+                        } label: {
+                            HStack {
+                                Text(option)
+                                    .font(.headline)
+                                Spacer()
+                                if viewModel.watchFrequency == option {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundColor(.white)
+                                }
+                            }
+                            .foregroundColor(.white)
+                            .padding(.vertical, 16)
+                            .padding(.horizontal, 20)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14)
+                                    .fill(
+                                        viewModel.watchFrequency == option ?
+                                            Color.primaryPurple :
+                                            Color.white.opacity(0.15)
+                                    )
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14)
+                                    .stroke(
+                                        viewModel.watchFrequency == option ?
+                                            Color.white.opacity(0.9) :
+                                            Color.white.opacity(0.2),
+                                        lineWidth: viewModel.watchFrequency == option ? 2 : 1
+                                    )
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 24)
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Your Profile Summary")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .padding(.bottom, 4)
+                    
+                    Group {
+                        Text("Genres")
+                            .font(.subheadline)
+                            .foregroundColor(.white.opacity(0.7))
+                        Text(
+                            viewModel.selectedGenres.isEmpty ?
+                            "No genres selected yet" :
+                            viewModel.selectedGenres
+                                .map { $0.rawValue }
+                                .sorted()
+                                .joined(separator: ", ")
+                        )
+                        .foregroundColor(.white)
+                        
+                        Divider().background(Color.white.opacity(0.2))
+                        
+                        Text("Languages")
+                            .font(.subheadline)
+                            .foregroundColor(.white.opacity(0.7))
+                        Text(
+                            viewModel.selectedLanguages.isEmpty ?
+                            "No languages selected yet" :
+                            Array(viewModel.selectedLanguages)
+                                .sorted()
+                                .joined(separator: ", ")
+                        )
+                        .foregroundColor(.white)
+                        
+                        Divider().background(Color.white.opacity(0.2))
+                        
+                        Text("Country")
+                            .font(.subheadline)
+                            .foregroundColor(.white.opacity(0.7))
+                        Text(
+                            viewModel.country.isEmpty ?
+                            "No country selected" :
+                            viewModel.country
+                        )
+                        .foregroundColor(.white)
+                        
+                        Divider().background(Color.white.opacity(0.2))
+                        
+                        Text("Watch Frequency")
+                            .font(.subheadline)
+                            .foregroundColor(.white.opacity(0.7))
+                        Text(viewModel.watchFrequency.isEmpty ? "Select an option" : viewModel.watchFrequency)
+                            .foregroundColor(.white)
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity)
+                .background(Color.white.opacity(0.08))
+                .cornerRadius(20)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+    
+    // MARK: - Step 5: Profile Photo
     @ViewBuilder
     private func profileStep() -> some View {
         VStack(spacing: 24) {
@@ -356,58 +649,175 @@ struct ImprovedOnboardingView: View {
                 .foregroundColor(.primaryPurple)
                 .padding(.bottom, 8)
             
-            Text("Complete Your Profile")
+            Text("Profile Photo")
                 .font(.title2.bold())
                 .foregroundColor(.white)
             
-            Text("Add a bio and profile picture")
+            Text("Add a profile picture or use the default")
                 .font(.subheadline)
                 .foregroundColor(.white.opacity(0.7))
                 .padding(.bottom, 16)
             
-            // Photo de profil (placeholder)
-            Button(action: {
-                // TODO: Implémenter sélection photo
-                print("Select profile photo")
-            }) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(0.15))
-                        .frame(width: 100, height: 100)
-                    
-                    if let profileImage = viewModel.profileImage {
-                        Image(uiImage: profileImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 100, height: 100)
-                            .clipShape(Circle())
-                    } else {
-                        VStack(spacing: 4) {
-                            Image(systemName: "camera.fill")
-                                .font(.title2)
-                            Text("Add Photo")
-                                .font(.caption)
+            let placeholderURL: URL? = {
+                let gender = viewModel.gender.lowercased()
+                let slug = gender == "female" ? "girl" : "boy"
+                let encodedUsername = viewModel.username.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "user"
+                return URL(string: "https://avatar.iran.liara.run/public/\(slug)?username=\(encodedUsername)")
+            }()
+            
+            ZStack {
+                Circle()
+                    .fill(Color.white.opacity(0.15))
+                    .frame(width: 140, height: 140)
+                    .overlay(
+                        Circle()
+                            .stroke(Color.primaryPurple.opacity(0.4), lineWidth: 2)
+                    )
+                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                
+                if let image = viewModel.profileImage {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 130, height: 130)
+                        .clipShape(Circle())
+                        .overlay(
+                            Circle()
+                                .stroke(Color.white.opacity(0.7), lineWidth: 2)
+                        )
+                } else {
+                    AsyncImage(url: placeholderURL) { phase in
+                        switch phase {
+                        case .success(let loadedImage):
+                            loadedImage
+                                .resizable()
+                                .scaledToFill()
+                        case .empty:
+                            ProgressView()
+                                .tint(.white)
+                        default:
+                            Image(systemName: "person.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .padding(24)
+                                .foregroundColor(.white.opacity(0.7))
                         }
-                        .foregroundColor(.white.opacity(0.7))
+                    }
+                    .frame(width: 130, height: 130)
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(Color.white.opacity(0.4), lineWidth: 2)
+                    )
+                }
+                
+                if isProcessingPhoto {
+                    Circle()
+                        .fill(Color.black.opacity(0.45))
+                        .frame(width: 140, height: 140)
+                    ProgressView()
+                        .tint(.white)
+                }
+            }
+            .padding(.bottom, 8)
+            
+            // Keep placeholder & upload actions
+            VStack(spacing: 16) {
+                Button {
+                    selectedPhoto = nil
+                    viewModel.profileImage = nil
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(.white)
+                        Text("Keep Placeholder")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(
+                        (viewModel.profileImage == nil ? Color.primaryPurple : Color.white.opacity(0.15))
+                    )
+                    .cornerRadius(14)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isSaving)
+                
+                PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "camera.fill")
+                        Text(viewModel.profileImage == nil ? "Upload Photo" : "Change Photo")
+                            .font(.headline)
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(Color.white.opacity(0.5), lineWidth: 1.5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14)
+                                    .fill(viewModel.profileImage == nil ? Color.clear : Color.primaryPurple.opacity(0.25))
+                            )
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isSaving)
+                .onChange(of: selectedPhoto) { _, newItem in
+                    guard let newItem else { return }
+                    isProcessingPhoto = true
+                    viewModel.avatarUploadError = nil
+                    
+                    Task {
+                        do {
+                            if let data = try await newItem.loadTransferable(type: Data.self),
+                               let image = UIImage(data: data) {
+                                await MainActor.run {
+                                    viewModel.profileImage = image
+                                }
+                            } else {
+                                await MainActor.run {
+                                    viewModel.avatarUploadError = "Unable to load the selected image. Please try another file."
+                                }
+                            }
+                        } catch {
+                            await MainActor.run {
+                                viewModel.avatarUploadError = "Could not access the selected photo."
+                            }
+                        }
+                        
+                        await MainActor.run {
+                            isProcessingPhoto = false
+                        }
                     }
                 }
             }
-            
-            // Bio
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Bio (Optional)")
-                    .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.8))
-                
-                TextEditor(text: $viewModel.bio)
-                    .frame(height: 100)
-                    .padding(8)
-                    .background(Color.white.opacity(0.15))
-                    .cornerRadius(12)
-                    .foregroundColor(.white)
-                    .scrollContentBackground(.hidden)
-            }
             .padding(.horizontal, 24)
+            
+            if viewModel.isUploadingAvatar {
+                ProgressView("Uploading avatar...")
+                    .tint(.primaryPurple)
+                    .foregroundColor(.white)
+            }
+            
+            if let avatarError = viewModel.avatarUploadError {
+                Text(avatarError)
+                    .font(.caption)
+                    .foregroundColor(.red)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+            } else if viewModel.profileImage == nil {
+                Text("You can keep the default illustration or upload your own photo later.")
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+            }
             
             // Username display
             Text("Welcome, @\(viewModel.username)")

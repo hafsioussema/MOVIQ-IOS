@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Foundation
+import UIKit
 
 @MainActor
 class ImprovedOnboardingViewModel: ObservableObject {
@@ -22,7 +23,7 @@ class ImprovedOnboardingViewModel: ObservableObject {
     
     // Step 2: Préférences de films
     @Published var selectedGenres: Set<MovieGenre> = []
-    @Published var watchFrequency: String = "Weekly"
+    @Published var watchFrequency: String = ""
     
     // Step 3: Langues et pays
     @Published var country: String = ""
@@ -31,10 +32,12 @@ class ImprovedOnboardingViewModel: ObservableObject {
     // Step 4: Profil
     @Published var bio: String = ""
     @Published var profileImage: UIImage?
+    @Published var isUploadingAvatar: Bool = false
+    @Published var avatarUploadError: String?
     
     // User data
     let username: String
-    let totalSteps = 4
+    let totalSteps = 5
     
     // MARK: - Computed Properties
     var isLastStep: Bool {
@@ -63,7 +66,10 @@ class ImprovedOnboardingViewModel: ObservableObject {
             // Step 3: Optionnel, peut toujours procéder
             return true
         case 3:
-            // Step 4: Optionnel, peut toujours procéder
+            // Step 4: Fréquence de visionnage obligatoire
+            return !watchFrequency.isEmpty
+        case 4:
+            // Step 5: Optionnel, peut toujours procéder
             return true
         default:
             return false
@@ -71,7 +77,7 @@ class ImprovedOnboardingViewModel: ObservableObject {
     }
     
     var canSkipCurrentStep: Bool {
-        // On peut skip les étapes 2, 3, et 4
+        // Toutes les étapes sauf la première peuvent être passées (aligné sur Android)
         currentStep >= 1
     }
     
@@ -114,21 +120,58 @@ class ImprovedOnboardingViewModel: ObservableObject {
     func completeOnboarding() async {
         isSaving = true
         errorMessage = nil
+        avatarUploadError = nil
         
         do {
-            // Format date as ISO string
-            let dateFormatter = ISO8601DateFormatter()
+            // Format date as yyyy-MM-dd to align with backend expectations
+            let dateFormatter = DateFormatter()
+            dateFormatter.dateFormat = "yyyy-MM-dd"
             let dateString = dateFormatter.string(from: dateOfBirth)
             
-            // Convert gender to backend format (boy/girl)
-            let genderValue = gender.lowercased() == "female" ? "girl" : "boy"
+            // Convert gender to backend format (boy/girl/other)
+            let genderValue: String
+            switch gender.lowercased() {
+            case "female", "girl", "woman":
+                genderValue = "girl"
+            case "male", "boy", "man":
+                genderValue = "boy"
+            default:
+                genderValue = "other"
+            }
             
-            // Appeler l'API pour sauvegarder les données de base (date, gender, bio)
-            try await AuthService.shared.updateUserProfile(
+            // Préparer les préférences pour l'API
+            let profilePayload = CompleteUserProfile(
                 dateOfBirth: dateString,
                 gender: genderValue,
-                bio: bio.isEmpty ? nil : bio
+                bio: bio.isEmpty ? nil : bio,
+                country: country.isEmpty ? nil : country,
+                preferredLanguages: Array(selectedLanguages).sorted(),
+                favoriteGenres: Array(selectedGenres.map { $0.rawValue }).sorted(),
+                watchFrequency: watchFrequency.isEmpty ? nil : watchFrequency
             )
+            
+            // Appeler l'API pour sauvegarder toutes les données du profil
+            try await AuthService.shared.updateCompleteUserProfile(profilePayload)
+            
+            // Upload avatar si une image a été choisie
+            if let image = profileImage, let imageData = image.jpegData(compressionQuality: 0.8) {
+                isUploadingAvatar = true
+                do {
+                    _ = try await AuthService.shared.uploadAvatar(imageData: imageData)
+                    print("✅ Avatar uploaded successfully during onboarding")
+                } catch APIError.httpError(let code) {
+                    let message = "Failed to upload avatar (HTTP \(code))."
+                    avatarUploadError = message
+                    print("⚠️ \(message)")
+                } catch {
+                    avatarUploadError = "Failed to upload avatar. Please try again later."
+                    print("⚠️ Avatar upload error: \(error.localizedDescription)")
+                }
+                isUploadingAvatar = false
+            } else if profileImage != nil {
+                avatarUploadError = "Unable to prepare the selected image for upload."
+                print("⚠️ Failed to convert selected image to JPEG data.")
+            }
             
             // Sauvegarder les préférences localement pour usage futur
             savePreferencesLocally()
@@ -166,7 +209,5 @@ class ImprovedOnboardingViewModel: ObservableObject {
         
         // Sauvegarder les langues préférées
         defaults.set(Array(selectedLanguages), forKey: "preferredLanguages")
-        
-        isSaving = false
     }
 }
