@@ -1,6 +1,7 @@
 import SwiftUI
 import AVKit
 import UIKit
+import PhotosUI
 
 struct EditProfileView: View {
     @EnvironmentObject var appViewModel: AppViewModel
@@ -15,6 +16,10 @@ struct EditProfileView: View {
     @State private var showSuccess = false
     @State private var errorMessage: String?
     @State private var isAnimating = false
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var profileImage: UIImage?
+    @State private var isProcessingPhoto = false
+    @State private var avatarUploadError: String?
 
     // Valeurs fallback
     @State private var defaultAvatarBoy = "https://avatar.iran.liara.run/public/boy"
@@ -97,47 +102,150 @@ struct EditProfileView: View {
                         .padding(.top, 20)
 
                         // 👤 Avatar Preview
-                        VStack(spacing: 16) {
-                            let avatarURL: URL? = {
+                        VStack(spacing: 18) {
+                            let fallbackURL: URL? = {
                                 let gender = selectedGender
-                                let username = username.isEmpty ? appViewModel.userProfile?.username ?? "user" : username
+                                let currentUsername = username.isEmpty ? appViewModel.userProfile?.username ?? "user" : username
                                 let base = gender == "girl" ? defaultAvatarGirl : defaultAvatarBoy
-                                return URL(string: "\(base)?username=\(username)")
+                                return URL(string: "\(base)?username=\(currentUsername)")
                             }()
-
-                            ZStack {
-                                Circle()
-                                    .stroke(
-                                        AngularGradient(
-                                            colors: [.purple, .pink, .cyan, .pink, .purple],
-                                            center: .center
-                                        ),
-                                        lineWidth: 6
-                                    )
+                            
+                            let remoteAvatarURL: URL? = {
+                                guard let avatarPath = appViewModel.userProfile?.avatar, !avatarPath.isEmpty else {
+                                    return nil
+                                }
+                                if avatarPath.hasPrefix("http") {
+                                    return URL(string: avatarPath)
+                                }
+                                return URL(string: APIService.shared.baseURL + (avatarPath.hasPrefix("/") ? avatarPath : "/\(avatarPath)"))
+                            }()
+                            
+                            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                ZStack {
+                                    Circle()
+                                        .stroke(
+                                            AngularGradient(
+                                                colors: [.purple, .pink, .cyan, .pink, .purple],
+                                                center: .center
+                                            ),
+                                            lineWidth: 6
+                                        )
+                                        .frame(width: 170, height: 170)
+                                        .shadow(color: .purple.opacity(0.8), radius: 20)
+                                    
+                                    ZStack {
+                                        if let image = profileImage {
+                                            Image(uiImage: image)
+                                                .resizable()
+                                                .scaledToFill()
+                                        } else if let remoteURL = remoteAvatarURL {
+                                            AsyncImage(url: remoteURL) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                case .failure:
+                                                    placeholderAvatarView
+                                                case .empty:
+                                                    ProgressView()
+                                                        .tint(.white)
+                                                @unknown default:
+                                                    placeholderAvatarView
+                                                }
+                                            }
+                                        } else if let fallback = fallbackURL {
+                                            AsyncImage(url: fallback) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                case .failure:
+                                                    placeholderAvatarView
+                                                case .empty:
+                                                    ProgressView()
+                                                        .tint(.white)
+                                                @unknown default:
+                                                    placeholderAvatarView
+                                                }
+                                            }
+                                        } else {
+                                            placeholderAvatarView
+                                        }
+                                    }
                                     .frame(width: 160, height: 160)
-                                    .shadow(color: .purple.opacity(0.8), radius: 20)
-
-                                AsyncImage(url: avatarURL) { phase in
-                                    if let image = phase.image {
-                                        image
-                                            .resizable()
-                                            .scaledToFill()
+                                    .clipShape(Circle())
+                                    .overlay(
+                                        Circle()
+                                            .stroke(Color.white.opacity(0.6), lineWidth: 2)
+                                    )
+                                    
+                                    if isProcessingPhoto {
+                                        Circle()
+                                            .fill(Color.black.opacity(0.45))
+                                            .frame(width: 160, height: 160)
+                                        ProgressView()
+                                            .tint(.white)
                                     } else {
-                                        Image(systemName: "person.fill")
-                                            .resizable()
-                                            .scaledToFit()
-                                            .padding(30)
-                                            .foregroundColor(.white.opacity(0.5))
+                                        VStack {
+                                            Spacer()
+                                            HStack {
+                                                Spacer()
+                                                Image(systemName: "camera.fill")
+                                                    .font(.system(size: 20, weight: .semibold))
+                                                    .padding(12)
+                                                    .background(Color.primaryPurple.opacity(0.85))
+                                                    .clipShape(Circle())
+                                                    .shadow(color: .black.opacity(0.4), radius: 4, x: 0, y: 2)
+                                            }
+                                        }
+                                        .frame(width: 160, height: 160)
                                     }
                                 }
-                                .frame(width: 150, height: 150)
-                                .clipShape(Circle())
                             }
-
-                            Text("Avatar Preview")
+                            .disabled(isSaving)
+                            .onChange(of: selectedPhotoItem) { _, newItem in
+                                guard let newItem else { return }
+                                isProcessingPhoto = true
+                                avatarUploadError = nil
+                                
+                                Task {
+                                    do {
+                                        if let data = try await newItem.loadTransferable(type: Data.self),
+                                           let image = UIImage(data: data) {
+                                            await MainActor.run {
+                                                profileImage = image
+                                            }
+                                        } else {
+                                            await MainActor.run {
+                                                avatarUploadError = "Unable to load the selected image. Please try another file."
+                                            }
+                                        }
+                                    } catch {
+                                        await MainActor.run {
+                                            avatarUploadError = "Could not access the selected photo."
+                                        }
+                                    }
+                                    
+                                    await MainActor.run {
+                                        isProcessingPhoto = false
+                                    }
+                                }
+                            }
+                            
+                            Text("Tap to change your photo")
                                 .font(.system(size: 13, weight: .semibold, design: .default))
                                 .foregroundColor(.white.opacity(0.7))
                                 .tracking(0.4)
+                            
+                            if let avatarError = avatarUploadError {
+                                Text(avatarError)
+                                    .font(.caption)
+                                    .foregroundColor(.red)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 20)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
@@ -209,20 +317,42 @@ struct EditProfileView: View {
                                 }
                                 .padding(.horizontal, 4)
 
-                                HStack(spacing: 12) {
-                                    GenderButtonView(
-                                        title: "Male",
-                                        icon: "figure.stand",
-                                        isSelected: selectedGender == "boy",
-                                        action: { selectedGender = "boy" }
-                                    )
-
-                                    GenderButtonView(
-                                        title: "Female",
-                                        icon: femaleIconName,
-                                        isSelected: selectedGender == "girl",
-                                        action: { selectedGender = "girl" }
-                                    )
+                                VStack(spacing: 12) {
+                                    let genderOptions: [(String,String)] = [
+                                        ("Male", "figure.wave"),
+                                        ("Female", femaleIconName),
+                                        ("Other", "person.fill.questionmark"),
+                                        ("Prefer not to say", "eye.slash")
+                                    ]
+                                    ForEach(genderOptions, id: \.0) { option in
+                                        Button {
+                                            selectedGender = option.0
+                                        } label: {
+                                            HStack {
+                                                Image(systemName: option.1)
+                                                    .foregroundColor(.white)
+                                                Text(option.0)
+                                                    .font(.body.weight(.semibold))
+                                                Spacer()
+                                                if selectedGender == option.0 {
+                                                    Image(systemName: "checkmark.circle.fill")
+                                                        .foregroundColor(.white)
+                                                }
+                                            }
+                                            .foregroundColor(.white)
+                                            .padding(.vertical, 14)
+                                            .padding(.horizontal, 16)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 14)
+                                                    .fill(selectedGender == option.0 ? Color.primaryPurple : Color.white.opacity(0.12))
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 14)
+                                                    .stroke(selectedGender == option.0 ? Color.white.opacity(0.9) : Color.white.opacity(0.15), lineWidth: selectedGender == option.0 ? 2 : 1)
+                                            )
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
                                 }
                             }
 
@@ -393,9 +523,18 @@ struct EditProfileView: View {
         }
     }
 
+    private var placeholderAvatarView: some View {
+        Image(systemName: "person.fill")
+            .resizable()
+            .scaledToFit()
+            .padding(30)
+            .foregroundColor(.white.opacity(0.5))
+    }
+    
     private func saveProfile() {
         isSaving = true
         errorMessage = nil
+        avatarUploadError = nil
 
         // Formater la date en string "yyyy-MM-dd"
         let formatter = DateFormatter()
@@ -415,6 +554,24 @@ struct EditProfileView: View {
         // Appeler l'API pour sauvegarder
         Task {
             do {
+                if let image = profileImage, let data = image.jpegData(compressionQuality: 0.8) {
+                    do {
+                        _ = try await AuthService.shared.uploadAvatar(imageData: data)
+                        print("✅ Avatar uploaded from edit profile")
+                    } catch APIError.httpError(let code) {
+                        let message = "Failed to upload avatar (HTTP \(code))."
+                        await MainActor.run {
+                            avatarUploadError = message
+                        }
+                        print("⚠️ \(message)")
+                    } catch {
+                        await MainActor.run {
+                            avatarUploadError = "Failed to upload avatar. Please try again later."
+                        }
+                        print("⚠️ Avatar upload error: \(error.localizedDescription)")
+                    }
+                }
+                
                 let success = try await APIService.shared.updateProfile(with: updateData)
                 
                 if success {
@@ -431,6 +588,10 @@ struct EditProfileView: View {
                             profile.dateOfBirth = dobString
                             profile.country = selectedCountry
                             appViewModel.userProfile = profile
+                        }
+                        
+                        Task {
+                            await appViewModel.refreshUserProfile()
                         }
                         
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {

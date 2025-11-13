@@ -25,7 +25,7 @@ struct SplashView: View {
                     loadingView
                 } else if appViewModel.isAuthenticated {
                     if appViewModel.shouldShowOnboarding {
-                        CompleteOnboardingView(username: appViewModel.userProfile?.username ?? "")
+                        ImprovedOnboardingView(username: appViewModel.userProfile?.username ?? "")
                             .environmentObject(appViewModel)
                             .transition(.opacity)
                     } else {
