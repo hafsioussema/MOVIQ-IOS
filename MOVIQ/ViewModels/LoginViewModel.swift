@@ -5,9 +5,6 @@ import Combine
 class LoginViewModel: ObservableObject {
     @Published var email = ""
     @Published var password = ""
-    @Published var emailError: String? = nil
-    @Published var passwordError: String? = nil
-    @Published var isValid = false
     @Published var isLoading = false
     @Published var errorMessage: String? = nil
     @Published var username: String = ""
@@ -18,52 +15,12 @@ class LoginViewModel: ObservableObject {
     @Published var isGoogleAuthenticating = false
 
     
-    @Published var hasEditedEmail = false
-    @Published var hasEditedPassword = false
-    
-    private var cancellables = Set<AnyCancellable>()
-    
-    init() {
-        Publishers.CombineLatest($email, $password)
-            .sink { [weak self] email, password in
-                self?.validate(email: email, password: password)
-            }
-            .store(in: &cancellables)
-    }
-    
-    private func validate(email: String, password: String) {
-        emailError = nil
-        passwordError = nil
-        errorMessage = nil
-        
-        if hasEditedEmail {
-            if email.isEmpty {
-                emailError = "Email is required."
-            } else if !isValidEmail(email) {
-                emailError = "Invalid email format."
-            }
-        }
-        
-        if hasEditedPassword {
-            if password.isEmpty {
-                passwordError = "Password is required."
-            } else if password.count < 6 {
-                passwordError = "At least 6 characters."
-            }
-        }
-        
-        isValid = emailError == nil && passwordError == nil && !email.isEmpty && !password.isEmpty
-    }
-    
-    func isValidEmail(_ email: String) -> Bool {
-        let emailFormat = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
-        let emailPredicate = NSPredicate(format: "SELF MATCHES %@", emailFormat)
-        return emailPredicate.evaluate(with: email)
-    }
-
     func login(rememberMe: Bool = false) async {
-        guard isValid else {
-            errorMessage = "Please fix the highlighted errors."
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedPassword = password.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !trimmedEmail.isEmpty, !trimmedPassword.isEmpty else {
+            errorMessage = "Please enter your email and password."
             return
         }
 
@@ -71,7 +28,7 @@ class LoginViewModel: ObservableObject {
         errorMessage = nil
         
         do {
-            let body = ["email": email, "password": password]
+            let body = ["email": trimmedEmail, "password": trimmedPassword]
             let jsonData = try JSONSerialization.data(withJSONObject: body)
             
             // Use LoginResponse to capture refreshToken when backend returns it
@@ -104,7 +61,11 @@ class LoginViewModel: ObservableObject {
             }
             
         } catch APIError.httpError(let code) {
-            errorMessage = code == 401 ? "Invalid email or password." : "Server error (\(code))."
+            if code == 400 || code == 401 {
+                errorMessage = "Invalid email or password."
+            } else {
+                errorMessage = "Server error (\(code))."
+            }
         } catch {
             errorMessage = "Network error. Please check your connection."
         }

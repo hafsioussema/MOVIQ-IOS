@@ -100,36 +100,17 @@ struct LoginView: View {
 
                     // ✉️ Champ Email
                     VStack(alignment: .leading, spacing: 4) {
-                        ZStack(alignment: .trailing) {
-                            TextField("Email", text: $vm.email)
-                                .keyboardType(.emailAddress)
-                                .textInputAutocapitalization(.never)
-                                .disableAutocorrection(true)
-                                .padding()
-                                .background(Color.white)
-                                .cornerRadius(12)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(Color.primaryPurple.opacity(0.3))
-                                )
-                                .onChange(of: vm.email) { _, _ in
-                                    vm.hasEditedEmail = true
-                                }
-
-                            if vm.isValidEmail(vm.email) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(.green)
-                                    .padding(.trailing, 16)
-                                    .transition(.scale)
-                            }
-                        }
-
-                        if let emailError = vm.emailError {
-                            Text(emailError)
-                                .foregroundColor(.red)
-                                .font(.caption)
-                                .padding(.leading, 4)
-                        }
+                        TextField("Email", text: $vm.email)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .disableAutocorrection(true)
+                            .padding()
+                            .background(Color.white)
+                            .cornerRadius(12)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.primaryPurple.opacity(0.3))
+                            )
                     }
                     .padding(.horizontal)
 
@@ -150,9 +131,6 @@ struct LoginView: View {
                                 RoundedRectangle(cornerRadius: 12)
                                     .stroke(Color.primaryPurple.opacity(0.3))
                             )
-                            .onChange(of: vm.password) { _, _ in
-                                vm.hasEditedPassword = true
-                            }
 
                             Button {
                                 withAnimation { showPassword.toggle() }
@@ -161,13 +139,6 @@ struct LoginView: View {
                                     .foregroundColor(Color(hex: "#A259FF"))
                                     .padding(.trailing, 16)
                             }
-                        }
-
-                        if let passwordError = vm.passwordError {
-                            Text(passwordError)
-                                .foregroundColor(.red)
-                                .font(.caption)
-                                .padding(.leading, 4)
                         }
                     }
                     .padding(.horizontal)
@@ -222,8 +193,8 @@ struct LoginView: View {
                         }
                     }
                     .padding(.horizontal)
-                    .disabled(!vm.isValid || vm.isLoading)
-                    .opacity(vm.isValid ? 1 : 0.6)
+                    .disabled(vm.isLoading)
+                    .opacity(vm.isLoading ? 0.6 : 1)
 
                     // Ligne "or"
                     HStack {
