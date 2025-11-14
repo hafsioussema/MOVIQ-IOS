@@ -2,47 +2,66 @@ import SwiftUI
 
 class CreatePostViewModel: ObservableObject {
     @Published var text: String = ""
-    @Published var selectedEmotion: Emotion? = nil
+    @Published var selectedEmotion: Mood? = nil
     @Published var selectedImages: [String] = []
+    @Published var selectedImageData: Data? = nil
     @Published var showImagePicker = false
     @Published var searchMovieText: String = ""
     @Published var selectedMovie: (posterURL: URL?, title: String, genre: String)? = nil
+    @Published var selectedTMDBMovieId: Int? = nil
+    @Published var isCreating: Bool = false
+    @Published var error: String? = nil
     
     var isValid: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
-    func createPost() -> PostModel {
-        // Convert String URLs to MediaType
-        let mediaTypes: [MediaType] = selectedImages.map { urlString in
-            if let url = URL(string: urlString) {
-                return .image(url)
-            }
-            return .image(nil)
+    @MainActor
+    func createPost() async throws -> Post {
+        guard isValid else {
+            throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Content is required"])
         }
         
-        return PostModel(
-            id: UUID().uuidString,
-            author: UserModel.alice,
-            timestamp: Date(),
-            text: text,
-            media: mediaTypes,
-            movieLink: selectedMovie,
-            emotion: selectedEmotion,
-            likes: 0,
-            comments: [],
-            isWatchGroup: false,
-            watchGroupInfo: nil,
-            isTrending: false,
-            badges: []
-        )
+        isCreating = true
+        error = nil
+        
+        do {
+            let tags = extractTags(from: text)
+            
+            let post = try await FeedService.shared.createPost(
+                content: text,
+                tmdbMovieId: selectedTMDBMovieId,
+                mood: selectedEmotion?.rawValue,
+                tags: tags.isEmpty ? nil : tags,
+                imageData: selectedImageData,
+                fileName: selectedImageData != nil ? "image.jpg" : nil,
+                mimeType: selectedImageData != nil ? "image/jpeg" : nil
+            )
+            
+            reset()
+            isCreating = false
+            return post
+        } catch {
+            isCreating = false
+            self.error = error.localizedDescription
+            throw error
+        }
     }
+    
+    private func extractTags(from text: String) -> [String] {
+        let words = text.components(separatedBy: .whitespacesAndNewlines)
+        return words.filter { $0.hasPrefix("#") }.map { String($0.dropFirst()) }
+    }
+    
+    // legacy removed
     
     func reset() {
         text = ""
         selectedEmotion = nil
         selectedImages = []
+        selectedImageData = nil
         searchMovieText = ""
         selectedMovie = nil
+        selectedTMDBMovieId = nil
     }
 }

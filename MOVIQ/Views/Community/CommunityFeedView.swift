@@ -16,27 +16,35 @@ struct CommunityFeedView: View {
                 VideoBackgroundView(videoName: "background_video")
                     .ignoresSafeArea()
                 VStack(spacing: 0) {
-                    // Header with search and filters
                     FeedHeaderView(
                         searchText: $viewModel.searchText,
                         showFilterMenu: $viewModel.showFilterMenu
                     )
                     
-                    // Filter pills
                     FilterPillsView(selectedFilter: $viewModel.selectedFilter)
 
-                    // Feed content
                     ScrollView(showsIndicators: false) {
                         LazyVStack(spacing: 16, pinnedViews: []) {
                             ForEach(Array(viewModel.filteredPosts().enumerated()), id: \.element.id) { index, post in
                                 VStack(spacing: 16) {
                                     NavigationLink(destination: PostDetailView(post: post)) {
-                                        PostCardView(post: post)
-                                            .padding(.horizontal, 16)
+                                        PostCardView(post: post) {
+                                            Task {
+                                                await viewModel.toggleLike(for: post)
+                                            }
+                                        } onShareToggle: {
+                                            // TODO: Implement share functionality
+                                            print("Share post: \(post.id)")
+                                        }
+                                        .padding(.horizontal, 16)
                                     }
                                     .buttonStyle(PlainButtonStyle())
+                                    .onAppear {
+                                        Task {
+                                            await viewModel.loadMoreIfNeeded(currentPost: post)
+                                        }
+                                    }
                                     
-                                    // AI Highlight Carousel every 3 posts
                                     if (index + 1) % 3 == 0 && index < viewModel.filteredPosts().count - 1 {
                                         AIHighlightCarousel(
                                             title: index % 2 == 0 ? "Matching your mood" : "Trending among friends",
@@ -46,13 +54,20 @@ struct CommunityFeedView: View {
                                     }
                                 }
                             }
+                            
+                            if viewModel.isLoading {
+                                ProgressView()
+                                    .padding()
+                            }
                         }
                         .padding(.vertical, 16)
                         .padding(.bottom, 100)
                     }
+                    .refreshable {
+                        await viewModel.refreshPosts()
+                    }
                 }
                 
-                // Floating Action Button
                 FloatingActionButton {
                     viewModel.showCreatePost.toggle()
                 }
@@ -68,7 +83,8 @@ struct CommunityFeedView: View {
                 }
                 viewModel.showCreatePost = false
             }
-        }.background()
+        }
+        .background()
     }
 }
 

@@ -8,13 +8,13 @@ struct User: Codable {
 // MARK: - User Profile Response from /user/me
 struct UserProfile: Codable {
     var id: String
-    var email: String
-    var username: String
+    var email: String?
+    var username: String?
     var dateOfBirth: String?
     var gender: String?
     var bio: String?
     var avatar: String?
-    var hasCompletedSetup: Bool
+    var hasCompletedSetup: Bool?
     var country: String?
     var preferredLanguages: [String]?
     var favoriteGenres: [String]?

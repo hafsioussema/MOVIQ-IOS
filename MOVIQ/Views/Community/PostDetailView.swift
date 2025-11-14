@@ -4,7 +4,7 @@ struct PostDetailView: View {
     @StateObject private var viewModel: PostDetailViewModel
     @Environment(\.presentationMode) var presentationMode
     
-    init(post: PostModel) {
+    init(post: Post) {
         _viewModel = StateObject(wrappedValue: PostDetailViewModel(post: post))
     }
     
@@ -17,7 +17,6 @@ struct PostDetailView: View {
                 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
-                        // Post card with same style as feed - including comments
                         VStack(alignment: .leading, spacing: 20) {
                             PostDetailAuthorInfo(post: viewModel.post)
                             
@@ -26,18 +25,48 @@ struct PostDetailView: View {
                             PostDetailReactions(
                                 isLiked: $viewModel.isLiked,
                                 likeCount: $viewModel.likeCount,
-                                commentCount: viewModel.post.comments.count,
-                                onLikeToggle: viewModel.toggleLike
+                                commentCount: viewModel.comments.count,
+                                onLikeToggle: {
+                                    Task {
+                                        await viewModel.toggleLike()
+                                    }
+                                },
+                                onShareToggle: {
+                                    // TODO: Implement share functionality
+                                    print("Share post: \(viewModel.post.id)")
+                                }
                             )
                             
-                            // Divider before comments
-                            if !viewModel.post.comments.isEmpty {
+                            if !viewModel.comments.isEmpty {
                                 Rectangle()
                                     .fill(Color.white.opacity(0.1))
                                     .frame(height: 1)
                                     .padding(.vertical, 4)
                                 
-                                PostDetailCommentsSection(comments: viewModel.post.comments)
+                                VStack(alignment: .leading, spacing: 20) {
+                                    HStack {
+                                        Text("Comments(\(viewModel.comments.count))")
+                                            .font(.system(size: 18, weight: .bold))
+                                            .foregroundColor(.white)
+                                        
+                                        Spacer()
+                                    }
+                                    .padding(.horizontal, 20)
+                                    
+                                    ForEach(viewModel.comments) { comment in
+                                        CommentRow(comment: comment)
+                                            .padding(.horizontal, 20)
+                                    }
+                                }
+                            }
+                            
+                            if viewModel.isLoadingComments {
+                                HStack {
+                                    Spacer()
+                                    ProgressView()
+                                    Spacer()
+                                }
+                                .padding()
                             }
                         }
                         .padding(.top, 20)
@@ -56,9 +85,7 @@ struct PostDetailView: View {
                         .overlay(
                             RoundedRectangle(cornerRadius: 24)
                                 .stroke(
-                                    viewModel.post.isTrending ?
-                                        LinearGradient(colors: [Color.yellow.opacity(0.4), Color.orange.opacity(0.3)], startPoint: .topLeading, endPoint: .bottomTrailing) :
-                                        LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                    LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing),
                                     lineWidth: 1
                                 )
                         )
@@ -69,7 +96,6 @@ struct PostDetailView: View {
                     .padding(.bottom, 10)
                 }
                 
-                // Comment input box with matching style
                 VStack(spacing: 0) {
                     HStack(spacing: 12) {
                         TextField("", text: $viewModel.commentText)
@@ -90,6 +116,7 @@ struct PostDetailView: View {
                                             .stroke(Color.white.opacity(0.08), lineWidth: 1)
                                     )
                             )
+                            .disabled(viewModel.isLoading)
                         
                         Button(action: {}) {
                             Image(systemName: "face.smiling")
@@ -98,22 +125,30 @@ struct PostDetailView: View {
                         }
                         
                         Button(action: {
-                            viewModel.addComment(viewModel.commentText)
+                            Task {
+                                await viewModel.addComment(viewModel.commentText)
+                            }
                         }) {
-                            Image(systemName: "paperplane.fill")
-                                .font(.system(size: 18))
-                                .foregroundColor(.white)
-                                .frame(width: 44, height: 44)
-                                .background(
-                                    LinearGradient(
-                                        colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
+                            if viewModel.isLoading {
+                                ProgressView()
+                                    .frame(width: 44, height: 44)
+                            } else {
+                                Image(systemName: "paperplane.fill")
+                                    .font(.system(size: 18))
+                                    .foregroundColor(.white)
+                                    .frame(width: 44, height: 44)
+                                    .background(
+                                        LinearGradient(
+                                            colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
                                     )
-                                )
-                                .clipShape(Circle())
-                                .shadow(color: Color(hex: "#A259FF").opacity(0.3), radius: 8, x: 0, y: 4)
+                                    .clipShape(Circle())
+                                    .shadow(color: Color(hex: "#A259FF").opacity(0.3), radius: 8, x: 0, y: 4)
+                            }
                         }
+                        .disabled(viewModel.commentText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isLoading)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -143,7 +178,7 @@ struct PostDetailView: View {
 
 struct PostDetailView_Previews: PreviewProvider {
     static var previews: some View {
-        PostDetailView(post: PostModel.mockPosts()[0])
+        PostDetailView(post: Post.mock)
             .background(Color.black)
     }
 }

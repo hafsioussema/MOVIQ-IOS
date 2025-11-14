@@ -1,7 +1,25 @@
 import SwiftUI
+import AVKit
 
 struct PostCardView: View {
-    let post: PostModel
+    let post: Post
+    let onLikeToggle: () -> Void
+    let onShareToggle: () -> Void
+
+    private var isTrending: Bool {
+        (post.likesCount + post.commentsCount) > 100
+    }
+    
+    private var avatarURL: URL? {
+        if let avatar = post.user.avatar {
+            return URL(string: APIService.shared.baseURL + "/uploads/" + avatar)
+        } else {
+            let gender = post.user.gender ?? "boy"
+            let username = post.user.username ?? "user"
+            let base = gender == "girl" ? "https://avatar.iran.liara.run/public/girl" : "https://avatar.iran.liara.run/public/boy"
+            return URL(string: "\(base)?username=\(username)")
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -20,21 +38,40 @@ struct PostCardView: View {
                         )
                         .frame(width: 56, height: 56)
                     
-                    Circle()
-                        .fill(Color(hex: "#2D0F56"))
-                        .frame(width: 50, height: 50)
-
-                    Text(post.author.username.prefix(1))
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundColor(.white)
+                    AsyncImage(url: avatarURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 50, height: 50)
+                                .clipShape(Circle())
+                        } else if phase.error != nil {
+                            Circle()
+                                .fill(Color(hex: "#2D0F56"))
+                                .frame(width: 50, height: 50)
+                                .overlay(
+                                    Image(systemName: "person.fill")
+                                        .font(.system(size: 20))
+                                        .foregroundColor(.white.opacity(0.6))
+                                )
+                        } else {
+                            Circle()
+                                .fill(Color(hex: "#2D0F56"))
+                                .frame(width: 50, height: 50)
+                                .overlay(
+                                    ProgressView()
+                                        .tint(.white)
+                                )
+                        }
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(post.author.username)
+                    Text(post.user.username ?? "Unknown")
                         .font(.system(size: 17, weight: .bold))
                         .foregroundColor(.white)
                     
-                    Text("\(post.timestamp, formatter: DateFormatter.feedDateFormatter)")
+                    Text("\(post.createdAt, formatter: DateFormatter.feedDateFormatter)")
                         .font(.system(size: 13))
                         .foregroundColor(Color.white.opacity(0.5))
                 }
@@ -43,8 +80,8 @@ struct PostCardView: View {
             }
 
             // Text content
-            if !post.text.isEmpty {
-                Text(post.text)
+            if !post.content.isEmpty {
+                Text(post.content)
                     .foregroundColor(.white)
                     .font(.system(size: 15))
                     .lineSpacing(4)
@@ -52,9 +89,9 @@ struct PostCardView: View {
             }
             
             // Emotion tags (like "Joy", "Thrill")
-            if let emotion = post.emotion {
+            if let mood = post.mood {
                 HStack(spacing: 8) {
-                    Text(emotion.rawValue.capitalized)
+                    Text(mood.rawValue.capitalized)
                         .font(.system(size: 13, weight: .semibold))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -63,7 +100,7 @@ struct PostCardView: View {
                         .cornerRadius(20)
                     
                     // Add more emotion tags if needed
-                    if post.isTrending {
+                    if isTrending {
                         Text("Trending")
                             .font(.system(size: 13, weight: .semibold))
                             .padding(.horizontal, 16)
@@ -76,7 +113,7 @@ struct PostCardView: View {
             }
 
             // Movie Link Card
-            if let movie = post.movieLink {
+            if let tmdb = post.tmdbMovieId {
                 HStack(spacing: 16) {
                     // Movie poster
                     RoundedRectangle(cornerRadius: 10)
@@ -88,11 +125,11 @@ struct PostCardView: View {
                         )
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(movie.title)
+                        Text("TMDB #\(tmdb)")
                             .foregroundColor(.white)
                             .font(.system(size: 16, weight: .bold))
                         
-                        Text(movie.genre)
+                        Text("Tagged movie")
                             .font(.system(size: 13))
                             .foregroundColor(Color.white.opacity(0.6))
                     }
@@ -105,27 +142,132 @@ struct PostCardView: View {
             }
             
             // Media/Images - Below movie tag
-            if !post.media.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(0..<post.media.count, id: \.self) { idx in
+            if let mediaURL = post.mediaURL {
+                switch post.mediaType {
+                case .image:
+                    AsyncImage(url: mediaURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .clipped()
+                        } else if phase.error != nil {
                             RoundedRectangle(cornerRadius: 16)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            Color(hex: "#4A90E2").opacity(0.6),
-                                            Color(hex: "#9B59B6").opacity(0.6),
-                                            Color(hex: "#E91E63").opacity(0.4)
-                                        ],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: post.media.count == 1 ? UIScreen.main.bounds.width - 64 : 280, height: 200)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
                                 .overlay(
-                                    Text("Image \(idx + 1)")
-                                        .foregroundColor(.white.opacity(0.4))
-                                        .font(.system(size: 14))
+                                    VStack(spacing: 8) {
+                                        Image(systemName: "photo.fill")
+                                            .font(.system(size: 32))
+                                            .foregroundColor(.white.opacity(0.4))
+                                        Text("Image unavailable")
+                                            .font(.system(size: 12))
+                                            .foregroundColor(.white.opacity(0.4))
+                                    }
+                                )
+                        } else {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .overlay(
+                                    ProgressView()
+                                        .tint(.white)
+                                )
+                        }
+                    }
+                    
+                case .video:
+                    PostVideoPlayer(
+                        url: mediaURL,
+                        height: 200,
+                        cornerRadius: 16,
+                        showControls: false
+                    )
+                    .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                    
+                case .gif:
+                    AsyncImage(url: mediaURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .clipped()
+                                .overlay(
+                                    VStack {
+                                        HStack {
+                                            Spacer()
+                                            Text("GIF")
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundColor(.white)
+                                                .padding(.horizontal, 8)
+                                                .padding(.vertical, 4)
+                                                .background(Color.black.opacity(0.6))
+                                                .cornerRadius(4)
+                                                .padding(8)
+                                        }
+                                        Spacer()
+                                    }
+                                )
+                        } else if phase.error != nil {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .overlay(
+                                    VStack(spacing: 8) {
+                                        Image(systemName: "gifbackward")
+                                            .font(.system(size: 32))
+                                            .foregroundColor(.white.opacity(0.4))
+                                        Text("GIF unavailable")
+                                            .font(.system(size: 12))
+                                            .foregroundColor(.white.opacity(0.4))
+                                    }
+                                )
+                        } else {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .overlay(
+                                    ProgressView()
+                                        .tint(.white)
+                                )
+                        }
+                    }
+                    
+                case .none:
+                    // Fallback if mediaType is nil but mediaURL exists
+                    AsyncImage(url: mediaURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .clipped()
+                        } else if phase.error != nil {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .overlay(
+                                    VStack(spacing: 8) {
+                                        Image(systemName: "photo.fill")
+                                            .font(.system(size: 32))
+                                            .foregroundColor(.white.opacity(0.4))
+                                        Text("Media unavailable")
+                                            .font(.system(size: 12))
+                                            .foregroundColor(.white.opacity(0.4))
+                                    }
+                                )
+                        } else {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                                .overlay(
+                                    ProgressView()
+                                        .tint(.white)
                                 )
                         }
                     }
@@ -139,26 +281,42 @@ struct PostCardView: View {
             
             // Interactions - Icon + Count layout
             HStack(spacing: 30) {
-                // Like
-                ReactionButton(
-                    systemName: "heart",
-                    count: post.likes,
-                    tint: Color.white.opacity(0.8)
-                )
+                // Like - Functional with isLiked state
+                Button(action: onLikeToggle) {
+                    HStack(spacing: 8) {
+                        Image(systemName: post.isLiked == true ? "heart.fill" : "heart")
+                            .font(.system(size: 20, weight: .regular))
+                            .foregroundColor(post.isLiked == true ? Color(hex: "#A259FF") : Color.white.opacity(0.7))
+                        
+                        if post.likesCount > 0 {
+                            Text("\(post.likesCount >= 1000 ? String(format: "%.1fk", Double(post.likesCount) / 1000.0) : "\(post.likesCount)")")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundColor(Color.white.opacity(0.9))
+                        }
+                    }
+                }
+                .buttonStyle(PlainButtonStyle())
                 
-                // Comment
-                ReactionButton(
-                    systemName: "message",
-                    count: post.comments.count,
-                    tint: Color.white.opacity(0.8)
-                )
+                // Comment - Display only (non-functional)
+                HStack(spacing: 8) {
+                    Image(systemName: "message")
+                        .font(.system(size: 20, weight: .regular))
+                        .foregroundColor(Color.white.opacity(0.7))
+                    
+                    if post.commentsCount > 0 {
+                        Text("\(post.commentsCount >= 1000 ? String(format: "%.1fk", Double(post.commentsCount) / 1000.0) : "\(post.commentsCount)")")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(Color.white.opacity(0.9))
+                    }
+                }
                 
-                // Share
-                ReactionButton(
-                    systemName: "paperplane",
-                    count: 189,
-                    tint: Color.white.opacity(0.8)
-                )
+                // Share - Empty action for future implementation
+                Button(action: onShareToggle) {
+                    Image(systemName: "paperplane")
+                        .font(.system(size: 20, weight: .regular))
+                        .foregroundColor(Color.white.opacity(0.7))
+                }
+                .buttonStyle(PlainButtonStyle())
 
                 Spacer()
 
@@ -186,7 +344,7 @@ struct PostCardView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 24)
                 .stroke(
-                    post.isTrending ? 
+                    isTrending ? 
                         LinearGradient(colors: [Color.yellow.opacity(0.4), Color.orange.opacity(0.3)], startPoint: .topLeading, endPoint: .bottomTrailing) :
                         LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing),
                     lineWidth: 1
@@ -198,7 +356,7 @@ struct PostCardView: View {
 
 struct PostCardView_Previews: PreviewProvider {
     static var previews: some View {
-        VStack { PostCardView(post: PostModel.mockPosts()[0]) }
+        VStack { PostCardView(post: Post.mock, onLikeToggle: {}, onShareToggle: {}) }
             .padding()
             .background(Color.black.edgesIgnoringSafeArea(.all))
     }

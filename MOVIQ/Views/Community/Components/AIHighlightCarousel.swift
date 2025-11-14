@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AIHighlightCarousel: View {
     let title: String
-    let posts: [PostModel]
+    let posts: [Post]
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -54,7 +54,7 @@ struct AIHighlightCarousel_Previews: PreviewProvider {
                 .ignoresSafeArea()
             
             ScrollView {
-                AIHighlightCarousel(title: "Matching your mood", posts: PostModel.mockPosts())
+                AIHighlightCarousel(title: "Matching your mood", posts: [Post.mock, Post.mock, Post.mock])
             }
         }
         .previewDevice("iPhone 14")

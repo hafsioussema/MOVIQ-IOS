@@ -5,11 +5,13 @@ struct PostDetailReactions: View {
     @Binding var likeCount: Int
     let commentCount: Int
     let onLikeToggle: () -> Void
+    let onShareToggle: () -> Void
     
     var body: some View {
         VStack(spacing: 12) {
             // Reactions
             HStack(spacing: 30) {
+                // Like - Functional
                 Button(action: onLikeToggle) {
                     HStack(spacing: 8) {
                         Image(systemName: isLiked ? "heart.fill" : "heart")
@@ -22,6 +24,7 @@ struct PostDetailReactions: View {
                     }
                 }
                 
+                // Comment - Display only (non-functional)
                 HStack(spacing: 8) {
                     Image(systemName: "message")
                         .font(.system(size: 22))
@@ -32,7 +35,8 @@ struct PostDetailReactions: View {
                         .foregroundColor(.white)
                 }
                 
-                Button(action: {}) {
+                // Share - Empty action for future implementation
+                Button(action: onShareToggle) {
                     Image(systemName: "paperplane")
                         .font(.system(size: 22))
                         .foregroundColor(.white)
@@ -65,7 +69,8 @@ struct PostDetailReactions_Previews: PreviewProvider {
                     isLiked: .constant(false),
                     likeCount: .constant(234),
                     commentCount: 12,
-                    onLikeToggle: {}
+                    onLikeToggle: {},
+                    onShareToggle: {}
                 )
                 Spacer()
             }

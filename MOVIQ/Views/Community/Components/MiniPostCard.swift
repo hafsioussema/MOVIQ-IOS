@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct MiniPostCard: View {
-    let post: PostModel
+    let post: Post
     @State private var isLiked = false
     
     var sentimentColor: Color {
-        guard let emotion = post.emotion else { return Color.gray }
-        switch emotion {
+        guard let mood = post.mood else { return Color.gray }
+        switch mood {
         case .happy, .excited:
             return Color.green
         case .sad, .angry:
@@ -19,14 +19,14 @@ struct MiniPostCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Movie thumbnail or gradient
-            if let movie = post.movieLink {
+            if let tmdb = post.tmdbMovieId {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(Color.clear)
                     .frame(width: 160, height: 200)
                     .overlay(
                         VStack {
                             Spacer()
-                            Text(movie.title)
+                            Text("TMDB #\(tmdb)")
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundColor(.white)
                                 .lineLimit(2)
@@ -51,17 +51,17 @@ struct MiniPostCard: View {
                     .fill(Color.clear)
                     .frame(width: 24, height: 24)
                     .overlay(
-                        Text(post.author.username.prefix(1))
+                        Text((post.user.username ?? "U").prefix(1))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(.white)
                     )
                 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("@\(post.author.username)")
+                    Text("@\(post.user.username ?? "user")")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.8))
                     
-                    if let emotion = post.emotion {
+                    if let emotion = post.mood {
                         HStack(spacing: 3) {
                             Text(emotion.emoji)
                                 .font(.system(size: 9))
@@ -99,8 +99,8 @@ struct MiniPostCard_Previews: PreviewProvider {
                 .ignoresSafeArea()
             
             HStack {
-                MiniPostCard(post: PostModel.mockPosts()[0])
-                MiniPostCard(post: PostModel.mockPosts()[1])
+                MiniPostCard(post: Post.mock)
+                MiniPostCard(post: Post.mock)
                 Spacer()
             }
             .padding()

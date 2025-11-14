@@ -64,19 +64,15 @@ class APIService {
                 }
 
                 let decoder = JSONDecoder()
-                // Don't convert from snake_case - backend uses camelCase
-                // decoder.keyDecodingStrategy = .convertFromSnakeCase
+                decoder.dateDecodingStrategy = .iso8601
                 
-                // Log response for debugging
                 if let responseString = String(data: data, encoding: .utf8) {
                     print("📥 API Response: \(responseString.isEmpty ? "(empty)" : responseString)")
                 }
 
                 do {
-                    // Handle empty responses
                     if data.isEmpty || String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespaces).isEmpty == true {
                         print("⚠️ Empty response body received")
-                        // Try to decode as empty JSON object
                         let emptyData = "{}".data(using: .utf8) ?? data
                         return try decoder.decode(T.self, from: emptyData)
                     }

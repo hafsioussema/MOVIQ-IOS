@@ -1,28 +1,29 @@
 import SwiftUI
+import AVKit
 
 struct PostDetailContent: View {
-    let post: PostModel
+    let post: Post
     
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             // Post text
-            Text(post.text)
+            Text(post.content)
                 .font(.system(size: 16))
                 .foregroundColor(.white)
                 .lineSpacing(6)
                 .padding(.horizontal, 20)
             
             // Emoji reaction
-            if post.emotion != nil {
+            if post.mood != nil {
                 HStack {
-                    Text("🤯")
+                    Text(post.mood?.emoji ?? "")
                         .font(.system(size: 24))
                 }
                 .padding(.horizontal, 20)
             }
             
             // Movie card
-            if let movie = post.movieLink {
+            if let tmdb = post.tmdbMovieId {
                 HStack(spacing: 16) {
                     RoundedRectangle(cornerRadius: 12)
                         .fill(Color(hex: "#3D2D42"))
@@ -34,11 +35,11 @@ struct PostDetailContent: View {
                         )
                     
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(movie.title)
+                        Text("TMDB #\(tmdb)")
                             .font(.system(size: 17, weight: .bold))
                             .foregroundColor(.white)
                         
-                        Text(movie.genre)
+                        Text("Tagged movie")
                             .font(.system(size: 14))
                             .foregroundColor(.white.opacity(0.7))
                     }
@@ -51,26 +52,149 @@ struct PostDetailContent: View {
                 .padding(.horizontal, 20)
             }
             
-            // Image
-            if !post.media.isEmpty {
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(hex: "#4A6B5E"),
-                                Color(hex: "#8B7355")
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(height: 250)
-                    .overlay(
-                        Image(systemName: "photo")
-                            .font(.system(size: 50))
-                            .foregroundColor(.white.opacity(0.3))
+            // Image/Video/GIF
+            if let mediaURL = post.mediaURL {
+                switch post.mediaType {
+                case .image:
+                    AsyncImage(url: mediaURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 250)
+                                .clipShape(RoundedRectangle(cornerRadius: 20))
+                                .clipped()
+                                .padding(.horizontal, 20)
+                        } else if phase.error != nil {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(height: 250)
+                                .overlay(
+                                    VStack(spacing: 8) {
+                                        Image(systemName: "photo.fill")
+                                            .font(.system(size: 50))
+                                            .foregroundColor(.white.opacity(0.3))
+                                        Text("Image unavailable")
+                                            .font(.system(size: 14))
+                                            .foregroundColor(.white.opacity(0.4))
+                                    }
+                                )
+                                .padding(.horizontal, 20)
+                        } else {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(height: 250)
+                                .overlay(
+                                    ProgressView()
+                                        .tint(.white)
+                                )
+                                .padding(.horizontal, 20)
+                        }
+                    }
+                    
+                case .video:
+                    PostVideoPlayer(
+                        url: mediaURL,
+                        height: 250,
+                        cornerRadius: 20,
+                        showControls: true
                     )
                     .padding(.horizontal, 20)
+                    
+                case .gif:
+                    AsyncImage(url: mediaURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 250)
+                                .clipShape(RoundedRectangle(cornerRadius: 20))
+                                .clipped()
+                                .overlay(
+                                    VStack {
+                                        HStack {
+                                            Spacer()
+                                            Text("GIF")
+                                                .font(.system(size: 12, weight: .bold))
+                                                .foregroundColor(.white)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 5)
+                                                .background(Color.black.opacity(0.6))
+                                                .cornerRadius(6)
+                                                .padding(12)
+                                        }
+                                        Spacer()
+                                    }
+                                )
+                                .padding(.horizontal, 20)
+                        } else if phase.error != nil {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(height: 250)
+                                .overlay(
+                                    VStack(spacing: 8) {
+                                        Image(systemName: "gifbackward")
+                                            .font(.system(size: 50))
+                                            .foregroundColor(.white.opacity(0.3))
+                                        Text("GIF unavailable")
+                                            .font(.system(size: 14))
+                                            .foregroundColor(.white.opacity(0.4))
+                                    }
+                                )
+                                .padding(.horizontal, 20)
+                        } else {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(height: 250)
+                                .overlay(
+                                    ProgressView()
+                                        .tint(.white)
+                                )
+                                .padding(.horizontal, 20)
+                        }
+                    }
+                    
+                case .none:
+                    // Fallback if mediaType is nil but mediaURL exists
+                    AsyncImage(url: mediaURL) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 250)
+                                .clipShape(RoundedRectangle(cornerRadius: 20))
+                                .clipped()
+                                .padding(.horizontal, 20)
+                        } else if phase.error != nil {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(height: 250)
+                                .overlay(
+                                    VStack(spacing: 8) {
+                                        Image(systemName: "photo.fill")
+                                            .font(.system(size: 50))
+                                            .foregroundColor(.white.opacity(0.3))
+                                        Text("Media unavailable")
+                                            .font(.system(size: 14))
+                                            .foregroundColor(.white.opacity(0.4))
+                                    }
+                                )
+                                .padding(.horizontal, 20)
+                        } else {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(Color(hex: "#2D0F56").opacity(0.5))
+                                .frame(height: 250)
+                                .overlay(
+                                    ProgressView()
+                                        .tint(.white)
+                                )
+                                .padding(.horizontal, 20)
+                        }
+                    }
+                }
             }
         }
     }
@@ -83,7 +207,7 @@ struct PostDetailContent_Previews: PreviewProvider {
                 .ignoresSafeArea()
             
             ScrollView {
-                PostDetailContent(post: PostModel.mockPosts()[0])
+                PostDetailContent(post: Post.mock)
             }
         }
         .previewDevice("iPhone 14")

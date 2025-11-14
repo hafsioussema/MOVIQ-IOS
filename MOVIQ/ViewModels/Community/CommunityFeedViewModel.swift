@@ -2,38 +2,133 @@ import SwiftUI
 import Combine
 
 class CommunityFeedViewModel: ObservableObject {
-    @Published var posts: [PostModel] = []
+    @Published var posts: [Post] = []
     @Published var selectedFilter: FeedFilter = .trending
     @Published var searchText: String = ""
-    @Published var moodFilter: Emotion? = nil
+    @Published var moodFilter: Mood? = nil
     @Published var showFilterMenu: Bool = false
     @Published var showCreatePost: Bool = false
+    @Published var isLoading: Bool = false
+    @Published var error: String? = nil
+    @Published var nextCursor: String? = nil
+    @Published var hasMore: Bool = true
     
     init() {
-        self.posts = PostModel.mockPosts()
+        Task {
+            await loadPosts()
+        }
     }
     
-    func addPost(_ post: PostModel) {
+    @MainActor
+    func loadPosts(cursor: String? = nil) async {
+        guard !isLoading else { return }
+        isLoading = true
+        error = nil
+        
+        print("🔄 Loading posts... (cursor: \(cursor ?? "nil"))")
+        
+        do {
+            let response = try await FeedService.shared.getPosts(
+                limit: 3,
+                cursor: cursor,
+                mood: moodFilter?.rawValue
+            )
+            
+            print("✅ Loaded \(response.data.count) posts")
+            
+            if cursor == nil {
+                posts = response.data
+            } else {
+                posts.append(contentsOf: response.data)
+            }
+            
+            print("📊 Total posts in feed: \(posts.count)")
+            
+            nextCursor = response.nextCursor
+            hasMore = response.hasMore ?? false
+        } catch {
+            self.error = error.localizedDescription
+            print("❌ Error loading posts: \(error)")
+            if let apiError = error as? APIError {
+                switch apiError {
+                case .decodingError:
+                    print("❌ Decoding error - check date format or model mismatch")
+                case .httpError(let code):
+                    print("❌ HTTP error: \(code)")
+                case .networkError(let err):
+                    print("❌ Network error: \(err)")
+                default:
+                    print("❌ API error: \(apiError)")
+                }
+            }
+        }
+        
+        isLoading = false
+    }
+    
+    @MainActor
+    func refreshPosts() async {
+        nextCursor = nil
+        hasMore = true
+        await loadPosts()
+    }
+    
+    @MainActor
+    func loadMoreIfNeeded(currentPost: Post) async {
+        guard hasMore,
+              !isLoading,
+              let lastPost = posts.last,
+              lastPost.id == currentPost.id else {
+            return
+        }
+        
+        await loadPosts(cursor: nextCursor)
+    }
+    
+    @MainActor
+    func toggleLike(postId: String) async {
+        guard let index = posts.firstIndex(where: { $0.id == postId }) else { return }
+        
+        let wasLiked = posts[index].isLiked ?? false
+        
+        posts[index].isLiked = !wasLiked
+        posts[index].likesCount += wasLiked ? -1 : 1
+        
+        do {
+            if wasLiked {
+                try await FeedService.shared.unlikePost(id: postId)
+            } else {
+                try await FeedService.shared.likePost(id: postId)
+            }
+        } catch {
+            posts[index].isLiked = wasLiked
+            posts[index].likesCount += wasLiked ? 1 : -1
+            self.error = error.localizedDescription
+        }
+    }
+    
+    @MainActor
+    func toggleLike(for post: Post) async {
+        await toggleLike(postId: post.id)
+    }
+    
+    func addPost(_ post: Post) {
         posts.insert(post, at: 0)
     }
     
-    func filteredPosts() -> [PostModel] {
+    func filteredPosts() -> [Post] {
         var filtered = posts
         
-        // Apply mood filter if any
         if let mood = moodFilter {
-            filtered = filtered.filter { $0.emotion == mood }
+            filtered = filtered.filter { $0.mood == mood }
         }
         
-        // Apply selected filter
         switch selectedFilter {
         case .trending:
-            filtered = filtered.sorted { $0.isTrending && !$1.isTrending }
+            filtered = filtered.sorted { ($0.likesCount + $0.commentsCount) > ($1.likesCount + $1.commentsCount) }
         case .mood:
-            // Sort by emotion match
             break
         case .following:
-            // Filter followed users (mock for now)
             break
         }
         

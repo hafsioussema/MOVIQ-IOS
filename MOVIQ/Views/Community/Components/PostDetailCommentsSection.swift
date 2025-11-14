@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PostDetailCommentsSection: View {
-    let comments: [CommentModel]
+    let comments: [Comment]
     
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -45,7 +45,7 @@ struct PostDetailCommentsSection_Previews: PreviewProvider {
                 .ignoresSafeArea()
             
             ScrollView {
-                PostDetailCommentsSection(comments: PostModel.mockPosts()[0].comments)
+                PostDetailCommentsSection(comments: [Comment.mock])
             }
         }
         .previewDevice("iPhone 14")

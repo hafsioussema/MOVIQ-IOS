@@ -1,21 +1,53 @@
 import SwiftUI
 
 struct PostDetailAuthorInfo: View {
-    let post: PostModel
+    let post: Post
+    
+    private var avatarURL: URL? {
+        if let avatar = post.user.avatar {
+            return URL(string: APIService.shared.baseURL + "/uploads/" + avatar)
+        } else {
+            let gender = post.user.gender ?? "boy"
+            let username = post.user.username ?? "user"
+            let base = gender == "girl" ? "https://avatar.iran.liara.run/public/girl" : "https://avatar.iran.liara.run/public/boy"
+            return URL(string: "\(base)?username=\(username)")
+        }
+    }
     
     var body: some View {
         HStack(spacing: 12) {
-            Circle()
-                .fill(Color(hex: "#D4A574"))
-                .frame(width: 50, height: 50)
-                .overlay(
-                    Text(post.author.username.prefix(1))
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundColor(.white)
-                )
             
+            // Avatar circle with AsyncImage
+            AsyncImage(url: avatarURL) { phase in
+                if let image = phase.image {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 50, height: 50)
+                        .clipShape(Circle())
+                } else if phase.error != nil {
+                    Circle()
+                        .fill(Color(hex: "#D4A574"))
+                        .frame(width: 50, height: 50)
+                        .overlay(
+                            Image(systemName: "person.fill")
+                                .font(.system(size: 20))
+                                .foregroundColor(.white.opacity(0.6))
+                        )
+                } else {
+                    Circle()
+                        .fill(Color(hex: "#D4A574"))
+                        .frame(width: 50, height: 50)
+                        .overlay(
+                            ProgressView()
+                                .tint(.white)
+                        )
+                }
+            }
+            
+            // User info
             VStack(alignment: .leading, spacing: 4) {
-                Text(post.author.username)
+                Text(post.user.username ?? "")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundColor(.white)
                 
@@ -27,30 +59,14 @@ struct PostDetailAuthorInfo: View {
                     Text("•")
                         .foregroundColor(.white.opacity(0.5))
                     
-                    Text("\(post.timestamp, formatter: DateFormatter.feedDateFormatter)")
+                    Text("\(post.createdAt, formatter: DateFormatter.feedDateFormatter)")
                         .font(.system(size: 13))
                         .foregroundColor(.white.opacity(0.7))
                 }
             }
             
             Spacer()
-            
         }
         .padding(.horizontal, 20)
-    }
-}
-
-struct PostDetailAuthorInfo_Previews: PreviewProvider {
-    static var previews: some View {
-        ZStack {
-            VideoBackgroundView(videoName: "background_video")
-                .ignoresSafeArea()
-            
-            VStack {
-                PostDetailAuthorInfo(post: PostModel.mockPosts()[0])
-                Spacer()
-            }
-        }
-        .previewDevice("iPhone 14")
     }
 }

@@ -1,32 +1,17 @@
 import Foundation
 import SwiftUI
 
-// MARK: - Feed Models
-
-struct UserModel: Identifiable {
-    let id: String
-    let username: String
-    let avatarURL: URL?
-    let level: Int
-    let followers: Int
-}
-
-enum MediaType {
-    case image(URL?)
-    case video(URL?)
-}
-
-enum Emotion: String, Codable {
+enum Mood: String, Codable {
     case happy, sad, neutral, thriller, excited, angry
     
     var color: Color {
         switch self {
-        case .happy: return Color.yellow
-        case .sad: return Color.blue
-        case .neutral: return Color.gray
-        case .thriller: return Color.purple
-        case .excited: return Color.orange
-        case .angry: return Color.red
+        case .happy: return .yellow
+        case .sad: return .blue
+        case .neutral: return .gray
+        case .thriller: return .purple
+        case .excited: return .orange
+        case .angry: return .red
         }
     }
     
@@ -42,98 +27,215 @@ enum Emotion: String, Codable {
     }
 }
 
-struct CommentModel: Identifiable {
+enum MediaType: String, Codable {
+    case image, video, gif
+}
+
+struct Post: Identifiable, Codable {
     let id: String
-    let author: UserModel
+    let user: UserProfile
+    let tmdbMovieId: Int?
     let content: String
-    let timestamp: Date
-}
-
-struct PostModel: Identifiable {
-    let id: String
-    let author: UserModel
-    let timestamp: Date
-    let text: String
-    let media: [MediaType]
-    let movieLink: (posterURL: URL?, title: String, genre: String)?
-    let emotion: Emotion?
-    var likes: Int
-    var comments: [CommentModel]
-    var isWatchGroup: Bool
-    var watchGroupInfo: WatchGroupInfo?
-    var isTrending: Bool
-    var badges: [String]
-}
-
-struct WatchGroupInfo {
-    let posterURL: URL?
-    let scheduledAt: Date
-    let participants: [UserModel]
-    let isUserJoined: Bool
-}
-
-// MARK: - Mock Data
-
-extension UserModel {
-    static let alice = UserModel(id: "u1", username: "Alice", avatarURL: nil, level: 5, followers: 120)
-    static let bob = UserModel(id: "u2", username: "Bob", avatarURL: nil, level: 2, followers: 34)
-    static let carla = UserModel(id: "u3", username: "Carla", avatarURL: nil, level: 10, followers: 980)
-}
-
-extension PostModel {
-    static func mockPosts() -> [PostModel] {
-        let c1 = CommentModel(id: "c1", author: UserModel.bob, content: "Loved the plot twist! 😱", timestamp: Date().addingTimeInterval(-3600))
-        let c2 = CommentModel(id: "c2", author: UserModel.carla, content: "That soundtrack though...🔥", timestamp: Date().addingTimeInterval(-1800))
-        let c3 = CommentModel(id: "c3", author: UserModel.alice, content: "Can we discuss scene 2 at 1:23?", timestamp: Date().addingTimeInterval(-600))
-        
-        let g1 = PostModel(
-            id: "p1",
-            author: UserModel.carla,
-            timestamp: Date().addingTimeInterval(-7200),
-            text: "Just finished watching " + "The Midnight Heist" + " — that ending hit hard. Any recs for similar thrillers?",
-            media: [.image(nil)],
-            movieLink: (nil, "The Midnight Heist", "Thriller"),
-            emotion: .thriller,
-            likes: 124,
-            comments: [c1, c2, c3],
-            isWatchGroup: false,
-            watchGroupInfo: nil,
-            isTrending: true,
-            badges: ["Critic", "Top Fan"]
-        )
-        
-        let g2 = PostModel(
-            id: "p2",
-            author: UserModel.alice,
-            timestamp: Date().addingTimeInterval(-3600),
-            text: "Hosting a watch party for " + "Old Ocean" + " this weekend. Join us!",
-            media: [.image(nil)],
-            movieLink: (nil, "Old Ocean", "Drama"),
-            emotion: .sad,
-            likes: 34,
-            comments: [c3],
-            isWatchGroup: true,
-            watchGroupInfo: WatchGroupInfo(posterURL: nil, scheduledAt: Date().addingTimeInterval(3600*24), participants: [UserModel.bob, UserModel.carla], isUserJoined: false),
-            isTrending: false,
-            badges: ["Host"]
-        )
-        
-        let g3 = PostModel(
-            id: "p3",
-            author: UserModel.bob,
-            timestamp: Date().addingTimeInterval(-900),
-            text: "Quick meme: when you spot a plot hole but still love the movie 😂",
-            media: [],
-            movieLink: nil,
-            emotion: .happy,
-            likes: 12,
-            comments: [],
-            isWatchGroup: false,
-            watchGroupInfo: nil,
-            isTrending: false,
-            badges: []
-        )
-        
-        return [g1, g2, g3]
+    let mood: Mood?
+    let tags: [String]
+    var likesCount: Int
+    var commentsCount: Int
+    let mediaUrl: String?
+    let mediaType: MediaType?
+    let createdAt: Date
+    let updatedAt: Date
+    var isLiked: Bool?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case user
+        case tmdbMovieId = "tmdb_movie_id"
+        case content
+        case mood
+        case tags
+        case likesCount = "likes_count"
+        case commentsCount = "comments_count"
+        case mediaUrl = "media_url"
+        case mediaType = "media_type"
+        case createdAt
+        case updatedAt
+        case isLiked = "is_liked"
     }
+    
+    var mediaURL: URL? {
+        guard let mediaUrl = mediaUrl else { return nil }
+        return URL(string: APIService.shared.baseURL + mediaUrl)
+    }
+    
+    var parsedTags: [String] {
+        tags.flatMap { $0.split(separator: ",").map(String.init) }
+    }
+}
+
+struct Comment: Identifiable, Codable {
+    let id: String
+    let user: UserProfile
+    let post: String
+    let content: String
+    var likesCount: Int
+    var repliesCount: Int
+    let createdAt: Date
+    let updatedAt: Date
+    var isLiked: Bool?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case user
+        case post
+        case content
+        case likesCount = "likes_count"
+        case repliesCount = "replies_count"
+        case createdAt
+        case updatedAt
+        case isLiked = "is_liked"
+    }
+}
+
+struct CommentReply: Identifiable, Codable {
+    let id: String
+    let user: UserProfile
+    let comment: String
+    let post: String
+    let content: String
+    var likesCount: Int
+    let createdAt: Date
+    let updatedAt: Date
+    var isLiked: Bool?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case user
+        case comment
+        case post
+        case content
+        case likesCount = "likes_count"
+        case createdAt
+        case updatedAt
+        case isLiked = "is_liked"
+    }
+}
+
+struct PostsResponse: Codable {
+    let data: [Post]
+    let nextCursor: String?
+    let hasMore: Bool?
+    let total: Int?
+    let page: Int?
+    let limit: Int?
+    let totalPages: Int?
+}
+
+struct CommentsResponse: Codable {
+    let data: [Comment]
+    let nextCursor: String?
+    let hasMore: Bool?
+    let total: Int?
+    let page: Int?
+    let limit: Int?
+    let totalPages: Int?
+}
+
+struct RepliesResponse: Codable {
+    let data: [CommentReply]
+    let total: Int
+    let page: Int
+    let limit: Int
+    let totalPages: Int
+}
+
+struct CreatePostRequest: Codable {
+    let content: String
+    let tmdbMovieId: Int?
+    let mood: String?
+    let tags: [String]?
+    
+    enum CodingKeys: String, CodingKey {
+        case content
+        case tmdbMovieId = "tmdb_movie_id"
+        case mood
+        case tags
+    }
+}
+
+struct UpdatePostRequest: Codable {
+    let content: String?
+    let mood: String?
+    let tags: [String]?
+}
+
+struct CreateCommentRequest: Codable {
+    let content: String
+}
+
+struct CreateReplyRequest: Codable {
+    let content: String
+}
+
+struct LikeResponse: Codable {
+    let message: String?
+}
+
+extension JSONDecoder {
+    static var apiDecoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}
+
+extension UserProfile {
+    static let mock1 = UserProfile(id: "1", username: "ChkiliSaif88", avatar: "avatar1.jpg")
+    static let mock2 = UserProfile(id: "2", username: "jane_doe", avatar: "avatar2.jpg")
+    static let mock3 = UserProfile(id: "3", username: "alex_smith", avatar: "avatar3.jpg")
+}
+
+extension Post {
+    static let mock = Post(
+        id: "1",
+        user: .mock1,
+        tmdbMovieId: 550,
+        content: "Just watched an amazing movie!",
+        mood: .happy,
+        tags: ["action", "thriller"],
+        likesCount: 42,
+        commentsCount: 8,
+        mediaUrl: "/uploads/posts/image.jpg",
+        mediaType: .image,
+        createdAt: Date(),
+        updatedAt: Date(),
+        isLiked: false
+    )
+}
+
+extension Comment {
+    static let mock = Comment(
+        id: "1",
+        user: .mock2,
+        post: "1",
+        content: "Great post! I loved this movie too!",
+        likesCount: 5,
+        repliesCount: 3,
+        createdAt: Date(),
+        updatedAt: Date(),
+        isLiked: false
+    )
+}
+
+extension CommentReply {
+    static let mock = CommentReply(
+        id: "1",
+        user: .mock3,
+        comment: "1",
+        post: "1",
+        content: "I totally agree with your comment!",
+        likesCount: 2,
+        createdAt: Date(),
+        updatedAt: Date(),
+        isLiked: false
+    )
 }

@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct CommentRow: View {
-    let comment: CommentModel
+    let comment: Comment
     @State private var isLiked = false
     @State private var likeCount: Int
     
-    init(comment: CommentModel) {
+    init(comment: Comment) {
         self.comment = comment
-        _likeCount = State(initialValue: Int.random(in: 30...100))
+        _likeCount = State(initialValue: comment.likesCount)
     }
     
     var body: some View {
@@ -17,13 +17,13 @@ struct CommentRow: View {
                     .fill(Color(hex: "#D4A574").opacity(0.6))
                     .frame(width: 40, height: 40)
                     .overlay(
-                        Text(comment.author.username.prefix(1))
+                        Text((comment.user.username ?? "U").prefix(1))
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(.white)
                     )
                 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(comment.author.username)
+                    Text(comment.user.username ?? "Unknown")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(.white)
                     
@@ -81,7 +81,7 @@ struct CommentRow_Previews: PreviewProvider {
                 .ignoresSafeArea()
             
             VStack {
-                CommentRow(comment: PostModel.mockPosts()[0].comments[0])
+                CommentRow(comment: Comment.mock)
                 Spacer()
             }
             .padding()

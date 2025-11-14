@@ -3,12 +3,11 @@ import SwiftUI
 struct CreatePostView: View {
     @Environment(\.presentationMode) var presentationMode
     @StateObject private var viewModel = CreatePostViewModel()
-    var onCreate: (PostModel) -> Void
+    var onCreate: (Post) -> Void
 
     var body: some View {
         NavigationView {
             ZStack {
-                // Dark background for sheet
                 LinearGradient(
                     colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
                     startPoint: .top,
@@ -37,13 +36,26 @@ struct CreatePostView: View {
                     }
                 }
                 
-                // Post button at bottom
+                if viewModel.isCreating {
+                    Color.black.opacity(0.4)
+                        .ignoresSafeArea()
+                    ProgressView()
+                        .scaleEffect(1.5)
+                        .tint(.white)
+                }
+                
                 PostButton(
-                    isEnabled: viewModel.isValid,
+                    isEnabled: viewModel.isValid && !viewModel.isCreating,
                     action: {
-                        let newPost = viewModel.createPost()
-                        onCreate(newPost)
-                        viewModel.reset()
+                        Task {
+                            do {
+                                let newPost = try await viewModel.createPost()
+                                onCreate(newPost)
+                                presentationMode.wrappedValue.dismiss()
+                            } catch {
+                                print("Error creating post: \(error)")
+                            }
+                        }
                     }
                 )
             }
@@ -219,7 +231,7 @@ struct AddMediaSection: View {
 }
 
 struct EmotionSelectorSection: View {
-    @Binding var selectedEmotion: Emotion?
+    @Binding var selectedEmotion: Mood?
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -231,9 +243,11 @@ struct EmotionSelectorSection: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     EmotionButton(emoji: "😊", label: "Happy", isSelected: selectedEmotion == .happy, action: { selectedEmotion = .happy })
-                    EmotionButton(emoji: "🤔", label: "Thoughtful", isSelected: false, action: {})
                     EmotionButton(emoji: "😢", label: "Sad", isSelected: selectedEmotion == .sad, action: { selectedEmotion = .sad })
-                    EmotionButton(emoji: "😱", label: "Shocked", isSelected: false, action: {})
+                    EmotionButton(emoji: "�", label: "Neutral", isSelected: selectedEmotion == .neutral, action: { selectedEmotion = .neutral })
+                    EmotionButton(emoji: "😱", label: "Thriller", isSelected: selectedEmotion == .thriller, action: { selectedEmotion = .thriller })
+                    EmotionButton(emoji: "🤩", label: "Excited", isSelected: selectedEmotion == .excited, action: { selectedEmotion = .excited })
+                    EmotionButton(emoji: "😠", label: "Angry", isSelected: selectedEmotion == .angry, action: { selectedEmotion = .angry })
                 }
                 .padding(.horizontal, 20)
             }
