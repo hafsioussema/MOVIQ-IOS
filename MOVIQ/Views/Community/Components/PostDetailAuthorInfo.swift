@@ -62,6 +62,16 @@ struct PostDetailAuthorInfo: View {
                     Text("\(post.createdAt, formatter: DateFormatter.feedDateFormatter)")
                         .font(.system(size: 13))
                         .foregroundColor(.white.opacity(0.7))
+                    
+                    // Simple mood icon next to timestamp
+                    if let mood = post.mood {
+                        Text("•")
+                            .foregroundColor(.white.opacity(0.5))
+                        
+                        Image(systemName: mood.icon)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(mood.color.opacity(0.9))
+                    }
                 }
             }
             

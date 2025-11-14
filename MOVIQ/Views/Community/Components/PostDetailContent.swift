@@ -13,13 +13,10 @@ struct PostDetailContent: View {
                 .lineSpacing(6)
                 .padding(.horizontal, 20)
             
-            // Emoji reaction
-            if post.mood != nil {
-                HStack {
-                    Text(post.mood?.emoji ?? "")
-                        .font(.system(size: 24))
-                }
-                .padding(.horizontal, 20)
+            // Hashtags below content
+            if !post.parsedTags.isEmpty {
+                HashtagsView(tags: post.parsedTags)
+                    .padding(.horizontal, 20)
             }
             
             // Movie card

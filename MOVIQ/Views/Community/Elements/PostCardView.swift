@@ -71,9 +71,22 @@ struct PostCardView: View {
                         .font(.system(size: 17, weight: .bold))
                         .foregroundColor(.white)
                     
-                    Text("\(post.createdAt, formatter: DateFormatter.feedDateFormatter)")
-                        .font(.system(size: 13))
-                        .foregroundColor(Color.white.opacity(0.5))
+                    HStack(spacing: 6) {
+                        Text("\(post.createdAt, formatter: DateFormatter.feedDateFormatter)")
+                            .font(.system(size: 13))
+                            .foregroundColor(Color.white.opacity(0.5))
+                        
+                        // Simple mood icon next to timestamp
+                        if let mood = post.mood {
+                            Circle()
+                                .fill(Color.white.opacity(0.15))
+                                .frame(width: 3, height: 3)
+                            
+                            Image(systemName: mood.icon)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(mood.color.opacity(0.9))
+                        }
+                    }
                 }
                 
                 Spacer()
@@ -88,28 +101,10 @@ struct PostCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             
-            // Emotion tags (like "Joy", "Thrill")
-            if let mood = post.mood {
-                HStack(spacing: 8) {
-                    Text(mood.rawValue.capitalized)
-                        .font(.system(size: 13, weight: .semibold))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(Color(hex: "#C8A05C").opacity(0.3))
-                        .foregroundColor(Color(hex: "#C8A05C"))
-                        .cornerRadius(20)
-                    
-                    // Add more emotion tags if needed
-                    if isTrending {
-                        Text("Trending")
-                            .font(.system(size: 13, weight: .semibold))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(Color(hex: "#8B5A3C").opacity(0.3))
-                            .foregroundColor(Color(hex: "#8B5A3C"))
-                            .cornerRadius(20)
-                    }
-                }
+            // Hashtags below content
+            if !post.parsedTags.isEmpty {
+                HashtagsView(tags: post.parsedTags)
+                    .padding(.top, 4)
             }
 
             // Movie Link Card

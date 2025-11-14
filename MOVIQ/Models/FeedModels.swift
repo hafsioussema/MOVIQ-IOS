@@ -25,6 +25,17 @@ enum Mood: String, Codable {
         case .angry: return "😠"
         }
     }
+    
+    var icon: String {
+        switch self {
+        case .happy: return "face.smiling.fill"
+        case .sad: return "cloud.rain.fill"
+        case .neutral: return "face.dashed.fill"
+        case .thriller: return "bolt.fill"
+        case .excited: return "star.fill"
+        case .angry: return "flame.fill"
+        }
+    }
 }
 
 enum MediaType: String, Codable {
