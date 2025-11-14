@@ -1,8 +1,10 @@
 import SwiftUI
+import PhotosUI
 
 struct CreatePostView: View {
     @Environment(\.presentationMode) var presentationMode
     @StateObject private var viewModel = CreatePostViewModel()
+    @State private var selectedItem: PhotosPickerItem? = nil
     var onCreate: (Post) -> Void
 
     var body: some View {
@@ -21,12 +23,29 @@ struct CreatePostView: View {
                         
                         TextEditorSection(text: $viewModel.text)
                         
-                        AISuggestionsSection()
+                        AISuggestionsSection(
+                            suggestedTags: viewModel.aiSuggestedTags,
+                            selectedTags: viewModel.selectedTags,
+                            onToggleTag: { tag in
+                                viewModel.toggleTag(tag)
+                            }
+                        )
                         
                         AddMediaSection(
-                            showImagePicker: $viewModel.showImagePicker,
-                            selectedImages: viewModel.selectedImages
+                            selectedItem: $selectedItem,
+                            selectedMedia: viewModel.selectedMedia,
+                            onRemoveMedia: {
+                                viewModel.removeMedia()
+                            }
                         )
+                        .onChange(of: selectedItem) { newItem in
+                            guard let newItem = newItem else { return }
+                            Task {
+                                if let data = try? await newItem.loadTransferable(type: Data.self) {
+                                    await handleMediaSelection(data: data, item: newItem)
+                                }
+                            }
+                        }
                         
                         EmotionSelectorSection(selectedEmotion: $viewModel.selectedEmotion)
                         
@@ -86,7 +105,63 @@ struct CreatePostView: View {
             }
         }
     }
+    
+    @MainActor
+    private func handleMediaSelection(data: Data, item: PhotosPickerItem) async {
+        // Detect media type
+        if let contentType = item.supportedContentTypes.first {
+            if contentType.conforms(to: .movie) {
+                // Video
+                if let url = try? await item.loadTransferable(type: URL.self) {
+                    let thumbnail = generateVideoThumbnail(url: url)
+                    viewModel.selectedMedia = CreatePostViewModel.MediaItem(
+                        data: data,
+                        type: .video,
+                        fileName: "video_\(UUID().uuidString).mp4",
+                        mimeType: "video/mp4",
+                        thumbnail: thumbnail
+                    )
+                }
+            } else if contentType.conforms(to: .gif) {
+                // GIF
+                let thumbnail = UIImage(data: data)
+                viewModel.selectedMedia = CreatePostViewModel.MediaItem(
+                    data: data,
+                    type: .gif,
+                    fileName: "gif_\(UUID().uuidString).gif",
+                    mimeType: "image/gif",
+                    thumbnail: thumbnail
+                )
+            } else if contentType.conforms(to: .image) {
+                // Image
+                if let image = UIImage(data: data) {
+                    viewModel.selectedMedia = CreatePostViewModel.MediaItem(
+                        data: data,
+                        type: .image,
+                        fileName: "image_\(UUID().uuidString).jpg",
+                        mimeType: "image/jpeg",
+                        thumbnail: image
+                    )
+                }
+            }
+        }
+    }
+    
+    private func generateVideoThumbnail(url: URL) -> UIImage? {
+        let asset = AVAsset(url: url)
+        let imageGenerator = AVAssetImageGenerator(asset: asset)
+        imageGenerator.appliesPreferredTrackTransform = true
+        
+        do {
+            let cgImage = try imageGenerator.copyCGImage(at: .zero, actualTime: nil)
+            return UIImage(cgImage: cgImage)
+        } catch {
+            return nil
+        }
+    }
 }
+
+import AVFoundation
 
 // MARK: - Subviews
 struct UserInfoSection: View {
@@ -149,6 +224,10 @@ struct TextEditorSection: View {
 }
 
 struct AISuggestionsSection: View {
+    let suggestedTags: [String]
+    let selectedTags: Set<String>
+    let onToggleTag: (String) -> Void
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("AI Suggestions")
@@ -158,9 +237,13 @@ struct AISuggestionsSection: View {
             
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    TagButton(text: "#thriller")
-                    TagButton(text: "#mindblown")
-                    TagButton(text: "🤯 Intense")
+                    ForEach(suggestedTags, id: \.self) { tag in
+                        TagButton(
+                            text: "#\(tag)",
+                            isSelected: selectedTags.contains(tag),
+                            action: { onToggleTag(tag) }
+                        )
+                    }
                 }
                 .padding(.horizontal, 20)
             }
@@ -169,8 +252,9 @@ struct AISuggestionsSection: View {
 }
 
 struct AddMediaSection: View {
-    @Binding var showImagePicker: Bool
-    let selectedImages: [String]
+    @Binding var selectedItem: PhotosPickerItem?
+    let selectedMedia: CreatePostViewModel.MediaItem?
+    let onRemoveMedia: () -> Void
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -181,38 +265,40 @@ struct AddMediaSection: View {
             
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    // Add Photo/Video button
-                    Button(action: { showImagePicker.toggle() }) {
-                        VStack(spacing: 12) {
-                            Image(systemName: "photo.on.rectangle")
-                                .font(.system(size: 32))
-                                .foregroundColor(.white)
-                            
-                            Text("Add Photo/\nVideo")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(.white)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(width: 140, height: 180)
-                        .background(Color(hex: "#3D2355").opacity(0.6))
-                        .cornerRadius(16)
-                    }
-                    
-                    // Mock images
-                    ForEach(0..<2, id: \.self) { index in
+                    // Add Photo/Video button or preview
+                    if let media = selectedMedia {
+                        // Show preview
                         ZStack(alignment: .topTrailing) {
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [Color(hex: "#2D6A6A"), Color(hex: "#4A5F3A")],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: 140, height: 180)
+                            if let thumbnail = media.thumbnail {
+                                Image(uiImage: thumbnail)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                                    .frame(width: 140, height: 180)
+                                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                            } else {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .fill(Color(hex: "#3D2355").opacity(0.6))
+                                    .frame(width: 140, height: 180)
+                            }
+                            
+                            // Media type indicator
+                            VStack {
+                                Spacer()
+                                HStack {
+                                    Image(systemName: media.type == .video ? "play.circle.fill" : 
+                                                      media.type == .gif ? "gif" : "photo")
+                                        .font(.system(size: 20))
+                                        .foregroundColor(.white)
+                                        .padding(8)
+                                        .background(Color.black.opacity(0.6))
+                                        .clipShape(Circle())
+                                    Spacer()
+                                }
+                                .padding(8)
+                            }
                             
                             // Remove button
-                            Button(action: {}) {
+                            Button(action: onRemoveMedia) {
                                 Image(systemName: "xmark")
                                     .font(.system(size: 12, weight: .bold))
                                     .foregroundColor(.white)
@@ -222,6 +308,40 @@ struct AddMediaSection: View {
                             }
                             .padding(8)
                         }
+                    } else {
+                        // Add Photo/Video button
+                        PhotosPicker(selection: $selectedItem, matching: .any(of: [.images, .videos])) {
+                            VStack(spacing: 12) {
+                                Image(systemName: "photo.on.rectangle")
+                                    .font(.system(size: 32))
+                                    .foregroundColor(.white)
+                                
+                                Text("Add Photo/\nVideo")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(width: 140, height: 180)
+                            .background(Color(hex: "#3D2355").opacity(0.6))
+                            .cornerRadius(16)
+                        }
+                    }
+                    
+                    // AI-suggested media placeholders (for future implementation)
+                    ForEach(0..<2, id: \.self) { index in
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(Color(hex: "#3D2355").opacity(0.3))
+                            .frame(width: 140, height: 180)
+                            .overlay(
+                                VStack(spacing: 8) {
+                                    Image(systemName: "sparkles")
+                                        .font(.system(size: 24))
+                                        .foregroundColor(.white.opacity(0.3))
+                                    Text("AI Suggestion")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(.white.opacity(0.3))
+                                }
+                            )
                     }
                 }
                 .padding(.horizontal, 20)
