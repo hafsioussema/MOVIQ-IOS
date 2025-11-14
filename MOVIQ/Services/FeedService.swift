@@ -336,4 +336,28 @@ class FeedService {
             headers: ["Authorization": "Bearer \(token)"]
         )
     }
+    
+    func likeReply(replyId: String) async throws {
+        guard let token = AuthService.shared.getToken() else {
+            throw APIError.noData
+        }
+        
+        let _: LikeResponse = try await APIService.shared.makeRequest(
+            endpoint: "/posts/replies/\(replyId)/like",
+            method: "POST",
+            headers: ["Authorization": "Bearer \(token)"]
+        )
+    }
+    
+    func unlikeReply(replyId: String) async throws {
+        guard let token = AuthService.shared.getToken() else {
+            throw APIError.noData
+        }
+        
+        let _: LikeResponse = try await APIService.shared.makeRequest(
+            endpoint: "/posts/replies/\(replyId)/like",
+            method: "DELETE",
+            headers: ["Authorization": "Bearer \(token)"]
+        )
+    }
 }

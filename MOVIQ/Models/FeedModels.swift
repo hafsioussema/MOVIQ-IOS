@@ -59,7 +59,7 @@ struct Post: Identifiable, Codable {
         case mediaType = "media_type"
         case createdAt
         case updatedAt
-        case isLiked = "is_liked"
+        case isLiked = "isLikedByCurrentUser"
     }
     
     var mediaURL: URL? {
@@ -92,7 +92,7 @@ struct Comment: Identifiable, Codable {
         case repliesCount = "replies_count"
         case createdAt
         case updatedAt
-        case isLiked = "is_liked"
+        case isLiked = "isLikedByCurrentUser"
     }
 }
 
@@ -116,7 +116,7 @@ struct CommentReply: Identifiable, Codable {
         case likesCount = "likes_count"
         case createdAt
         case updatedAt
-        case isLiked = "is_liked"
+        case isLiked = "isLikedByCurrentUser"
     }
 }
 

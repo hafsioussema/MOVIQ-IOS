@@ -2,17 +2,14 @@ import SwiftUI
 
 struct CommentRow: View {
     let comment: Comment
-    @State private var isLiked = false
-    @State private var likeCount: Int
-    
-    init(comment: Comment) {
-        self.comment = comment
-        _likeCount = State(initialValue: comment.likesCount)
-    }
+    let onLikeToggle: () -> Void
+    let onReplyTap: () -> Void
+    let onShowReplies: () -> Void
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
+                // Avatar
                 Circle()
                     .fill(Color(hex: "#D4A574").opacity(0.6))
                     .frame(width: 40, height: 40)
@@ -32,38 +29,49 @@ struct CommentRow: View {
                         .foregroundColor(.white.opacity(0.9))
                         .lineSpacing(4)
                     
-                    // Timestamp with purple badge if applicable
-                    HStack(spacing: 8) {
-                        Button(action: {
-                            isLiked.toggle()
-                            likeCount += isLiked ? 1 : -1
-                        }) {
+                    // Actions: Like, Reply, View Replies
+                    HStack(spacing: 16) {
+                        // Like button
+                        Button(action: onLikeToggle) {
                             HStack(spacing: 4) {
-                                Image(systemName: isLiked ? "heart.fill" : "heart")
+                                Image(systemName: comment.isLiked == true ? "heart.fill" : "heart")
                                     .font(.system(size: 14))
-                                    .foregroundColor(isLiked ? Color(hex: "#A259FF") : .white.opacity(0.6))
+                                    .foregroundColor(comment.isLiked == true ? Color(hex: "#A259FF") : .white.opacity(0.6))
                                 
-                                Text("\(likeCount)")
-                                    .font(.system(size: 13))
-                                    .foregroundColor(.white.opacity(0.6))
+                                if comment.likesCount > 0 {
+                                    Text("\(comment.likesCount)")
+                                        .font(.system(size: 13))
+                                        .foregroundColor(.white.opacity(0.6))
+                                }
                             }
                         }
                         
-                        Button(action: {}) {
+                        // Reply button
+                        Button(action: onReplyTap) {
                             Text("Reply")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(.white.opacity(0.6))
                         }
                         
-                        if comment.content.contains("01:47:22") {
-                            Text("@ at 01:47:22")
-                                .font(.system(size: 12))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(Color(hex: "#A259FF").opacity(0.3))
+                        // View replies button (if replies exist)
+                        if comment.repliesCount > 0 {
+                            Button(action: onShowReplies) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "bubble.left")
+                                        .font(.system(size: 12))
+                                    Text("\(comment.repliesCount) \(comment.repliesCount == 1 ? "reply" : "replies")")
+                                        .font(.system(size: 13, weight: .medium))
+                                }
                                 .foregroundColor(Color(hex: "#A259FF"))
-                                .cornerRadius(12)
+                            }
                         }
+                        
+                        Spacer()
+                        
+                        // Timestamp
+                        Text(comment.createdAt, formatter: DateFormatter.feedDateFormatter)
+                            .font(.system(size: 12))
+                            .foregroundColor(.white.opacity(0.5))
                     }
                     .padding(.top, 4)
                 }
@@ -81,7 +89,12 @@ struct CommentRow_Previews: PreviewProvider {
                 .ignoresSafeArea()
             
             VStack {
-                CommentRow(comment: Comment.mock)
+                CommentRow(
+                    comment: Comment.mock,
+                    onLikeToggle: {},
+                    onReplyTap: {},
+                    onShowReplies: {}
+                )
                 Spacer()
             }
             .padding()

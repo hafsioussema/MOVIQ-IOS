@@ -30,7 +30,12 @@ struct PostDetailCommentsSection: View {
             
             // Comments list
             ForEach(comments) { comment in
-                CommentRow(comment: comment)
+                CommentRow(
+                    comment: comment,
+                    onLikeToggle: {},
+                    onReplyTap: {},
+                    onShowReplies: {}
+                )
             }
         }
         .padding(.horizontal, 20)

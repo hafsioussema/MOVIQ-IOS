@@ -54,8 +54,113 @@ struct PostDetailView: View {
                                     .padding(.horizontal, 20)
                                     
                                     ForEach(viewModel.comments) { comment in
-                                        CommentRow(comment: comment)
-                                            .padding(.horizontal, 20)
+                                        VStack(alignment: .leading, spacing: 12) {
+                                            CommentRow(
+                                                comment: comment,
+                                                onLikeToggle: {
+                                                    Task {
+                                                        await viewModel.toggleCommentLike(commentId: comment.id)
+                                                    }
+                                                },
+                                                onReplyTap: {
+                                                    viewModel.startReply(to: comment.id)
+                                                },
+                                                onShowReplies: {
+                                                    Task {
+                                                        await viewModel.loadReplies(for: comment.id)
+                                                    }
+                                                }
+                                            )
+                                            
+                                            // Show replies if loaded
+                                            if let replies = viewModel.replies[comment.id], !replies.isEmpty {
+                                                VStack(alignment: .leading, spacing: 10) {
+                                                    ForEach(replies) { reply in
+                                                        ReplyRow(
+                                                            reply: reply,
+                                                            onLikeToggle: {
+                                                                Task {
+                                                                    await viewModel.toggleReplyLike(replyId: reply.id, commentId: comment.id)
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                                .transition(.opacity)
+                                            }
+                                            
+                                            // Loading indicator for replies
+                                            if viewModel.isLoadingReplies[comment.id] == true {
+                                                HStack {
+                                                    Spacer()
+                                                    ProgressView()
+                                                        .tint(.white.opacity(0.5))
+                                                    Spacer()
+                                                }
+                                                .padding(.leading, 52)
+                                            }
+                                            
+                                            // Reply input box (if this comment is active for reply)
+                                            if viewModel.activeReplyCommentId == comment.id {
+                                                HStack(spacing: 8) {
+                                                    TextField("", text: $viewModel.replyText)
+                                                        .placeholder(when: viewModel.replyText.isEmpty) {
+                                                            Text("Write a reply...")
+                                                                .foregroundColor(.white.opacity(0.4))
+                                                                .font(.system(size: 14))
+                                                        }
+                                                        .foregroundColor(.white)
+                                                        .font(.system(size: 14))
+                                                        .padding(.horizontal, 12)
+                                                        .padding(.vertical, 8)
+                                                        .background(
+                                                            RoundedRectangle(cornerRadius: 20)
+                                                                .fill(Color(hex: "#2D0F56").opacity(0.3))
+                                                                .overlay(
+                                                                    RoundedRectangle(cornerRadius: 20)
+                                                                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
+                                                                )
+                                                        )
+                                                        .disabled(viewModel.isAddingReply)
+                                                    
+                                                    Button(action: {
+                                                        viewModel.cancelReply()
+                                                    }) {
+                                                        Image(systemName: "xmark.circle.fill")
+                                                            .font(.system(size: 20))
+                                                            .foregroundColor(.white.opacity(0.5))
+                                                    }
+                                                    
+                                                    Button(action: {
+                                                        Task {
+                                                            await viewModel.addReply(to: comment.id, content: viewModel.replyText)
+                                                        }
+                                                    }) {
+                                                        if viewModel.isAddingReply {
+                                                            ProgressView()
+                                                                .frame(width: 32, height: 32)
+                                                        } else {
+                                                            Image(systemName: "paperplane.fill")
+                                                                .font(.system(size: 16))
+                                                                .foregroundColor(.white)
+                                                                .frame(width: 32, height: 32)
+                                                                .background(
+                                                                    LinearGradient(
+                                                                        colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                                                                        startPoint: .topLeading,
+                                                                        endPoint: .bottomTrailing
+                                                                    )
+                                                                )
+                                                                .clipShape(Circle())
+                                                        }
+                                                    }
+                                                    .disabled(viewModel.replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isAddingReply)
+                                                }
+                                                .padding(.leading, 52)
+                                                .transition(.move(edge: .top).combined(with: .opacity))
+                                            }
+                                        }
+                                        .padding(.horizontal, 20)
                                     }
                                 }
                             }
