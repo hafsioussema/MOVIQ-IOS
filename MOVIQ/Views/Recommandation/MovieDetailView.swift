@@ -9,6 +9,13 @@ struct MovieDetailView: View {
     @State private var offsetY: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
     @StateObject private var similarMoviesViewModel = SimilarMoviesViewModel()
+    @StateObject private var movieDetailsViewModel = MovieDetailsViewModel()
+    @State private var displayMovie: Movie
+    
+    init(movie: Movie) {
+        self.movie = movie
+        _displayMovie = State(initialValue: movie)
+    }
     
     var body: some View {
         ZStack(alignment: .top) {
@@ -54,6 +61,13 @@ struct MovieDetailView: View {
         .onAppear {
             withAnimation { isAnimating = true }
             Task {
+                // Load full movie details with cast
+                await movieDetailsViewModel.loadMovieDetails(movieId: movie.id)
+                // Update displayMovie with full details if available
+                if let fullMovie = movieDetailsViewModel.movie {
+                    displayMovie = fullMovie
+                }
+                // Load similar movies
                 await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
             }
         }
@@ -234,7 +248,7 @@ struct MovieDetailView: View {
                     .fontWeight(.semibold)
                     .foregroundColor(.white)
                 
-                Text(movie.overview)
+                Text(displayMovie.overview)
                     .foregroundColor(.white.opacity(0.9))
                     .lineSpacing(6)
                 
@@ -244,30 +258,99 @@ struct MovieDetailView: View {
                         .font(.headline)
                         .foregroundColor(.white)
                     
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 15) {
-                            ForEach(0..<8) { _ in
-                                VStack {
-                                    Circle()
-                                        .fill(Color.gray.opacity(0.3))
-                                        .frame(width: 70, height: 70)
-                                        .overlay(
-                                            Image(systemName: "person.fill")
-                                                .font(.title)
-                                                .foregroundColor(.white.opacity(0.7))
-                                        )
-                                    
-                                    Text("Acteur")
-                                        .font(.caption)
-                                        .foregroundColor(.white)
-                                    
-                                    Text("Rôle")
-                                        .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.7))
+                    if let cast = displayMovie.cast, !cast.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 20) {
+                                ForEach(cast.prefix(8), id: \.id) { member in
+                                    VStack(alignment: .center, spacing: 10) {
+                                        // Profile Image
+                                        if let profileUrl = member.profileUrl, let url = URL(string: profileUrl) {
+                                            AsyncImage(url: url) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                        .frame(width: 80, height: 80)
+                                                        .clipShape(Circle())
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                                                                .frame(width: 80, height: 80)
+                                                        )
+                                                case .empty:
+                                                    Circle()
+                                                        .fill(Color(hex: member.backgroundColor))
+                                                        .frame(width: 80, height: 80)
+                                                        .overlay(
+                                                            Text(member.initials)
+                                                                .font(.system(size: 24, weight: .semibold))
+                                                                .foregroundColor(.white)
+                                                        )
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                                                                .frame(width: 80, height: 80)
+                                                        )
+                                                default:
+                                                    Circle()
+                                                        .fill(Color(hex: member.backgroundColor))
+                                                        .frame(width: 80, height: 80)
+                                                        .overlay(
+                                                            Text(member.initials)
+                                                                .font(.system(size: 24, weight: .semibold))
+                                                                .foregroundColor(.white)
+                                                        )
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                                                                .frame(width: 80, height: 80)
+                                                        )
+                                                }
+                                            }
+                                        } else {
+                                            Circle()
+                                                .fill(Color(hex: member.backgroundColor))
+                                                .frame(width: 80, height: 80)
+                                                .overlay(
+                                                    Text(member.initials)
+                                                        .font(.system(size: 24, weight: .semibold))
+                                                        .foregroundColor(.white)
+                                                )
+                                                .overlay(
+                                                    Circle()
+                                                        .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                                                        .frame(width: 80, height: 80)
+                                                )
+                                        }
+                                        
+                                        // Actor Name
+                                        Text(member.name)
+                                            .font(.caption)
+                                            .fontWeight(.semibold)
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: 100)
+                                        
+                                        // Character Name
+                                        Text("as \(member.character)")
+                                            .font(.caption2)
+                                            .foregroundColor(.white.opacity(0.6))
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: 100)
+                                    }
+                                    .frame(width: 110)
                                 }
-                                .frame(width: 80)
                             }
+                            .padding(.vertical, 10)
                         }
+                    } else {
+                        Text("Aucune information de distribution disponible")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.6))
+                            .padding(.vertical, 10)
                     }
                 }
                 .padding(.top, 10)

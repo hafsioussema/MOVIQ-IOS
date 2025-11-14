@@ -323,6 +323,18 @@ class RecommendationService {
         return movies
     }
     
+    // MARK: - Get Movie Details with Cast
+    func getMovieDetails(movieId: String) async throws -> Movie {
+        let movie: Movie = try await makeRequest(
+            endpoint: "/recommendations/details/\(movieId)",
+            method: "GET"
+        )
+        
+        print("📥 Loaded movie details with \(movie.cast?.count ?? 0) cast members")
+        
+        return movie
+    }
+    
     // MARK: - Private Helper Methods
     private func makeRequest<T: Decodable>(
         endpoint: String,

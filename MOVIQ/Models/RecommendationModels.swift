@@ -1,5 +1,40 @@
 import Foundation
 
+// MARK: - Cast Member
+struct CastMember: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let character: String
+    let profilePath: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case character
+        case profilePath = "profile_path"
+    }
+    
+    var profileUrl: String? {
+        guard let profilePath = profilePath else { return nil }
+        return "https://image.tmdb.org/t/p/w185\(profilePath)"
+    }
+    
+    var initials: String {
+        let components = name.split(separator: " ")
+        if components.count >= 2 {
+            return String(components[0].prefix(1)) + String(components[components.count - 1].prefix(1))
+        } else {
+            return String(name.prefix(2))
+        }
+    }
+    
+    var backgroundColor: String {
+        let colors = ["FF6B6B", "4DABF7", "51CF66", "FFD43B", "845EF7", "FF8787", "74C0FC", "94D82D"]
+        let hash = name.hashValue
+        return colors[abs(hash) % colors.count]
+    }
+}
+
 // MARK: - Movie Model
 struct Movie: Codable, Identifiable {
     // Propriétés de base
@@ -16,6 +51,7 @@ struct Movie: Codable, Identifiable {
     let director: String?
     let tmdbId: Int?
     let trailerUrl: String?
+    let cast: [CastMember]?
     
     // Propriétés supplémentaires pour la vue détaillée
     let originalLanguage: String
@@ -42,6 +78,7 @@ struct Movie: Codable, Identifiable {
         director: String? = nil,
         tmdbId: Int? = nil,
         trailerUrl: String? = nil,
+        cast: [CastMember]? = nil,
         budget: Int? = nil,
         revenue: Int? = nil,
         originalLanguage: String = "en",
@@ -60,6 +97,7 @@ struct Movie: Codable, Identifiable {
         self.director = director
         self.tmdbId = tmdbId
         self.trailerUrl = trailerUrl
+        self.cast = cast
         self.originalLanguage = originalLanguage
         self.budget = budget
         self.revenue = revenue
@@ -68,7 +106,7 @@ struct Movie: Codable, Identifiable {
     
     // Pour la compatibilité avec le décodage
     enum CodingKeys: String, CodingKey {
-        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl
+        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl, cast
     }
     
     init(from decoder: Decoder) throws {
@@ -86,6 +124,7 @@ struct Movie: Codable, Identifiable {
         director = try container.decodeIfPresent(String.self, forKey: .director)
         tmdbId = try container.decodeIfPresent(Int.self, forKey: .tmdbId)
         trailerUrl = try container.decodeIfPresent(String.self, forKey: .trailerUrl)
+        cast = try container.decodeIfPresent([CastMember].self, forKey: .cast)
         
         // Valeurs par défaut pour les nouvelles propriétés
         originalLanguage = "en"
