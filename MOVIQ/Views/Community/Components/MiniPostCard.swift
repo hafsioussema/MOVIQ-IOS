@@ -91,3 +91,20 @@ struct MiniPostCard: View {
         .padding(10)
     }
 }
+
+struct MiniPostCard_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            HStack {
+                MiniPostCard(post: PostModel.mockPosts()[0])
+                MiniPostCard(post: PostModel.mockPosts()[1])
+                Spacer()
+            }
+            .padding()
+        }
+        .previewDevice("iPhone 14")
+    }
+}

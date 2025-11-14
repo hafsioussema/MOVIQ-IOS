@@ -35,15 +35,22 @@ struct PostDetailAuthorInfo: View {
             
             Spacer()
             
-            // Badge
-            Text("Thought-provoking")
-                .font(.system(size: 12, weight: .medium))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color(hex: "#2E5266").opacity(0.6))
-                .foregroundColor(Color(hex: "#6FA8C8"))
-                .cornerRadius(12)
         }
         .padding(.horizontal, 20)
+    }
+}
+
+struct PostDetailAuthorInfo_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            VStack {
+                PostDetailAuthorInfo(post: PostModel.mockPosts()[0])
+                Spacer()
+            }
+        }
+        .previewDevice("iPhone 14")
     }
 }

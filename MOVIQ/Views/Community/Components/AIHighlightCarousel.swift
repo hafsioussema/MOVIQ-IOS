@@ -46,3 +46,17 @@ struct AIHighlightCarousel: View {
         .padding(.vertical, 12)
     }
 }
+
+struct AIHighlightCarousel_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            ScrollView {
+                AIHighlightCarousel(title: "Matching your mood", posts: PostModel.mockPosts())
+            }
+        }
+        .previewDevice("iPhone 14")
+    }
+}

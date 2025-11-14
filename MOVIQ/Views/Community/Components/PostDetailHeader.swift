@@ -30,3 +30,18 @@ struct PostDetailHeader: View {
         .padding(.vertical, 16)
     }
 }
+
+struct PostDetailHeader_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            VStack {
+                PostDetailHeader(dismissAction: {})
+                Spacer()
+            }
+        }
+        .previewDevice("iPhone 14")
+    }
+}

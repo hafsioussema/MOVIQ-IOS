@@ -23,3 +23,20 @@ struct TagButton: View {
         }
     }
 }
+
+struct TagButton_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            HStack {
+                TagButton(text: "#Amazing", isSelected: false, action: {})
+                TagButton(text: "#Trending", isSelected: true, action: {})
+                Spacer()
+            }
+            .padding()
+        }
+        .previewDevice("iPhone 14")
+    }
+}

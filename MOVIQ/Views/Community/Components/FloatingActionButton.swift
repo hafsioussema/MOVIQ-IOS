@@ -21,3 +21,22 @@ struct FloatingActionButton: View {
         }
     }
 }
+
+struct FloatingActionButton_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    FloatingActionButton(action: {})
+                        .padding()
+                }
+            }
+        }
+        .previewDevice("iPhone 14")
+    }
+}

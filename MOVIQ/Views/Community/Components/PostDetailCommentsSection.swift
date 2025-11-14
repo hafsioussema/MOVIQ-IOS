@@ -37,3 +37,17 @@ struct PostDetailCommentsSection: View {
         .padding(.bottom, 100)
     }
 }
+
+struct PostDetailCommentsSection_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            ScrollView {
+                PostDetailCommentsSection(comments: PostModel.mockPosts()[0].comments)
+            }
+        }
+        .previewDevice("iPhone 14")
+    }
+}

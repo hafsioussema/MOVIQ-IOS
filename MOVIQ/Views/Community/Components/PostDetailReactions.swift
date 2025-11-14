@@ -40,11 +40,7 @@ struct PostDetailReactions: View {
                 
                 Spacer()
                 
-                Button(action: {}) {
-                    Image(systemName: "bookmark")
-                        .font(.system(size: 22))
-                        .foregroundColor(.white)
-                }
+                
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -55,5 +51,25 @@ struct PostDetailReactions: View {
                 .frame(height: 1)
                 .padding(.horizontal, 20)
         }
+    }
+}
+
+struct PostDetailReactions_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            VStack {
+                PostDetailReactions(
+                    isLiked: .constant(false),
+                    likeCount: .constant(234),
+                    commentCount: 12,
+                    onLikeToggle: {}
+                )
+                Spacer()
+            }
+        }
+        .previewDevice("iPhone 14")
     }
 }

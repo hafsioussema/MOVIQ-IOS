@@ -57,3 +57,18 @@ struct CommentInputBar: View {
         }
     }
 }
+
+struct CommentInputBar_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            VStack {
+                Spacer()
+                CommentInputBar(commentText: .constant(""), onSend: {})
+            }
+        }
+        .previewDevice("iPhone 14")
+    }
+}

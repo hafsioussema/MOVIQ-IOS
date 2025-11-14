@@ -50,3 +50,15 @@ struct FeedHeaderView: View {
         .background(Color.clear)
     }
 }
+
+struct FeedHeaderView_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            FeedHeaderView(searchText: .constant(""), showFilterMenu: .constant(false))
+        }
+        .previewDevice("iPhone 14")
+    }
+}

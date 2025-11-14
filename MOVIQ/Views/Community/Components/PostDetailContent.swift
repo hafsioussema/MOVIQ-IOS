@@ -75,3 +75,17 @@ struct PostDetailContent: View {
         }
     }
 }
+
+struct PostDetailContent_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            ScrollView {
+                PostDetailContent(post: PostModel.mockPosts()[0])
+            }
+        }
+        .previewDevice("iPhone 14")
+    }
+}

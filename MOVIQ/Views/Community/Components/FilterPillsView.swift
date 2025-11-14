@@ -30,3 +30,15 @@ struct FilterPillsView: View {
         }
     }
 }
+
+struct FilterPillsView_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            FilterPillsView(selectedFilter: .constant(.trending))
+        }
+        .previewDevice("iPhone 14")
+    }
+}

@@ -30,3 +30,21 @@ struct EmotionButton: View {
         }
     }
 }
+
+struct EmotionButton_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            HStack(spacing: 12) {
+                EmotionButton(emoji: "😊", label: "Happy", isSelected: true, action: {})
+                EmotionButton(emoji: "😢", label: "Sad", isSelected: false, action: {})
+                EmotionButton(emoji: "😡", label: "Angry", isSelected: false, action: {})
+                Spacer()
+            }
+            .padding()
+        }
+        .previewDevice("iPhone 14")
+    }
+}

@@ -73,3 +73,19 @@ struct CommentRow: View {
         }
     }
 }
+
+struct CommentRow_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            VStack {
+                CommentRow(comment: PostModel.mockPosts()[0].comments[0])
+                Spacer()
+            }
+            .padding()
+        }
+        .previewDevice("iPhone 14")
+    }
+}
