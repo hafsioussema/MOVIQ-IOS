@@ -5,7 +5,12 @@ class RecommendationViewModel: NSObject, ObservableObject {
     @Published var recommendations: [Movie] = []
     @Published var userTasteProfile: UserTasteProfile?
     @Published var viewingStats: ViewingStatistics?
+    @Published var trendingMovies: [Movie] = []
+    @Published var personalizedMovies: [Movie] = []
+    @Published var userProfile: UserProfile?
     @Published var isLoading = false
+    @Published var isTrendingLoading = false
+    @Published var isPersonalizedLoading = false
     @Published var errorMessage: String?
     @Published var selectedMood: String = "all"
     @Published var selectedDuration: Int? = nil
@@ -101,13 +106,22 @@ class RecommendationViewModel: NSObject, ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        guard let url = URL(string: "\(apiBaseURL)/user/taste-profile") else {
+        guard let url = URL(string: "\(apiBaseURL)/api/recommendations/users/me/taste-profile") else {
             errorMessage = "URL invalide"
             isLoading = false
             return
         }
         
-        URLSession.shared.dataTaskPublisher(for: url)
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = "GET"
+        urlRequest.addValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Add authorization token if available
+        if let token = AuthService.shared.getToken() {
+            urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        URLSession.shared.dataTaskPublisher(for: urlRequest)
             .map { $0.data }
             .decode(type: UserTasteProfile.self, decoder: JSONDecoder())
             .receive(on: DispatchQueue.main)
@@ -127,13 +141,22 @@ class RecommendationViewModel: NSObject, ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        guard let url = URL(string: "\(apiBaseURL)/statistics/viewing") else {
+        guard let url = URL(string: "\(apiBaseURL)/api/recommendations/users/me/statistics") else {
             errorMessage = "URL invalide"
             isLoading = false
             return
         }
         
-        URLSession.shared.dataTaskPublisher(for: url)
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = "GET"
+        urlRequest.addValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Add authorization token if available
+        if let token = AuthService.shared.getToken() {
+            urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        URLSession.shared.dataTaskPublisher(for: urlRequest)
             .map { $0.data }
             .decode(type: ViewingStatistics.self, decoder: JSONDecoder())
             .receive(on: DispatchQueue.main)
@@ -141,9 +164,11 @@ class RecommendationViewModel: NSObject, ObservableObject {
                 self?.isLoading = false
                 if case .failure(let error) = completion {
                     self?.errorMessage = error.localizedDescription
+                    print("❌ Error fetching viewing stats: \(error.localizedDescription)")
                 }
             } receiveValue: { [weak self] stats in
                 self?.viewingStats = stats
+                print("✅ Loaded viewing statistics")
             }
             .store(in: &cancellables)
     }
@@ -192,6 +217,134 @@ class RecommendationViewModel: NSObject, ObservableObject {
                     self?.getUserTasteProfile()
                 }
             } receiveValue: { _ in }
+            .store(in: &cancellables)
+    }
+    
+    // MARK: - Get User Profile
+    func getUserProfile() {
+        isLoading = true
+        errorMessage = nil
+        
+        guard let url = URL(string: "\(apiBaseURL)/user/me") else {
+            errorMessage = "URL invalide"
+            isLoading = false
+            return
+        }
+        
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = "GET"
+        urlRequest.addValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Add authorization token if available
+        if let token = AuthService.shared.getToken() {
+            urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        URLSession.shared.dataTaskPublisher(for: urlRequest)
+            .map { $0.data }
+            .decode(type: UserProfile.self, decoder: JSONDecoder())
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] completion in
+                self?.isLoading = false
+                if case .failure(let error) = completion {
+                    self?.errorMessage = error.localizedDescription
+                    print("❌ Error fetching user profile: \(error.localizedDescription)")
+                }
+            } receiveValue: { [weak self] profile in
+                self?.userProfile = profile
+                print("✅ Loaded user profile: \(profile.username)")
+                // Load personalized recommendations
+                self?.getPersonalizedRecommendations()
+            }
+            .store(in: &cancellables)
+    }
+    
+    // MARK: - Get Personalized Recommendations
+    func getPersonalizedRecommendations() {
+        isPersonalizedLoading = true
+        errorMessage = nil
+        
+        var urlComponents = URLComponents(string: "\(apiBaseURL)/api/recommendations/personalized/advanced")
+        var queryItems: [URLQueryItem] = [
+            URLQueryItem(name: "limit", value: "5")
+        ]
+        
+        urlComponents?.queryItems = queryItems
+        
+        guard let url = urlComponents?.url else {
+            errorMessage = "URL invalide"
+            isPersonalizedLoading = false
+            return
+        }
+        
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = "GET"
+        urlRequest.addValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Add authorization token if available
+        if let token = AuthService.shared.getToken() {
+            urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        URLSession.shared.dataTaskPublisher(for: urlRequest)
+            .map { $0.data }
+            .decode(type: [Movie].self, decoder: JSONDecoder())
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] completion in
+                self?.isPersonalizedLoading = false
+                if case .failure(let error) = completion {
+                    self?.errorMessage = error.localizedDescription
+                    print("❌ Error fetching advanced personalized movies: \(error.localizedDescription)")
+                }
+            } receiveValue: { [weak self] movies in
+                self?.personalizedMovies = movies
+                print("✅ Loaded \(movies.count) advanced personalized movies")
+            }
+            .store(in: &cancellables)
+    }
+    
+    // MARK: - Get Trending Movies
+    func getTrendingMovies(timeframe: String = "week", limit: Int = 5) {
+        isTrendingLoading = true
+        errorMessage = nil
+        
+        var urlComponents = URLComponents(string: "\(apiBaseURL)/api/recommendations/movies/trending")
+        var queryItems: [URLQueryItem] = [
+            URLQueryItem(name: "timeframe", value: timeframe),
+            URLQueryItem(name: "limit", value: String(limit))
+        ]
+        
+        urlComponents?.queryItems = queryItems
+        
+        guard let url = urlComponents?.url else {
+            errorMessage = "URL invalide"
+            isTrendingLoading = false
+            return
+        }
+        
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = "GET"
+        urlRequest.addValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Add authorization token if available
+        if let token = AuthService.shared.getToken() {
+            urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        URLSession.shared.dataTaskPublisher(for: urlRequest)
+            .map { $0.data }
+            .decode(type: [Movie].self, decoder: JSONDecoder())
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] completion in
+                self?.isTrendingLoading = false
+                if case .failure(let error) = completion {
+                    self?.errorMessage = error.localizedDescription
+                    print("❌ Error fetching trending movies: \(error.localizedDescription)")
+                }
+            } receiveValue: { [weak self] movies in
+                self?.trendingMovies = movies
+                print("✅ Loaded \(movies.count) trending movies")
+            }
             .store(in: &cancellables)
     }
     

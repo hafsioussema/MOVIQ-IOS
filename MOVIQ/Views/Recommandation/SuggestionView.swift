@@ -439,8 +439,10 @@ struct MovieHistoryCard: View {
     let suggestion: QuickSuggestion
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let posterUrl = suggestion.movie.posterUrl, let url = URL(string: posterUrl) {
+        VStack(alignment: .center, spacing: 8) {
+            // Conteneur de l'image avec hauteur fixe
+            ZStack {
+                if let posterUrl = suggestion.movie.posterUrl, let url = URL(string: posterUrl) {
                     AsyncImage(url: url) { phase in
                         switch phase {
                         case .success(let image):
@@ -448,33 +450,42 @@ struct MovieHistoryCard: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: 100, height: 140)
-                                .cornerRadius(8)
                                 .clipped()
                         case .empty:
-                            ProgressView()
-                                .frame(width: 100, height: 140)
-                                .background(Color.white.opacity(0.1))
-                                .cornerRadius(8)
+                            placeholderView
                         case .failure(_):
-                            Image(systemName: "film")
-                                .frame(width: 100, height: 140)
-                                .background(Color.white.opacity(0.1))
-                                .cornerRadius(8)
+                            placeholderView
                         @unknown default:
-                            Image(systemName: "film")
-                                .frame(width: 100, height: 140)
-                                .background(Color.white.opacity(0.1))
-                                .cornerRadius(8)
+                            placeholderView
                         }
                     }
+                } else {
+                    placeholderView
+                }
             }
+            .frame(width: 100, height: 140)
+            .cornerRadius(8)
+            .clipped()
             
+            // Titre avec hauteur fixe pour assurer l'alignement
             Text(suggestion.movie.title)
                 .font(.caption)
                 .foregroundColor(.white)
+                .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .frame(width: 100)
+                .frame(width: 100, height: 36, alignment: .top) // Hauteur fixe pour 2 lignes
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(width: 100, height: 190) // Hauteur totale fixe pour toutes les cartes
+    }
+    
+    private var placeholderView: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .fill(Color.white.opacity(0.1))
+            .overlay(
+                Image(systemName: "film")
+                    .foregroundColor(.white.opacity(0.5))
+            )
     }
 }
 

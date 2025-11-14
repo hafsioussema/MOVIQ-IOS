@@ -58,8 +58,10 @@ struct RecommandationHomeView: View {
             }
         }
         .onAppear {
+            viewModel.getUserProfile()
             viewModel.getUserTasteProfile()
             viewModel.getViewingStatistics()
+            viewModel.getTrendingMovies(timeframe: "week", limit: 5)
             withAnimation(.easeOut(duration: 0.5)) {
                 isAppeared = true
             }
@@ -71,9 +73,10 @@ struct RecommandationHomeView: View {
             // En-tête
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("🎬")
-                        .font(.system(size: 36))
-                        .shadow(color: .white.opacity(0.5), radius: 5, x: 0, y: 2)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 32, weight: .semibold))
+                        .foregroundColor(.yellow)
+                        .shadow(color: .yellow.opacity(0.5), radius: 5, x: 0, y: 2)
                     
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Recommandations")
@@ -83,33 +86,15 @@ struct RecommandationHomeView: View {
                         
                         Text("Découvrez des films adaptés à votre humeur")
                             .font(.subheadline)
-                            .foregroundColor(.white.opacity(0.9))
+                            .foregroundColor(.white.opacity(0.85))
                     }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, embeddedInMainView ? 15 : 25)
-                .padding(.bottom, 10)
-                .opacity(isAppeared ? 1 : 0)
-                .offset(y: isAppeared ? 0 : 20)
-                .animation(.easeOut(duration: 0.5).delay(0.1), value: isAppeared)
-                
-                // Barre de recherche
-                HStack {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(.white.opacity(0.7))
-                    Text("Rechercher un film, une série...")
-                        .foregroundColor(.white.opacity(0.7))
-                        .font(.subheadline)
-                    Spacer()
-                }
-                .padding(12)
-                .background(Color.white.opacity(0.1))
-                .cornerRadius(12)
-                .padding(.horizontal, 20)
                 .padding(.bottom, 15)
                 .opacity(isAppeared ? 1 : 0)
                 .offset(y: isAppeared ? 0 : 20)
-                .animation(.easeOut(duration: 0.5).delay(0.2), value: isAppeared)
+                .animation(.easeOut(duration: 0.5).delay(0.1), value: isAppeared)
             }
             .background(
                 LinearGradient(
@@ -127,6 +112,13 @@ struct RecommandationHomeView: View {
             // Contenu défilant
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 20) {
+                    // Section "Pour vous" - Recommandations personnalisées
+                    personalizedSection
+                        .padding(.top, 10)
+                        .opacity(isAppeared ? 1 : 0)
+                        .offset(y: isAppeared ? 0 : 20)
+                        .animation(.easeOut(duration: 0.5).delay(0.25), value: isAppeared)
+                    
                     // Section des fonctionnalités principales (grille compacte, icônes SF Symbols)
                     let columns = [
                         GridItem(.flexible(), spacing: 14),
@@ -184,59 +176,134 @@ struct RecommandationHomeView: View {
                     .offset(y: isAppeared ? 0 : 20)
                     .animation(.easeOut(duration: 0.5).delay(0.3), value: isAppeared)
                     
-                    // Section des catégories populaires
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Catégories populaires")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 16)
-                        
-                        ScrollView(.horizontal, showsIndicators: false) {
+                    // Section Statistiques rapides
+                    if let stats = viewModel.viewingStats {
+                        statisticsSection(stats: stats)
+                            .padding(.top, 10)
+                            .opacity(isAppeared ? 1 : 0)
+                            .offset(y: isAppeared ? 0 : 20)
+                            .animation(.easeOut(duration: 0.5).delay(0.35), value: isAppeared)
+                    } else {
+                        // Placeholder si pas de stats
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Vos statistiques")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 16)
+                            
                             HStack(spacing: 12) {
-                                ForEach(["Action", "Comédie", "Drame", "Science-fiction", "Horreur", "Animation"], id: \.self) { category in
-                                    Text(category)
-                                        .font(.subheadline)
-                                        .fontWeight(.medium)
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 8)
-                                        .background(Color.white.opacity(0.1))
-                                        .foregroundColor(.white)
-                                        .cornerRadius(20)
-                                }
+                                statCard(icon: "film.fill", label: "Films", value: "0", color: .blue)
+                                statCard(icon: "star.fill", label: "Moyenne", value: "0.0", color: .yellow)
+                                statCard(icon: "flame.fill", label: "Streak", value: "0j", color: .orange)
                             }
                             .padding(.horizontal, 16)
                         }
+                        .padding(.top, 10)
+                        .opacity(isAppeared ? 1 : 0)
+                        .offset(y: isAppeared ? 0 : 20)
+                        .animation(.easeOut(duration: 0.5).delay(0.35), value: isAppeared)
                     }
-                    .padding(.top, 10)
-                    .opacity(isAppeared ? 1 : 0)
-                    .offset(y: isAppeared ? 0 : 20)
-                    .animation(.easeOut(duration: 0.5).delay(0.4), value: isAppeared)
                     
-                    // Section des tendances
-                    VStack(alignment: .leading, spacing: 12) {
+                    // Section des catégories populaires
+                    VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text("Tendances actuelles")
+                            Text("Catégories populaires")
                                 .font(.headline)
                                 .foregroundColor(.white)
                             
                             Spacer()
                             
-                            Button("Tout voir") {
-                                // Action pour voir plus
-                            }
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.8))
+                            Image(systemName: "sparkles")
+                                .foregroundColor(.yellow)
+                                .font(.caption)
                         }
                         .padding(.horizontal, 16)
                         
-                        // Exemple de cartes de films tendances
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 16) {
-                                ForEach(0..<5) { _ in
-                                    trendingMovieCard()
+                            HStack(spacing: 10) {
+                                ForEach(["Action", "Comédie", "Drame", "Science-fiction", "Horreur", "Animation"], id: \.self) { category in
+                                    HStack(spacing: 6) {
+                                        Image(systemName: getCategoryIcon(category))
+                                            .font(.caption)
+                                        
+                                        Text(category)
+                                            .font(.subheadline)
+                                            .fontWeight(.medium)
+                                    }
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .background(
+                                        LinearGradient(
+                                            colors: [
+                                                Color.white.opacity(0.12),
+                                                Color.white.opacity(0.05)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                    .foregroundColor(.white)
+                                    .cornerRadius(12)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                                    )
                                 }
                             }
                             .padding(.horizontal, 16)
+                        }
+                    }
+                    .padding(.top, 15)
+                    .opacity(isAppeared ? 1 : 0)
+                    .offset(y: isAppeared ? 0 : 20)
+                    .animation(.easeOut(duration: 0.5).delay(0.4), value: isAppeared)
+                    
+                    // Section des tendances
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "flame.fill")
+                                .foregroundColor(.orange)
+                                .font(.caption)
+                            
+                            Text("Tendances actuelles")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                        }
+                        .padding(.horizontal, 16)
+                        
+                        // Cartes de films tendances
+                        if viewModel.isTrendingLoading {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 14) {
+                                    ForEach(0..<3) { _ in
+                                        trendingMovieCard()
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 4)
+                            }
+                        } else if viewModel.trendingMovies.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 14) {
+                                    ForEach(0..<3) { _ in
+                                        trendingMovieCard()
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 4)
+                            }
+                        } else {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 14) {
+                                    ForEach(viewModel.trendingMovies, id: \.id) { movie in
+                                        NavigationLink(destination: MovieDetailView(movie: movie)) {
+                                            trendingMovieCardWithData(movie)
+                                        }
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 4)
+                            }
                         }
                     }
                     .padding(.top, 20)
@@ -335,7 +402,66 @@ struct RecommandationHomeView: View {
         }
     }
     
-    // Carte de film tendance
+    // Section Statistiques rapides
+    private func statisticsSection(stats: ViewingStatistics) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Vos statistiques")
+                .font(.headline)
+                .foregroundColor(.white)
+                .padding(.horizontal, 16)
+            
+            HStack(spacing: 12) {
+                statCard(icon: "film.fill", label: "Films", value: "\(stats.totalMoviesWatched)", color: .blue)
+                statCard(icon: "star.fill", label: "Moyenne", value: "\(String(format: "%.1f", stats.averageRating))", color: .yellow)
+                statCard(icon: "flame.fill", label: "Streak", value: "\(stats.streakDays)j", color: .orange)
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+    
+    // Carte statistique individuelle
+    private func statCard(icon: String, label: String, value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .foregroundColor(color)
+                    .font(.caption)
+                Text(label)
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.7))
+            }
+            Text(value)
+                .font(.title3)
+                .fontWeight(.bold)
+                .foregroundColor(.white)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(color.opacity(0.1))
+        .cornerRadius(10)
+    }
+    
+    // Fonction pour obtenir l'icône de la catégorie
+    private func getCategoryIcon(_ category: String) -> String {
+        switch category.lowercased() {
+        case "action":
+            return "bolt.fill"
+        case "comédie":
+            return "face.smiling"
+        case "drame":
+            return "heart.fill"
+        case "science-fiction":
+            return "sparkles"
+        case "horreur":
+            return "skull.fill"
+        case "animation":
+            return "star.fill"
+        default:
+            return "film"
+        }
+    }
+    
+    // Carte de film tendance (placeholder)
     private func trendingMovieCard() -> some View {
         VStack(alignment: .leading, spacing: 8) {
             RoundedRectangle(cornerRadius: 12)
@@ -368,6 +494,176 @@ struct RecommandationHomeView: View {
             }
         }
         .frame(width: 140)
+    }
+    
+    // Carte de film tendance avec données réelles - Améliorée
+    private func trendingMovieCardWithData(_ movie: Movie) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Affiche du film avec overlay
+            ZStack(alignment: .topTrailing) {
+                if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
+                    AsyncImage(url: url) { phase in
+                        Group {
+                            switch phase {
+                            case .success(let image):
+                                image
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                                    .frame(width: 150, height: 220)
+                                    .clipped()
+                                    .cornerRadius(14)
+                            case .empty:
+                                RoundedRectangle(cornerRadius: 14)
+                                    .fill(LinearGradient(
+                                        colors: [Color.gray.opacity(0.3), Color.gray.opacity(0.1)],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ))
+                                    .frame(width: 150, height: 220)
+                                    .overlay(
+                                        ProgressView()
+                                            .tint(.white)
+                                    )
+                            default:
+                                RoundedRectangle(cornerRadius: 14)
+                                    .fill(LinearGradient(
+                                        colors: [Color.gray.opacity(0.3), Color.gray.opacity(0.1)],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ))
+                                    .frame(width: 150, height: 220)
+                                    .overlay(
+                                        Image(systemName: "photo")
+                                            .font(.largeTitle)
+                                            .foregroundColor(.white.opacity(0.3))
+                                    )
+                            }
+                        }
+                    }
+                } else {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(LinearGradient(
+                            colors: [Color.gray.opacity(0.3), Color.gray.opacity(0.1)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ))
+                        .frame(width: 150, height: 220)
+                        .overlay(
+                            Image(systemName: "film")
+                                .font(.largeTitle)
+                                .foregroundColor(.white.opacity(0.3))
+                        )
+                }
+                
+                // Badge de note
+                VStack(spacing: 2) {
+                    Image(systemName: "star.fill")
+                        .font(.caption2)
+                        .foregroundColor(.yellow)
+                    
+                    Text(String(format: "%.1f", movie.rating))
+                        .font(.caption2)
+                        .fontWeight(.bold)
+                        .foregroundColor(.white)
+                }
+                .frame(width: 40, height: 40)
+                .background(Color.black.opacity(0.6))
+                .cornerRadius(8)
+                .padding(8)
+            }
+            
+            // Titre - hauteur fixe pour l'alignement
+            Text(movie.title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.white)
+                .lineLimit(2)
+                .frame(height: 40, alignment: .topLeading)
+            
+            // Genres
+            if !movie.genre.isEmpty {
+                HStack(spacing: 4) {
+                    ForEach(movie.genre.prefix(2), id: \.self) { genre in
+                        Text(genre)
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.7))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.white.opacity(0.1))
+                            .cornerRadius(4)
+                    }
+                }
+                .frame(height: 20, alignment: .topLeading)
+            }
+            
+            Spacer()
+        }
+        .frame(width: 150, alignment: .topLeading)
+    }
+    
+    // Section "Pour vous" - Recommandations personnalisées
+    private var personalizedSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            personalizedHeader
+            
+            if viewModel.personalizedMovies.isEmpty && !viewModel.isPersonalizedLoading {
+                // Placeholder si pas de films
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) {
+                        ForEach(0..<3) { _ in
+                            trendingMovieCard()
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) {
+                        ForEach(viewModel.personalizedMovies, id: \.id) { movie in
+                            NavigationLink(destination: MovieDetailView(movie: movie)) {
+                                trendingMovieCardWithData(movie)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+    }
+    
+    // En-tête de la section "Pour vous"
+    private var personalizedHeader: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "heart.fill")
+                    .foregroundColor(.red)
+                    .font(.caption)
+                
+                Text("Pour vous")
+                    .font(.headline)
+                    .foregroundColor(.white)
+                
+                if let genres = viewModel.userProfile?.favoriteGenres, !genres.isEmpty {
+                    Text("• \(genres.prefix(2).joined(separator: ", "))")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                
+                Spacer()
+            }
+            
+            // Affiche la raison de la première recommandation
+            if let firstMovie = viewModel.personalizedMovies.first,
+               let reason = firstMovie.recommendationReason {
+                Text(reason)
+                    .font(.caption2)
+                    .foregroundColor(.white.opacity(0.7))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 16)
     }
 }
 

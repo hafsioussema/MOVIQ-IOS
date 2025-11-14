@@ -59,6 +59,10 @@ struct Movie: Codable, Identifiable {
     let revenue: Int?
     let dominantColor: String?
     
+    // Propriétés de recommandation
+    let recommendationReason: String?
+    let relevanceScore: Int?
+    
     // Propriétés calculées
     var overview: String { synopsis ?? "Aucune description disponible." }
     var genres: [String] { genre }
@@ -82,7 +86,9 @@ struct Movie: Codable, Identifiable {
         budget: Int? = nil,
         revenue: Int? = nil,
         originalLanguage: String = "en",
-        dominantColor: String? = nil
+        dominantColor: String? = nil,
+        recommendationReason: String? = nil,
+        relevanceScore: Int? = nil
     ) {
         self.id = id
         self.title = title
@@ -102,11 +108,13 @@ struct Movie: Codable, Identifiable {
         self.budget = budget
         self.revenue = revenue
         self.dominantColor = dominantColor
+        self.recommendationReason = recommendationReason
+        self.relevanceScore = relevanceScore
     }
     
     // Pour la compatibilité avec le décodage
     enum CodingKeys: String, CodingKey {
-        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl, cast
+        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl, cast, recommendationReason, relevanceScore
     }
     
     init(from decoder: Decoder) throws {
@@ -125,6 +133,8 @@ struct Movie: Codable, Identifiable {
         tmdbId = try container.decodeIfPresent(Int.self, forKey: .tmdbId)
         trailerUrl = try container.decodeIfPresent(String.self, forKey: .trailerUrl)
         cast = try container.decodeIfPresent([CastMember].self, forKey: .cast)
+        recommendationReason = try container.decodeIfPresent(String.self, forKey: .recommendationReason)
+        relevanceScore = try container.decodeIfPresent(Int.self, forKey: .relevanceScore)
         
         // Valeurs par défaut pour les nouvelles propriétés
         originalLanguage = "en"
