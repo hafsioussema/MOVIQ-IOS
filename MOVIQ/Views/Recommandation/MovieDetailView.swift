@@ -8,6 +8,7 @@ struct MovieDetailView: View {
     @State private var isFavorite = false
     @State private var offsetY: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var similarMoviesViewModel = SimilarMoviesViewModel()
     
     var body: some View {
         ZStack(alignment: .top) {
@@ -50,7 +51,12 @@ struct MovieDetailView: View {
             .ignoresSafeArea(.all, edges: .top)
         }
         .navigationBarHidden(true)
-        .onAppear { withAnimation { isAnimating = true } }
+        .onAppear {
+            withAnimation { isAnimating = true }
+            Task {
+                await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
+            }
+        }
     }
     
     // MARK: - Composants UI
@@ -295,34 +301,105 @@ struct MovieDetailView: View {
                     .fontWeight(.semibold)
                     .foregroundColor(.white)
                 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 15) {
-                        ForEach(0..<10) { _ in
-                            VStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(Color.gray.opacity(0.3))
-                                    .frame(width: 120, height: 180)
-                                    .overlay(
-                                        Image(systemName: "film")
-                                            .font(.largeTitle)
-                                            .foregroundColor(.white.opacity(0.5))
-                                    )
-                                
-                                Text("Titre du film")
-                                    .font(.caption)
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
-                                
-                                HStack(spacing: 4) {
-                                    Image(systemName: "star.fill")
-                                        .font(.caption2)
-                                        .foregroundColor(.yellow)
-                                    Text("4.8")
-                                        .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.8))
+                if similarMoviesViewModel.isLoading {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                            .tint(.white)
+                        Spacer()
+                    }
+                    .frame(height: 200)
+                } else if let errorMessage = similarMoviesViewModel.errorMessage {
+                    VStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle")
+                            .font(.title)
+                            .foregroundColor(.red)
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else if similarMoviesViewModel.similarMovies.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "film")
+                            .font(.title)
+                            .foregroundColor(.white.opacity(0.5))
+                        Text("Aucun film similaire trouvé")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 15) {
+                            ForEach(similarMoviesViewModel.similarMovies, id: \.id) { similarMovie in
+                                NavigationLink(destination: MovieDetailView(movie: similarMovie)) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        // Poster
+                                        if let posterUrl = similarMovie.posterUrl, let url = URL(string: posterUrl) {
+                                            AsyncImage(url: url) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                        .frame(width: 120, height: 180)
+                                                        .cornerRadius(10)
+                                                        .clipped()
+                                                case .empty:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(
+                                                            ProgressView()
+                                                                .tint(.white.opacity(0.5))
+                                                        )
+                                                default:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(
+                                                            Image(systemName: "film")
+                                                                .font(.title2)
+                                                                .foregroundColor(.white.opacity(0.5))
+                                                        )
+                                                }
+                                            }
+                                        } else {
+                                            RoundedRectangle(cornerRadius: 10)
+                                                .fill(Color.gray.opacity(0.3))
+                                                .frame(width: 120, height: 180)
+                                                .overlay(
+                                                    Image(systemName: "film")
+                                                        .font(.title2)
+                                                        .foregroundColor(.white.opacity(0.5))
+                                                )
+                                        }
+                                        
+                                        // Titre
+                                        Text(similarMovie.title)
+                                            .font(.caption)
+                                            .fontWeight(.semibold)
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                        
+                                        // Rating
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "star.fill")
+                                                .font(.caption2)
+                                                .foregroundColor(.yellow)
+                                            Text(String(format: "%.1f", similarMovie.rating))
+                                                .font(.caption2)
+                                                .fontWeight(.semibold)
+                                                .foregroundColor(.white.opacity(0.9))
+                                        }
+                                    }
+                                    .frame(width: 120)
                                 }
                             }
-                            .frame(width: 120)
                         }
                     }
                 }

@@ -311,6 +311,18 @@ class RecommendationService {
         }
     }
     
+    // MARK: - Get Similar Movies
+    func getSimilarMovies(movieId: String, limit: Int = 10) async throws -> [Movie] {
+        let movies: [Movie] = try await makeRequest(
+            endpoint: "/recommendations/similar/\(movieId)?limit=\(limit)",
+            method: "GET"
+        )
+        
+        print("📥 Loaded \(movies.count) similar movies")
+        
+        return movies
+    }
+    
     // MARK: - Private Helper Methods
     private func makeRequest<T: Decodable>(
         endpoint: String,
