@@ -3,22 +3,26 @@ import SwiftUI
 struct SuggestionView: View {
     @StateObject private var viewModel = SuggestionViewModel()
     @State private var showMovieDetail = false
+    @Environment(\.dismiss) private var dismiss
     
     var body: some View {
-        ZStack {
-            AnimatedBackground()
-                .ignoresSafeArea()
-            
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 24) {
-                    titleSection
-                    filtersSection
-                    suggestionButton
-                    movieContent
-                    errorMessage
+        NavigationStack {
+            ZStack {
+                AnimatedBackground()
+                    .ignoresSafeArea()
+                
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 24) {
+                        titleSection
+                        filtersSection
+                        suggestionButton
+                        movieContent
+                        errorMessage
+                    }
+                    .padding(.bottom, 110)
                 }
-                .padding(.bottom, 110)
             }
+            .navigationBarHidden(true)
         }
         .onAppear {
             viewModel.loadSuggestionHistory()
@@ -29,27 +33,36 @@ struct SuggestionView: View {
     }
     
     private var titleSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("🎬 Instant Suggestion")
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundColor(.white)
-            
-            Text("The perfect movie for you, right now")
-                .font(.caption)
-                .foregroundColor(.white.opacity(0.7))
-            
-            // TEST: This text proves we're editing the correct file!
-            Text("✅ EDITING CORRECT FILE - SuggestionView.swift")
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(.green)
-                .padding(10)
-                .background(Color.green.opacity(0.2))
-                .cornerRadius(8)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                Button(action: {
+                    dismiss()
+                }) {
+                    Image(systemName: "chevron.left")
+                        .font(.title3)
+                        .foregroundColor(.white)
+                        .padding(8)
+                        .background(Color.white.opacity(0.1))
+                        .clipShape(Circle())
+                }
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Instant Suggestion")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .foregroundColor(.white)
+                    
+                    Text("The perfect movie for you, right now")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                
+                Spacer()
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal)
+        .padding(.top, 8)
     }
     
     private var filtersSection: some View {
@@ -168,10 +181,7 @@ struct SuggestionView: View {
                             .foregroundColor(.white)
                             .padding(.horizontal)
                         
-                        MovieSuggestionCard(
-                            suggestion: suggestion,
-                            showDetail: $showMovieDetail
-                        )
+                        MovieSuggestionCard(suggestion: suggestion)
                         .padding(.horizontal)
                     }
                     
@@ -303,124 +313,126 @@ struct MoodButton: View {
 // MARK: - Movie Suggestion Card
 struct MovieSuggestionCard: View {
     let suggestion: QuickSuggestion
-    @Binding var showDetail: Bool
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Poster
-            if let posterUrl = suggestion.movie.posterUrl, let url = URL(string: posterUrl) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .frame(height: 260)
-                            .frame(maxWidth: .infinity)
-                            .cornerRadius(14)
-                            .clipped()
-                            .overlay(
-                                LinearGradient(
-                                    colors: [Color.black.opacity(0.0), Color.black.opacity(0.35)],
-                                    startPoint: .center,
-                                    endPoint: .bottom
-                                )
+        NavigationLink(destination: MovieDetailView(movie: suggestion.movie)) {
+            VStack(alignment: .leading, spacing: 12) {
+                // Poster
+                if let posterUrl = suggestion.movie.posterUrl, let url = URL(string: posterUrl) {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(height: 260)
+                                .frame(maxWidth: .infinity)
                                 .cornerRadius(14)
-                            )
-                            .shadow(color: Color.black.opacity(0.4), radius: 12, x: 0, y: 8)
-                    case .empty:
-                        ProgressView()
-                            .frame(height: 260)
-                            .frame(maxWidth: .infinity)
-                            .background(Color.white.opacity(0.04))
-                            .cornerRadius(14)
-                    case .failure(_):
-                        Image(systemName: "film")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(height: 160)
-                            .frame(maxWidth: .infinity)
-                            .background(Color.white.opacity(0.04))
-                            .cornerRadius(14)
-                    @unknown default:
-                        Image(systemName: "film")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(height: 160)
-                            .frame(maxWidth: .infinity)
-                            .background(Color.white.opacity(0.04))
-                            .cornerRadius(14)
+                                .clipped()
+                                .overlay(
+                                    LinearGradient(
+                                        colors: [Color.black.opacity(0.0), Color.black.opacity(0.35)],
+                                        startPoint: .center,
+                                        endPoint: .bottom
+                                    )
+                                    .cornerRadius(14)
+                                )
+                                .shadow(color: Color.black.opacity(0.4), radius: 12, x: 0, y: 8)
+                        case .empty:
+                            ProgressView()
+                                .frame(height: 260)
+                                .frame(maxWidth: .infinity)
+                                .background(Color.white.opacity(0.04))
+                                .cornerRadius(14)
+                        case .failure(_):
+                            Image(systemName: "film")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 160)
+                                .frame(maxWidth: .infinity)
+                                .background(Color.white.opacity(0.04))
+                                .cornerRadius(14)
+                        @unknown default:
+                            Image(systemName: "film")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 160)
+                                .frame(maxWidth: .infinity)
+                                .background(Color.white.opacity(0.04))
+                                .cornerRadius(14)
+                        }
                     }
                 }
-            }
-            
-            // Info
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(suggestion.movie.title)
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .lineLimit(2)
-                        
-                        HStack(spacing: 8) {
-                            HStack(spacing: 2) {
-                                Image(systemName: "star.fill")
-                                    .foregroundColor(.yellow)
-                                    .font(.caption)
-                                Text(String(format: "%.1f", suggestion.movie.rating))
+                
+                // Info
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(suggestion.movie.title)
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .lineLimit(2)
+                            
+                            HStack(spacing: 8) {
+                                HStack(spacing: 2) {
+                                    Image(systemName: "star.fill")
+                                        .foregroundColor(.yellow)
+                                        .font(.caption)
+                                    Text(String(format: "%.1f", suggestion.movie.rating))
+                                        .font(.caption)
+                                        .foregroundColor(.white.opacity(0.8))
+                                }
+                                
+                                Text("•")
+                                    .foregroundColor(.white.opacity(0.5))
+                                
+                                Text("\(suggestion.movie.duration)m")
                                     .font(.caption)
                                     .foregroundColor(.white.opacity(0.8))
                             }
+                        }
+                        
+                        Spacer()
+                        
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text("\(Int(suggestion.matchPercentage))%")
+                                .font(.headline)
+                                .foregroundColor(.cyan)
                             
-                            Text("•")
-                                .foregroundColor(.white.opacity(0.5))
-                            
-                            Text("\(suggestion.movie.duration)m")
+                            Text("Match")
                                 .font(.caption)
-                                .foregroundColor(.white.opacity(0.8))
+                                .foregroundColor(.white.opacity(0.7))
                         }
                     }
                     
-                    Spacer()
+                    Text(suggestion.reason)
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.7))
+                        .lineLimit(2)
                     
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text("\(Int(suggestion.matchPercentage))%")
-                            .font(.headline)
-                            .foregroundColor(.cyan)
-                        
-                        Text("Match")
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.7))
+                    HStack(spacing: 8) {
+                        ForEach(suggestion.movie.genre.prefix(3), id: \.self) { genre in
+                            Text(genre)
+                                .font(.caption2)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.white.opacity(0.1))
+                                .foregroundColor(.white.opacity(0.8))
+                                .cornerRadius(6)
+                        }
                     }
                 }
-                
-                Text(suggestion.reason)
-                    .font(.caption)
-                    .foregroundColor(.white.opacity(0.7))
-                    .lineLimit(2)
-                
-                HStack(spacing: 8) {
-                    ForEach(suggestion.movie.genre.prefix(3), id: \.self) { genre in
-                        Text(genre)
-                            .font(.caption2)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.white.opacity(0.1))
-                            .foregroundColor(.white.opacity(0.8))
-                            .cornerRadius(6)
-                    }
-                }
+                .padding()
+                .background(Color.white.opacity(0.05))
+                .cornerRadius(12)
             }
-            .padding()
-            .background(Color.white.opacity(0.05))
-            .cornerRadius(12)
-        }
-        .onTapGesture {
-            showDetail = true
+            }
+            .buttonStyle(PlainButtonStyle())
+            .transition(.opacity)
+            .animation(.easeInOut, value: suggestion.id)
         }
     }
-}
+
 
 // MARK: - Movie History Card
 struct MovieHistoryCard: View {
@@ -553,64 +565,68 @@ struct MovieCarouselCard: View {
     let movie: Movie
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Poster
-            if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 150, height: 200)
-                            .cornerRadius(12)
-                            .clipped()
-                    case .empty:
-                        ProgressView()
-                            .frame(width: 150, height: 200)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(12)
-                    case .failure(_):
-                        Image(systemName: "film")
-                            .frame(width: 150, height: 200)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(12)
-                    @unknown default:
-                        Image(systemName: "film")
-                            .frame(width: 150, height: 200)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(12)
+        NavigationLink(destination: MovieDetailView(movie: movie)) {
+            VStack(alignment: .leading, spacing: 10) {
+                // Poster
+                if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 150, height: 200)
+                                .cornerRadius(12)
+                                .clipped()
+                                .shadow(color: .black.opacity(0.3), radius: 5, x: 0, y: 2)
+                        case .empty:
+                            ProgressView()
+                                .frame(width: 150, height: 200)
+                                .background(Color.white.opacity(0.1))
+                                .cornerRadius(12)
+                        case .failure(_):
+                            Image(systemName: "film")
+                                .frame(width: 150, height: 200)
+                                .background(Color.white.opacity(0.1))
+                                .cornerRadius(12)
+                        @unknown default:
+                            Image(systemName: "film")
+                                .frame(width: 150, height: 200)
+                                .background(Color.white.opacity(0.1))
+                                .cornerRadius(12)
+                        }
+                    }
+                }
+                
+                // Info
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(movie.title)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                        .frame(width: 150)
+                    
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .foregroundColor(.yellow)
+                            .font(.caption2)
+                        Text(String(format: "%.1f", movie.rating))
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.8))
+                        
+                        Text("•")
+                            .foregroundColor(.white.opacity(0.5))
+                        
+                        Text("\(movie.duration)m")
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.8))
                     }
                 }
             }
-            
-            // Info
-            VStack(alignment: .leading, spacing: 4) {
-                Text(movie.title)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .frame(width: 150)
-                
-                HStack(spacing: 4) {
-                    Image(systemName: "star.fill")
-                        .foregroundColor(.yellow)
-                        .font(.caption2)
-                    Text(String(format: "%.1f", movie.rating))
-                        .font(.caption2)
-                        .foregroundColor(.white.opacity(0.8))
-                    
-                    Text("•")
-                        .foregroundColor(.white.opacity(0.5))
-                    
-                    Text("\(movie.duration)m")
-                        .font(.caption2)
-                        .foregroundColor(.white.opacity(0.8))
-                }
-            }
+            .frame(width: 150)
+            .buttonStyle(PlainButtonStyle()) // Pour éviter les effets de bouton par défaut
         }
-        .frame(width: 150)
     }
 }
 

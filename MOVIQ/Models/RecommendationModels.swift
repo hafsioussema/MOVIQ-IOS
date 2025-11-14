@@ -2,6 +2,7 @@ import Foundation
 
 // MARK: - Movie Model
 struct Movie: Codable, Identifiable {
+    // Propriétés de base
     let id: String
     let title: String
     let synopsis: String?
@@ -15,6 +16,83 @@ struct Movie: Codable, Identifiable {
     let director: String?
     let tmdbId: Int?
     let trailerUrl: String?
+    
+    // Propriétés supplémentaires pour la vue détaillée
+    let originalLanguage: String
+    let budget: Int?
+    let revenue: Int?
+    let dominantColor: String?
+    
+    // Propriétés calculées
+    var overview: String { synopsis ?? "Aucune description disponible." }
+    var genres: [String] { genre }
+    
+    // Initialiseur pour les prévisualisations
+    init(
+        id: String = UUID().uuidString,
+        title: String,
+        overview: String? = nil,
+        genres: [String] = [],
+        duration: Int = 120,
+        releaseDate: String? = nil,
+        posterPath: String? = nil,
+        backdropPath: String? = nil,
+        rating: Double = 0.0,
+        actors: [String]? = nil,
+        director: String? = nil,
+        tmdbId: Int? = nil,
+        trailerUrl: String? = nil,
+        budget: Int? = nil,
+        revenue: Int? = nil,
+        originalLanguage: String = "en",
+        dominantColor: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.synopsis = overview
+        self.genre = genres
+        self.duration = duration
+        self.releaseDate = releaseDate
+        self.posterUrl = posterPath
+        self.backdropUrl = backdropPath
+        self.rating = rating
+        self.actors = actors
+        self.director = director
+        self.tmdbId = tmdbId
+        self.trailerUrl = trailerUrl
+        self.originalLanguage = originalLanguage
+        self.budget = budget
+        self.revenue = revenue
+        self.dominantColor = dominantColor
+    }
+    
+    // Pour la compatibilité avec le décodage
+    enum CodingKeys: String, CodingKey {
+        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        synopsis = try container.decodeIfPresent(String.self, forKey: .synopsis)
+        genre = try container.decodeIfPresent([String].self, forKey: .genre) ?? []
+        duration = try container.decode(Int.self, forKey: .duration)
+        releaseDate = try container.decodeIfPresent(String.self, forKey: .releaseDate)
+        posterUrl = try container.decodeIfPresent(String.self, forKey: .posterUrl)
+        backdropUrl = try container.decodeIfPresent(String.self, forKey: .backdropUrl)
+        rating = try container.decode(Double.self, forKey: .rating)
+        actors = try container.decodeIfPresent([String].self, forKey: .actors)
+        director = try container.decodeIfPresent(String.self, forKey: .director)
+        tmdbId = try container.decodeIfPresent(Int.self, forKey: .tmdbId)
+        trailerUrl = try container.decodeIfPresent(String.self, forKey: .trailerUrl)
+        
+        // Valeurs par défaut pour les nouvelles propriétés
+        originalLanguage = "en"
+        budget = nil
+        revenue = nil
+        dominantColor = nil
+    }
 }
 
 // MARK: - User Taste Profile
@@ -136,10 +214,32 @@ struct ViewingStatistics: Codable {
 }
 
 // MARK: - Quick Discovery/Quick Suggestion
-struct QuickSuggestion: Codable {
+struct QuickSuggestion: Codable, Identifiable {
+    let id: UUID
     let movie: Movie
     let reason: String
     let matchPercentage: Int
+    
+    // Initialiseur pour la création manuelle
+    init(id: UUID = UUID(), movie: Movie, reason: String, matchPercentage: Int) {
+        self.id = id
+        self.movie = movie
+        self.reason = reason
+        self.matchPercentage = matchPercentage
+    }
+    
+    // Pour la compatibilité avec le décodage
+    enum CodingKeys: String, CodingKey {
+        case id, movie, reason, matchPercentage
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? container.decodeIfPresent(UUID.self, forKey: .id)) ?? UUID()
+        movie = try container.decode(Movie.self, forKey: .movie)
+        reason = try container.decode(String.self, forKey: .reason)
+        matchPercentage = try container.decode(Int.self, forKey: .matchPercentage)
+    }
 }
 
 // MARK: - Chat Message for Chatbot
