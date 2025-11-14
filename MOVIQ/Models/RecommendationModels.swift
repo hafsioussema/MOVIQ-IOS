@@ -4,33 +4,17 @@ import Foundation
 struct Movie: Codable, Identifiable {
     let id: String
     let title: String
-    let synopsis: String
+    let synopsis: String?
     let genre: [String]
     let duration: Int // en minutes
-    let releaseDate: String
-    let posterUrl: String
+    let releaseDate: String?
+    let posterUrl: String?
     let backdropUrl: String?
     let rating: Double
-    let actors: [String]
+    let actors: [String]?
     let director: String?
     let tmdbId: Int?
     let trailerUrl: String?
-    
-    enum CodingKeys: String, CodingKey {
-        case id = "_id"
-        case title
-        case synopsis
-        case genre
-        case duration
-        case releaseDate
-        case posterUrl
-        case backdropUrl
-        case rating
-        case actors
-        case director
-        case tmdbId
-        case trailerUrl
-    }
 }
 
 // MARK: - User Taste Profile
@@ -67,11 +51,19 @@ struct WatchingPreferences: Codable {
 
 // MARK: - Recommendation Request
 struct RecommendationRequest: Codable {
-    let mood: String? // ex: "happy", "relaxed", "excited"
-    let availableTime: Int? // en minutes
+    let mood: String?
+    let availableTime: Int?
     let excludeGenres: [String]?
     let includeGenres: [String]?
-    let limit: Int = 5
+    let limit: Int
+    
+    init(mood: String? = nil, availableTime: Int? = nil, excludeGenres: [String]? = nil, includeGenres: [String]? = nil, limit: Int = 5) {
+        self.mood = mood
+        self.availableTime = availableTime
+        self.excludeGenres = excludeGenres
+        self.includeGenres = includeGenres
+        self.limit = limit
+    }
 }
 
 // MARK: - Recommendation Response

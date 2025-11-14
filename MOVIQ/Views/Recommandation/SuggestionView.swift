@@ -20,18 +20,33 @@ struct SuggestionView: View {
                 .padding(.bottom, 110)
             }
         }
+        .onAppear {
+            viewModel.loadSuggestionHistory()
+        }
+        .onChange(of: viewModel.suggestions.count) { newCount in
+            print("📺 Suggestions changed: \(newCount) movies")
+        }
     }
     
     private var titleSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("🎬 Suggestion Instantanée")
+            Text("🎬 Instant Suggestion")
                 .font(.title2)
                 .fontWeight(.bold)
                 .foregroundColor(.white)
             
-            Text("Un film parfait pour toi, ici et maintenant")
+            Text("The perfect movie for you, right now")
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.7))
+            
+            // TEST: This text proves we're editing the correct file!
+            Text("✅ EDITING CORRECT FILE - SuggestionView.swift")
+                .font(.headline)
+                .fontWeight(.bold)
+                .foregroundColor(.green)
+                .padding(10)
+                .background(Color.green.opacity(0.2))
+                .cornerRadius(8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal)
@@ -50,7 +65,7 @@ struct SuggestionView: View {
     
     private var moodSelector: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Quelle est ton humeur ?")
+            Text("What's your mood?")
                 .font(.subheadline)
                 .fontWeight(.semibold)
                 .foregroundColor(.white)
@@ -73,7 +88,7 @@ struct SuggestionView: View {
     private var durationSelector: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Temps disponible")
+                Text("Available time")
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundColor(.white)
@@ -109,42 +124,24 @@ struct SuggestionView: View {
     
     private var suggestionButton: some View {
         VStack(spacing: 10) {
-            PrimaryButton(title: "Obtenir une suggestion", systemImage: "sparkles", isLoading: viewModel.isLoading, gradient: [Color.purple.opacity(0.98), Color.pink.opacity(0.95)]) {
+            PrimaryButton(title: "Get a suggestion", systemImage: "sparkles", isLoading: viewModel.isLoading, gradient: [Color.purple.opacity(0.98), Color.pink.opacity(0.95)]) {
                 viewModel.getQuickSuggestion()
             }
             .disabled(viewModel.isLoading)
             
-            HStack(spacing: 10) {
-                Button(action: {
-                    // TODO: envoyer un feedback 'pas intéressé' au backend
-                }) {
-                    HStack {
-                        Image(systemName: "hand.thumbsdown")
-                        Text("Pas intéressé")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(10)
-                    .background(.ultraThinMaterial)
-                    .foregroundColor(.white.opacity(0.9))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+            Button(action: {
+                // TODO: send 'not interested' feedback to backend
+            }) {
+                HStack {
+                    Image(systemName: "hand.thumbsdown")
+                    Text("Not interested")
                 }
-                
-                Button(action: {
-                    if !viewModel.isLoading { viewModel.getQuickSuggestion() }
-                }) {
-                    HStack {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                        Text("Autre suggestion")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(10)
-                    .background(LinearGradient(colors: [Color.cyan.opacity(0.9), Color.blue.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .foregroundColor(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .shadow(color: Color.blue.opacity(0.18), radius: 8, x: 0, y: 4)
-                }
-                .disabled(viewModel.isLoading)
+                .frame(maxWidth: .infinity)
+                .padding(10)
+                .background(.ultraThinMaterial)
+                .foregroundColor(.white.opacity(0.9))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
             }
         }
         .padding(.horizontal)
@@ -152,19 +149,60 @@ struct SuggestionView: View {
     
     private var movieContent: some View {
         Group {
-            if let suggestion = viewModel.suggestion {
-                MovieSuggestionCard(
-                    suggestion: suggestion,
-                    showDetail: $showMovieDetail
-                )
-                .padding(.horizontal)
-            } else if !viewModel.isLoading {
+            if viewModel.isLoading {
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text("Finding the perfect movie for you...")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                .frame(maxWidth: .infinity, maxHeight: 200)
+                .padding()
+            } else if let suggestion = viewModel.suggestion {
+                // Top Suggestion with Reason
+                VStack(alignment: .leading, spacing: 20) {
+                    // Main Suggestion Card
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Top Suggestion For You")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .padding(.horizontal)
+                        
+                        MovieSuggestionCard(
+                            suggestion: suggestion,
+                            showDetail: $showMovieDetail
+                        )
+                        .padding(.horizontal)
+                    }
+                    
+                    // More Like This Carousel
+                    if !viewModel.suggestions.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("More Like This")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .padding(.horizontal)
+                            
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 16) {
+                                    ForEach(viewModel.suggestions, id: \.id) { movie in
+                                        MovieCarouselCard(movie: movie)
+                                    }
+                                }
+                                .padding(.horizontal)
+                            }
+                            .frame(height: 280)
+                        }
+                    }
+                }
+            } else {
+                // Initial State - No movies loaded yet
                 VStack(spacing: 12) {
                     Image(systemName: "film")
                         .font(.system(size: 40))
                         .foregroundColor(.white.opacity(0.4))
                     
-                    Text("Appuie sur le bouton pour découvrir un film")
+                    Text("Press the button to discover a movie")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.5))
                         .multilineTextAlignment(.center)
@@ -201,7 +239,7 @@ struct SuggestionView: View {
             // History Section
             if !viewModel.historyOfSuggestions.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Historique de tes suggestions")
+                    Text("Suggestion history")
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundColor(.white)
@@ -270,7 +308,7 @@ struct MovieSuggestionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Poster
-            if let url = URL(string: suggestion.movie.posterUrl) {
+            if let posterUrl = suggestion.movie.posterUrl, let url = URL(string: posterUrl) {
                 AsyncImage(url: url) { phase in
                     switch phase {
                     case .success(let image):
@@ -390,7 +428,7 @@ struct MovieHistoryCard: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let url = URL(string: suggestion.movie.posterUrl) {
+            if let posterUrl = suggestion.movie.posterUrl, let url = URL(string: posterUrl) {
                     AsyncImage(url: url) { phase in
                         switch phase {
                         case .success(let image):
@@ -425,6 +463,154 @@ struct MovieHistoryCard: View {
                 .lineLimit(2)
                 .frame(width: 100)
         }
+    }
+}
+
+// MARK: - Movie List Card
+struct MovieListCard: View {
+    let movie: Movie
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 60, height: 90)
+                            .cornerRadius(8)
+                            .clipped()
+                    case .empty:
+                        ProgressView()
+                            .frame(width: 60, height: 90)
+                            .background(Color.white.opacity(0.04))
+                            .cornerRadius(8)
+                    case .failure(_):
+                        Image(systemName: "film")
+                            .frame(width: 60, height: 90)
+                            .background(Color.white.opacity(0.04))
+                            .cornerRadius(8)
+                    @unknown default:
+                        Image(systemName: "film")
+                            .frame(width: 60, height: 90)
+                            .background(Color.white.opacity(0.04))
+                            .cornerRadius(8)
+                    }
+                }
+            }
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text(movie.title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                
+                HStack(spacing: 8) {
+                    HStack(spacing: 2) {
+                        Image(systemName: "star.fill")
+                            .foregroundColor(.yellow)
+                            .font(.caption2)
+                        Text(String(format: "%.1f", movie.rating))
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.8))
+                    }
+                    
+                    Text("\(movie.duration)m")
+                        .font(.caption2)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                
+                HStack(spacing: 4) {
+                    ForEach(movie.genre.prefix(2), id: \.self) { genre in
+                        Text(genre)
+                            .font(.caption2)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.cyan.opacity(0.2))
+                            .foregroundColor(.cyan)
+                            .cornerRadius(4)
+                    }
+                }
+            }
+            
+            Spacer()
+            
+            Image(systemName: "chevron.right")
+                .foregroundColor(.white.opacity(0.5))
+        }
+        .padding(12)
+        .background(Color.white.opacity(0.06))
+        .cornerRadius(10)
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+    }
+}
+
+// MARK: - Movie Carousel Card
+struct MovieCarouselCard: View {
+    let movie: Movie
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Poster
+            if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 150, height: 200)
+                            .cornerRadius(12)
+                            .clipped()
+                    case .empty:
+                        ProgressView()
+                            .frame(width: 150, height: 200)
+                            .background(Color.white.opacity(0.1))
+                            .cornerRadius(12)
+                    case .failure(_):
+                        Image(systemName: "film")
+                            .frame(width: 150, height: 200)
+                            .background(Color.white.opacity(0.1))
+                            .cornerRadius(12)
+                    @unknown default:
+                        Image(systemName: "film")
+                            .frame(width: 150, height: 200)
+                            .background(Color.white.opacity(0.1))
+                            .cornerRadius(12)
+                    }
+                }
+            }
+            
+            // Info
+            VStack(alignment: .leading, spacing: 4) {
+                Text(movie.title)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .frame(width: 150)
+                
+                HStack(spacing: 4) {
+                    Image(systemName: "star.fill")
+                        .foregroundColor(.yellow)
+                        .font(.caption2)
+                    Text(String(format: "%.1f", movie.rating))
+                        .font(.caption2)
+                        .foregroundColor(.white.opacity(0.8))
+                    
+                    Text("•")
+                        .foregroundColor(.white.opacity(0.5))
+                    
+                    Text("\(movie.duration)m")
+                        .font(.caption2)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+        }
+        .frame(width: 150)
     }
 }
 

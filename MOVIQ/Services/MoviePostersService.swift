@@ -127,3 +127,236 @@ extension MoviePostersService {
         return genreColors[index % genreColors.count]
     }
 }
+
+// MARK: - RecommendationService
+/// Independent service for all recommendation-related API calls
+class RecommendationService {
+    static let shared = RecommendationService()
+    
+    private let baseURL = "http://localhost:3000/api"
+    private let session = URLSession.shared
+    
+    private init() {}
+    
+    // MARK: - Get Quick Suggestion
+    func getQuickSuggestion(mood: String?, availableTime: Int?) async throws -> QuickSuggestion {
+        let request = RecommendationRequest(
+            mood: mood,
+            availableTime: availableTime,
+            excludeGenres: nil,
+            includeGenres: nil,
+            limit: 1
+        )
+        
+        guard let jsonData = try? JSONEncoder().encode(request) else {
+            throw APIError.invalidURL
+        }
+        
+        let response: QuickSuggestion = try await makeRequest(
+            endpoint: "/recommendations/quick",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return response
+    }
+    
+    // MARK: - Get Recommendations
+    func getRecommendations(mood: String?, availableTime: Int?, limit: Int = 5) async throws -> [Movie] {
+        let request = RecommendationRequest(
+            mood: mood,
+            availableTime: availableTime,
+            excludeGenres: nil,
+            includeGenres: nil,
+            limit: limit
+        )
+        
+        guard let jsonData = try? JSONEncoder().encode(request) else {
+            throw APIError.invalidURL
+        }
+        
+        let movies: [Movie] = try await makeRequest(
+            endpoint: "/recommendations",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return movies
+    }
+    
+    // MARK: - Submit Movie Feedback
+    func submitMovieFeedback(movieId: String, feedback: String) async throws -> Bool {
+        let feedbackData: [String: Any] = [
+            "movieId": movieId,
+            "feedback": feedback
+        ]
+        
+        guard let jsonData = try? JSONSerialization.data(withJSONObject: feedbackData) else {
+            throw APIError.invalidURL
+        }
+        
+        struct FeedbackResponse: Decodable {
+            let success: Bool
+        }
+        
+        let response: FeedbackResponse = try await makeRequest(
+            endpoint: "/recommendations/feedback",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return response.success
+    }
+    
+    // MARK: - Get Viewing Statistics
+    func getViewingStatistics() async throws -> ViewingStatistics {
+        return try await makeRequest(
+            endpoint: "/users/me/statistics",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Get User Taste Profile
+    func getUserTasteProfile() async throws -> UserTasteProfile {
+        return try await makeRequest(
+            endpoint: "/users/me/taste-profile",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Update User Taste Profile
+    func updateUserTasteProfile(_ profile: UserTasteProfile) async throws -> UserTasteProfile {
+        guard let jsonData = try? JSONEncoder().encode(profile) else {
+            throw APIError.invalidURL
+        }
+        
+        return try await makeRequest(
+            endpoint: "/users/me/taste-profile",
+            method: "PUT",
+            body: jsonData
+        )
+    }
+    
+    // MARK: - Get Trending Movies
+    func getTrendingMovies(timeframe: String = "week", limit: Int = 10) async throws -> [Movie] {
+        return try await makeRequest(
+            endpoint: "/movies/trending?timeframe=\(timeframe)&limit=\(limit)",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Get Top Genres
+    func getTopGenres(limit: Int = 5) async throws -> [String: Int] {
+        struct GenresResponse: Decodable {
+            let genres: [String: Int]
+        }
+        
+        let response: GenresResponse = try await makeRequest(
+            endpoint: "/users/me/top-genres?limit=\(limit)",
+            method: "GET"
+        )
+        
+        return response.genres
+    }
+    
+    // MARK: - Get Mood Distribution
+    func getMoodDistribution() async throws -> [String: Int] {
+        struct MoodResponse: Decodable {
+            let moods: [String: Int]
+        }
+        
+        let response: MoodResponse = try await makeRequest(
+            endpoint: "/users/me/mood-distribution",
+            method: "GET"
+        )
+        
+        return response.moods
+    }
+    
+    // MARK: - Submit Movie Review
+    func submitMovieReview(_ review: MovieReview) async throws -> MovieReview {
+        guard let jsonData = try? JSONEncoder().encode(review) else {
+            throw APIError.invalidURL
+        }
+        
+        return try await makeRequest(
+            endpoint: "/reviews",
+            method: "POST",
+            body: jsonData
+        )
+    }
+    
+    // MARK: - Get Suggestion History
+    func getSuggestionHistory(limit: Int = 10) async throws -> [QuickSuggestion] {
+        struct HistoryItem: Decodable {
+            let movie: Movie
+            let reason: String
+            let matchPercentage: Int
+            let suggestedAt: String?
+        }
+        
+        let historyItems: [HistoryItem] = try await makeRequest(
+            endpoint: "/recommendations/quick/history?limit=\(limit)",
+            method: "GET"
+        )
+        
+        print("📥 Loaded \(historyItems.count) items from history")
+        
+        return historyItems.map { item in
+            QuickSuggestion(
+                movie: item.movie,
+                reason: item.reason,
+                matchPercentage: item.matchPercentage
+            )
+        }
+    }
+    
+    // MARK: - Private Helper Methods
+    private func makeRequest<T: Decodable>(
+        endpoint: String,
+        method: String = "GET",
+        body: Data? = nil
+    ) async throws -> T {
+        guard let url = URL(string: baseURL + endpoint) else {
+            throw APIError.invalidURL
+        }
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Add authorization token if available
+        if let token = AuthService.shared.getToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        if let body = body {
+            request.httpBody = body
+        }
+        
+        let (data, response) = try await session.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw APIError.networkError(NSError(domain: "", code: -1))
+        }
+        
+        guard (200...299).contains(httpResponse.statusCode) else {
+            throw APIError.httpError(httpResponse.statusCode)
+        }
+        
+        let decoder = JSONDecoder()
+        
+        do {
+            if data.isEmpty || String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespaces).isEmpty == true {
+                let emptyData = "{}".data(using: .utf8) ?? data
+                return try decoder.decode(T.self, from: emptyData)
+            }
+            
+            return try decoder.decode(T.self, from: data)
+        } catch {
+            print("❌ Decoding Error: \(error)")
+            print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+            throw APIError.decodingError
+        }
+    }
+}

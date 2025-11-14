@@ -232,7 +232,7 @@ struct ChatMovieCard: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let url = URL(string: movie.posterUrl) {
+            if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
                 AsyncImage(url: url) { phase in
                     switch phase {
                     case .success(let image):
