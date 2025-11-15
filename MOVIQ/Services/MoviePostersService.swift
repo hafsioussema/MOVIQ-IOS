@@ -344,6 +344,12 @@ class RecommendationService {
             "analysisType": analysisType
         ]
         
+        print("📤 iOS Service: Sending request with analysisType: \(analysisType)")
+        if let jsonString = try? JSONSerialization.data(withJSONObject: request),
+           let json = String(data: jsonString, encoding: .utf8) {
+            print("📤 iOS Service: Request body keys: \(request.keys.joined(separator: ", "))")
+        }
+        
         guard let jsonData = try? JSONSerialization.data(withJSONObject: request) else {
             throw APIError.invalidURL
         }
@@ -354,7 +360,7 @@ class RecommendationService {
             body: jsonData
         )
         
-        print("📸 Image analyzed successfully - Type: \(analysisType), Mood: \(result.mood), Confidence: \(result.confidence)%")
+        print("📸 Image analyzed successfully - Type: \(analysisType), Mood: \(result.mood), Confidence: \(result.confidence)%, Detected: \(result.detectedElements)")
         
         return result
     }

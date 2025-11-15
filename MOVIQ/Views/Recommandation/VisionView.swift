@@ -71,6 +71,9 @@ struct VisionView: View {
             .background(.ultraThinMaterial)
             .cornerRadius(12)
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+            .onChange(of: viewModel.analysisType) { newType in
+                print("📱 iOS: Analysis type changed to: \(newType)")
+            }
         }
         .padding()
     }
@@ -156,6 +159,7 @@ struct VisionView: View {
     private var analyzeButton: some View {
         Button(action: {
             if let image = viewModel.selectedImage {
+                print("📱 iOS: Analyze button clicked - Type: \(viewModel.analysisType)")
                 viewModel.analyzeImage(image, analysisType: viewModel.analysisType)
             }
         }) {
@@ -286,20 +290,55 @@ struct VisionView: View {
         Group {
             if !viewModel.detectedItems.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Éléments détectés")
+                    Text(viewModel.detectedItems.count == 1 ? "Acteur détecté" : "Éléments détectés")
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundColor(.white)
                     
-                    Wrap(spacing: 8, items: viewModel.detectedItems) { item in
-                        Text(item)
-                            .font(.caption)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color.cyan.opacity(0.2))
-                            .foregroundColor(.cyan)
-                            .cornerRadius(6)
+                    // Display actor name prominently if only one actor
+                    if viewModel.detectedItems.count == 1 {
+                        HStack {
+                            Image(systemName: "person.fill")
+                                .foregroundColor(.cyan)
+                            Text(viewModel.detectedItems[0])
+                                .font(.headline)
+                                .foregroundColor(.cyan)
+                        }
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.cyan.opacity(0.15))
+                        .cornerRadius(10)
+                    } else {
+                        Wrap(spacing: 8, items: viewModel.detectedItems) { item in
+                            Text(item)
+                                .font(.caption)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.cyan.opacity(0.2))
+                                .foregroundColor(.cyan)
+                                .cornerRadius(6)
+                        }
                     }
+                }
+            } else {
+                // Show message when no actor detected
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Acteur détecté")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.white)
+                    
+                    HStack {
+                        Image(systemName: "person.slash.fill")
+                            .foregroundColor(.orange)
+                        Text("Aucun acteur spécifique détecté")
+                            .font(.subheadline)
+                            .foregroundColor(.orange.opacity(0.9))
+                    }
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.orange.opacity(0.15))
+                    .cornerRadius(10)
                 }
             }
         }

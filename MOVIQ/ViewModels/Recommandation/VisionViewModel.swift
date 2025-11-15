@@ -23,6 +23,7 @@ class VisionViewModel: ObservableObject {
     
     // MARK: - Analyze Image
     func analyzeImage(_ image: UIImage, analysisType: String = "ambiance") {
+        print("📱 iOS ViewModel: analyzeImage called with type: \(analysisType)")
         isLoading = true
         errorMessage = nil
         selectedImage = image
@@ -38,12 +39,14 @@ class VisionViewModel: ObservableObject {
         
         Task {
             do {
+                print("📱 iOS: Sending request to backend with analysisType: \(analysisType)")
                 let result = try await recommendationService.analyzeImage(
                     imageData: base64Image,
                     mimeType: "image/jpeg",
                     description: nil,
                     analysisType: analysisType
                 )
+                print("📱 iOS: Received result - Mood: \(result.mood), Detected: \(result.detectedElements)")
                 
                 DispatchQueue.main.async {
                     self.analysisResult = result
