@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CommunityFeedView: View {
     @StateObject private var viewModel = CommunityFeedViewModel()
+    @State private var viewAppeared = false
     
     init() {
         UINavigationBar.appearance().setBackgroundImage(UIImage(), for: .default)
@@ -75,6 +76,15 @@ struct CommunityFeedView: View {
                 .padding(.bottom, 30)
             }
             .navigationBarHidden(true)
+            .onAppear {
+                // Refresh the feed when view appears (after returning from detail)
+                if viewAppeared {
+                    Task {
+                        await viewModel.refreshPosts()
+                    }
+                }
+                viewAppeared = true
+            }
         }
         .sheet(isPresented: $viewModel.showCreatePost) {
             CreatePostView { newPost in

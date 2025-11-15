@@ -19,18 +19,47 @@ struct ReplyRow: View {
         return userId == reply.user.id
     }
     
+    private var avatarURL: URL? {
+        if let avatar = reply.user.avatar {
+            return URL(string: APIService.shared.baseURL + "/uploads/" + avatar)
+        } else {
+            let gender = reply.user.gender ?? "boy"
+            let username = reply.user.username ?? "user"
+            let base = gender == "girl" ? "https://avatar.iran.liara.run/public/girl" : "https://avatar.iran.liara.run/public/boy"
+            return URL(string: "\(base)?username=\(username)")
+        }
+    }
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 // Avatar (smaller for replies)
-                Circle()
-                    .fill(Color(hex: "#8B7355").opacity(0.5))
-                    .frame(width: 32, height: 32)
-                    .overlay(
-                        Text((reply.user.username ?? "U").prefix(1))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.white)
-                    )
+                AsyncImage(url: avatarURL) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 32, height: 32)
+                            .clipShape(Circle())
+                    } else if phase.error != nil {
+                        Circle()
+                            .fill(Color(hex: "#8B7355").opacity(0.5))
+                            .frame(width: 32, height: 32)
+                            .overlay(
+                                Image(systemName: "person.fill")
+                                    .font(.system(size: 14))
+                                    .foregroundColor(.white.opacity(0.6))
+                            )
+                    } else {
+                        Circle()
+                            .fill(Color(hex: "#8B7355").opacity(0.5))
+                            .frame(width: 32, height: 32)
+                            .overlay(
+                                ProgressView()
+                                    .tint(.white)
+                            )
+                    }
+                }
                 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(reply.user.username ?? "Unknown")
