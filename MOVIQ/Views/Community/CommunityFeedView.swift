@@ -72,7 +72,7 @@ struct CommunityFeedView: View {
                     viewModel.showCreatePost.toggle()
                 }
                 .padding(.trailing, 20)
-                .padding(.bottom, 100)
+                .padding(.bottom, 30)
             }
             .navigationBarHidden(true)
         }
