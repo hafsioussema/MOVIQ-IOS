@@ -34,6 +34,7 @@ struct CommentRow: View {
                             .foregroundColor(.white)
                     )
                 
+                // Content section
                 VStack(alignment: .leading, spacing: 6) {
                     Text(comment.user.username ?? "Unknown")
                         .font(.system(size: 15, weight: .bold))
@@ -43,52 +44,6 @@ struct CommentRow: View {
                         .font(.system(size: 14))
                         .foregroundColor(.white.opacity(0.9))
                         .lineSpacing(4)
-                    
-                    // Actions: Like, Reply, View Replies
-                    HStack(spacing: 16) {
-                        // Like button
-                        Button(action: onLikeToggle) {
-                            HStack(spacing: 4) {
-                                Image(systemName: comment.isLiked == true ? "heart.fill" : "heart")
-                                    .font(.system(size: 14))
-                                    .foregroundColor(comment.isLiked == true ? Color(hex: "#A259FF") : .white.opacity(0.6))
-                                
-                                if comment.likesCount > 0 {
-                                    Text("\(comment.likesCount)")
-                                        .font(.system(size: 13))
-                                        .foregroundColor(.white.opacity(0.6))
-                                }
-                            }
-                        }
-                        
-                        // Reply button
-                        Button(action: onReplyTap) {
-                            Text("Reply")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundColor(.white.opacity(0.6))
-                        }
-                        
-                        // View replies button (if replies exist)
-                        if comment.repliesCount > 0 {
-                            Button(action: onShowReplies) {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "bubble.left")
-                                        .font(.system(size: 12))
-                                    Text("\(comment.repliesCount) \(comment.repliesCount == 1 ? "reply" : "replies")")
-                                        .font(.system(size: 13, weight: .medium))
-                                }
-                                .foregroundColor(Color(hex: "#A259FF"))
-                            }
-                        }
-                        
-                        Spacer()
-                        
-                        // Timestamp
-                        Text(comment.createdAt, formatter: DateFormatter.feedDateFormatter)
-                            .font(.system(size: 12))
-                            .foregroundColor(.white.opacity(0.5))
-                    }
-                    .padding(.top, 4)
                 }
                 
                 Spacer()
@@ -132,6 +87,51 @@ struct CommentRow: View {
                     }
                 }
             }
+            
+            HStack(spacing: 16) {
+                // Like button
+                Button(action: onLikeToggle) {
+                    HStack(spacing: 4) {
+                        Image(systemName: comment.isLiked == true ? "heart.fill" : "heart")
+                            .font(.system(size: 14))
+                            .foregroundColor(comment.isLiked == true ? Color(hex: "#A259FF") : .white.opacity(0.6))
+                        
+                        if comment.likesCount > 0 {
+                            Text("\(comment.likesCount)")
+                                .font(.system(size: 13))
+                                .foregroundColor(.white.opacity(0.6))
+                        }
+                    }
+                }
+                
+                // Reply button
+                Button(action: onReplyTap) {
+                    Text("Reply")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                
+                // View replies button (if replies exist)
+                if comment.repliesCount > 0 {
+                    Button(action: onShowReplies) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "bubble.left")
+                                .font(.system(size: 12))
+                            Text("\(comment.repliesCount) \(comment.repliesCount == 1 ? "reply" : "replies")")
+                                .font(.system(size: 13, weight: .medium))
+                        }
+                        .foregroundColor(Color(hex: "#A259FF"))
+                    }
+                }
+                
+                Spacer()
+                
+                // Timestamp
+                Text(comment.createdAt, formatter: DateFormatter.feedDateFormatter)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.5))
+            }
+            .padding(.top, 4)
         }
     }
 }
