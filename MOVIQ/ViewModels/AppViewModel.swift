@@ -31,6 +31,10 @@ class AppViewModel: ObservableObject {
                 let profile = try await AuthService.shared.getUserProfile()
                 userProfile = profile
                 
+                // Save userId for later use
+                AuthService.shared.saveUserId(profile.id)
+                print("✅ UserId saved: \(profile.id)")
+                
                 if profile.hasCompletedSetup ?? false {
                     print("✅ User authenticated and setup complete - navigating to Home")
                     isAuthenticated = true

@@ -18,7 +18,24 @@ struct PostDetailView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(alignment: .leading, spacing: 20) {
-                            PostDetailAuthorInfo(post: viewModel.post)
+                            PostDetailAuthorInfo(
+                                post: viewModel.post,
+                                onDelete: {
+                                    Task {
+                                        do {
+                                            try await viewModel.deletePost()
+                                            presentationMode.wrappedValue.dismiss()
+                                        } catch {
+                                            print("Error deleting post: \(error)")
+                                        }
+                                    }
+                                },
+                                onEdit: { newContent in
+                                    Task {
+                                        await viewModel.updatePost(content: newContent)
+                                    }
+                                }
+                            )
                             
                             PostDetailContent(post: viewModel.post)
                             
@@ -69,6 +86,16 @@ struct PostDetailView: View {
                                                     Task {
                                                         await viewModel.loadReplies(for: comment.id)
                                                     }
+                                                },
+                                                onDelete: {
+                                                    Task {
+                                                        await viewModel.deleteComment(commentId: comment.id)
+                                                    }
+                                                },
+                                                onEdit: { newContent in
+                                                    Task {
+                                                        await viewModel.updateComment(commentId: comment.id, content: newContent)
+                                                    }
                                                 }
                                             )
                                             
@@ -81,6 +108,16 @@ struct PostDetailView: View {
                                                             onLikeToggle: {
                                                                 Task {
                                                                     await viewModel.toggleReplyLike(replyId: reply.id, commentId: comment.id)
+                                                                }
+                                                            },
+                                                            onDelete: {
+                                                                Task {
+                                                                    await viewModel.deleteReply(replyId: reply.id, commentId: comment.id)
+                                                                }
+                                                            },
+                                                            onEdit: { newContent in
+                                                                Task {
+                                                                    await viewModel.updateReply(replyId: reply.id, commentId: comment.id, content: newContent)
                                                                 }
                                                             }
                                                         )

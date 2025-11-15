@@ -113,6 +113,10 @@ class LoginViewModel: ObservableObject {
             userProfile = profile
             username = profile.username ?? ""
             
+            // Save userId for later use
+            AuthService.shared.saveUserId(profile.id)
+            print("✅ UserId saved: \(profile.id)")
+            
             // Step 5: Notify parent (AppViewModel) via callback
             onLoginSuccess?(profile)
             
@@ -133,6 +137,10 @@ class LoginViewModel: ObservableObject {
             let profile = try await AuthService.shared.getUserProfile()
             userProfile = profile
             username = profile.username ?? ""
+            
+            // Save userId for later use
+            AuthService.shared.saveUserId(profile.id)
+            print("✅ UserId saved: \(profile.id)")
             
             // Notify parent (AppViewModel) via callback
             onLoginSuccess?(profile)

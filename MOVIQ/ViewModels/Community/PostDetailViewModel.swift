@@ -63,6 +63,27 @@ class PostDetailViewModel: ObservableObject {
     }
     
     @MainActor
+    func deletePost() async throws {
+        try await FeedService.shared.deletePost(id: post.id)
+    }
+    
+    @MainActor
+    func updatePost(content: String) async {
+        do {
+            let updatedPost = try await FeedService.shared.updatePost(
+                id: post.id,
+                content: content,
+                mood: nil,
+                tags: []
+            )
+            post = updatedPost
+        } catch {
+            self.error = error.localizedDescription
+            print("Error updating post: \(error)")
+        }
+    }
+    
+    @MainActor
     func addComment(_ text: String) async {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         
@@ -110,6 +131,19 @@ class PostDetailViewModel: ObservableObject {
             post.commentsCount -= 1
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+    
+    @MainActor
+    func updateComment(commentId: String, content: String) async {
+        do {
+            let updatedComment = try await FeedService.shared.updateComment(commentId: commentId, content: content)
+            if let index = comments.firstIndex(where: { $0.id == commentId }) {
+                comments[index] = updatedComment
+            }
+        } catch {
+            self.error = error.localizedDescription
+            print("Error updating comment: \(error)")
         }
     }
     
@@ -213,6 +247,19 @@ class PostDetailViewModel: ObservableObject {
         } catch {
             self.error = error.localizedDescription
             print("Error deleting reply: \(error)")
+        }
+    }
+    
+    @MainActor
+    func updateReply(replyId: String, commentId: String, content: String) async {
+        do {
+            let updatedReply = try await FeedService.shared.updateReply(replyId: replyId, content: content)
+            if let index = replies[commentId]?.firstIndex(where: { $0.id == replyId }) {
+                replies[commentId]?[index] = updatedReply
+            }
+        } catch {
+            self.error = error.localizedDescription
+            print("Error updating reply: \(error)")
         }
     }
 }

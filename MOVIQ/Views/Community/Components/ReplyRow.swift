@@ -3,6 +3,21 @@ import SwiftUI
 struct ReplyRow: View {
     let reply: CommentReply
     let onLikeToggle: () -> Void
+    var onDelete: (() -> Void)? = nil
+    var onEdit: ((String) -> Void)? = nil
+    
+    @State private var showActionSheet = false
+    @State private var showEditSheet = false
+    @State private var editedContent = ""
+    
+    private var currentUserId: String? {
+        AuthService.shared.getUserId()
+    }
+    
+    private var canModify: Bool {
+        guard let userId = currentUserId else { return false }
+        return userId == reply.user.id
+    }
     
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -54,8 +69,91 @@ struct ReplyRow: View {
             }
             
             Spacer()
+            
+            // More options button (show only if user owns the reply)
+            if canModify {
+                Button(action: {
+                    showActionSheet = true
+                }) {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.5))
+                        .frame(width: 24, height: 24)
+                }
+                .actionSheet(isPresented: $showActionSheet) {
+                    ActionSheet(
+                        title: Text("Reply Options"),
+                        buttons: [
+                            .default(Text("Edit")) {
+                                editedContent = reply.content
+                                showEditSheet = true
+                            },
+                            .destructive(Text("Delete")) {
+                                onDelete?()
+                            },
+                            .cancel()
+                        ]
+                    )
+                }
+                .sheet(isPresented: $showEditSheet) {
+                    EditReplySheet(
+                        content: $editedContent,
+                        onSave: {
+                            onEdit?(editedContent)
+                            showEditSheet = false
+                        },
+                        onCancel: {
+                            showEditSheet = false
+                        }
+                    )
+                }
+            }
         }
         .padding(.leading, 20) // Indent replies
+    }
+}
+
+// Edit Reply Sheet
+struct EditReplySheet: View {
+    @Binding var content: String
+    let onSave: () -> Void
+    let onCancel: () -> Void
+    
+    var body: some View {
+        NavigationView {
+            ZStack {
+                Color.black.ignoresSafeArea()
+                
+                VStack(spacing: 20) {
+                    TextEditor(text: $content)
+                        .frame(minHeight: 120)
+                        .padding()
+                        .background(Color.white.opacity(0.1))
+                        .cornerRadius(12)
+                        .foregroundColor(.white)
+                        .scrollContentBackground(.hidden)
+                }
+                .padding()
+            }
+            .navigationTitle("Edit Reply")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        onCancel()
+                    }
+                    .foregroundColor(.white)
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Save") {
+                        onSave()
+                    }
+                    .foregroundColor(Color(hex: "#D4A574"))
+                }
+            }
+            .toolbarBackground(Color.black.opacity(0.95), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+        }
     }
 }
 
