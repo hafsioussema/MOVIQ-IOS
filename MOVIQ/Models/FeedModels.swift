@@ -153,10 +153,12 @@ struct CommentsResponse: Codable {
 
 struct RepliesResponse: Codable {
     let data: [CommentReply]
-    let total: Int
-    let page: Int
-    let limit: Int
-    let totalPages: Int
+    let nextCursor: String?
+    let hasMore: Bool?
+    let total: Int?
+    let page: Int?
+    let limit: Int?
+    let totalPages: Int?
 }
 
 struct CreatePostRequest: Codable {
