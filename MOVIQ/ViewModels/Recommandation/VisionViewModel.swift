@@ -10,17 +10,23 @@ class VisionViewModel: ObservableObject {
     @Published var detectedItems: [String] = []
     @Published var confidence: Double = 0.0
     @Published var selectedImage: UIImage?
+    @Published var analysisHistory: [VisionAnalysisHistory] = []
+    @Published var analysisResult: VisionAnalysisResult?
+    @Published var colorPalette: [String] = []
+    @Published var mood: String = ""
+    @Published var analysisText: String = ""
     
-    private let apiBaseURL = "http://localhost:3000"
+    private let recommendationService = RecommendationService.shared
     private var cancellables = Set<AnyCancellable>()
     
     let analysisTypes = ["ambiance", "actor", "movie"]
     
     // MARK: - Analyze Image
-    func analyzeImage(_ image: UIImage) {
+    func analyzeImage(_ image: UIImage, analysisType: String = "ambiance") {
         isLoading = true
         errorMessage = nil
         selectedImage = image
+        self.analysisType = analysisType
         
         guard let imageData = image.jpegData(compressionQuality: 0.8) else {
             errorMessage = "Impossible de compresser l'image"
@@ -29,75 +35,76 @@ class VisionViewModel: ObservableObject {
         }
         
         let base64Image = imageData.base64EncodedString()
-        let request = ImageAnalysisRequest(
-            imageBase64: base64Image,
-            analysisType: analysisType
-        )
         
-        guard let url = URL(string: "\(apiBaseURL)/vision/analyze") else {
-            errorMessage = "URL invalide"
-            isLoading = false
-            return
-        }
-        
-        var urlRequest = URLRequest(url: url)
-        urlRequest.httpMethod = "POST"
-        urlRequest.addValue("application/json", forHTTPHeaderField: "Content-Type")
-        
-        do {
-            urlRequest.httpBody = try JSONEncoder().encode(request)
-        } catch {
-            errorMessage = "Erreur d'encodage"
-            isLoading = false
-            return
-        }
-        
-        URLSession.shared.dataTaskPublisher(for: urlRequest)
-            .map { $0.data }
-            .decode(type: ImageAnalysisResponse.self, decoder: JSONDecoder())
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] completion in
-                self?.isLoading = false
-                if case .failure(let error) = completion {
-                    self?.errorMessage = "Erreur: \(error.localizedDescription)"
+        Task {
+            do {
+                let result = try await recommendationService.analyzeImage(
+                    imageData: base64Image,
+                    mimeType: "image/jpeg",
+                    description: nil,
+                    analysisType: analysisType
+                )
+                
+                DispatchQueue.main.async {
+                    self.analysisResult = result
+                    self.suggestedMovies = result.recommendedMovies
+                    self.detectedItems = result.detectedElements
+                    self.confidence = Double(result.confidence) / 100.0
+                    self.colorPalette = result.colorPalette
+                    self.mood = result.mood
+                    self.analysisText = result.analysisText
+                    self.isLoading = false
                 }
-            } receiveValue: { [weak self] response in
-                self?.suggestedMovies = response.suggestedMovies
-                self?.detectedItems = response.detectedItems
-                self?.confidence = response.confidence
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = "Erreur: \(error.localizedDescription)"
+                    self.isLoading = false
+                }
             }
-            .store(in: &cancellables)
+        }
     }
     
-    // MARK: - Search by Visual Similarity
-    func searchBySimilarAmbiance(to movieId: String) {
+    // MARK: - Get Analysis History
+    func getAnalysisHistory() {
         isLoading = true
         errorMessage = nil
         
-        var urlComponents = URLComponents(string: "\(apiBaseURL)/vision/similar-ambiance")
-        urlComponents?.queryItems = [
-            URLQueryItem(name: "movieId", value: movieId)
-        ]
-        
-        guard let url = urlComponents?.url else {
-            errorMessage = "URL invalide"
-            isLoading = false
-            return
-        }
-        
-        URLSession.shared.dataTaskPublisher(for: url)
-            .map { $0.data }
-            .decode(type: [Movie].self, decoder: JSONDecoder())
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] completion in
-                self?.isLoading = false
-                if case .failure(let error) = completion {
-                    self?.errorMessage = error.localizedDescription
+        Task {
+            do {
+                let history = try await recommendationService.getAnalysisHistory(limit: 10)
+                DispatchQueue.main.async {
+                    self.analysisHistory = history
+                    self.isLoading = false
                 }
-            } receiveValue: { [weak self] movies in
-                self?.suggestedMovies = movies
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = "Erreur lors du chargement de l'historique"
+                    self.isLoading = false
+                }
             }
-            .store(in: &cancellables)
+        }
+    }
+    
+    // MARK: - Delete Analysis
+    func deleteAnalysis(_ analysisId: String) {
+        Task {
+            do {
+                let success = try await recommendationService.deleteAnalysis(analysisId)
+                if success {
+                    DispatchQueue.main.async {
+                        self.analysisHistory.removeAll { $0._id == analysisId }
+                    }
+                } else {
+                    DispatchQueue.main.async {
+                        self.errorMessage = "Impossible de supprimer l'analyse"
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = "Erreur: \(error.localizedDescription)"
+                }
+            }
+        }
     }
     
     // MARK: - Get Confidence Percentage
@@ -125,5 +132,31 @@ class VisionViewModel: ObservableObject {
         detectedItems.removeAll()
         confidence = 0.0
         errorMessage = nil
+        analysisResult = nil
+        colorPalette.removeAll()
+        mood = ""
+        analysisText = ""
     }
+}
+
+// MARK: - Models
+struct VisionAnalysisResult: Codable {
+    let genres: [String]
+    let mood: String
+    let confidence: Int
+    let detectedElements: [String]
+    let colorPalette: [String]
+    let recommendedMovies: [Movie]
+    let analysisText: String
+    let timestamp: Date
+}
+
+struct VisionAnalysisHistory: Codable, Identifiable {
+    let _id: String
+    let userId: String
+    let imageThumbnail: String
+    let result: VisionAnalysisResult
+    let timestamp: Date
+    
+    var id: String { _id }
 }

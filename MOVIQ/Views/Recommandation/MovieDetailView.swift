@@ -364,9 +364,13 @@ struct MovieDetailView: View {
                 if let releaseDate = movie.releaseDate {
                     DetailRow(icon: "calendar", title: "Date de sortie", value: releaseDate)
                 }
-                DetailRow(icon: "clock", title: "Durée", value: "\(movie.duration) minutes")
+                if let duration = movie.duration {
+                    DetailRow(icon: "clock", title: "Durée", value: "\(duration) minutes")
+                }
                 DetailRow(icon: "film", title: "Genre", value: movie.genres.joined(separator: ", "))
-                DetailRow(icon: "globe", title: "Langue originale", value: movie.originalLanguage.uppercased())
+                if let language = movie.originalLanguage {
+                    DetailRow(icon: "globe", title: "Langue originale", value: language.uppercased())
+                }
                 DetailRow(icon: "star.fill", title: "Note moyenne", value: String(format: "%.1f/10", movie.rating))
                 
                 if let budget = movie.budget, budget > 0 {

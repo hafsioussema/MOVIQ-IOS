@@ -335,6 +335,56 @@ class RecommendationService {
         return movie
     }
     
+    // MARK: - Vision Analysis
+    func analyzeImage(imageData: String, mimeType: String?, description: String?, analysisType: String = "ambiance") async throws -> VisionAnalysisResult {
+        let request: [String: Any] = [
+            "imageData": imageData,
+            "mimeType": mimeType ?? "image/jpeg",
+            "description": description ?? "",
+            "analysisType": analysisType
+        ]
+        
+        guard let jsonData = try? JSONSerialization.data(withJSONObject: request) else {
+            throw APIError.invalidURL
+        }
+        
+        let result: VisionAnalysisResult = try await makeRequest(
+            endpoint: "/vision/analyze",
+            method: "POST",
+            body: jsonData
+        )
+        
+        print("📸 Image analyzed successfully - Type: \(analysisType), Mood: \(result.mood), Confidence: \(result.confidence)%")
+        
+        return result
+    }
+    
+    // MARK: - Get Analysis History
+    func getAnalysisHistory(limit: Int = 10) async throws -> [VisionAnalysisHistory] {
+        let history: [VisionAnalysisHistory] = try await makeRequest(
+            endpoint: "/vision/history?limit=\(limit)",
+            method: "GET"
+        )
+        
+        print("📥 Loaded \(history.count) analysis items from history")
+        
+        return history
+    }
+    
+    // MARK: - Delete Analysis
+    func deleteAnalysis(_ analysisId: String) async throws -> Bool {
+        struct DeleteResponse: Decodable {
+            let success: Bool
+        }
+        
+        let response: DeleteResponse = try await makeRequest(
+            endpoint: "/vision/history/\(analysisId)",
+            method: "DELETE"
+        )
+        
+        return response.success
+    }
+    
     // MARK: - Private Helper Methods
     private func makeRequest<T: Decodable>(
         endpoint: String,
@@ -369,6 +419,29 @@ class RecommendationService {
         }
         
         let decoder = JSONDecoder()
+        // Handle multiple date formats
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let dateString = try container.decode(String.self)
+            
+            // Try ISO8601 format first
+            if let date = ISO8601DateFormatter().date(from: dateString) {
+                return date
+            }
+            
+            // Try other common formats
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            
+            for format in ["yyyy-MM-dd'T'HH:mm:ss.SSSZ", "yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd HH:mm:ss"] {
+                formatter.dateFormat = format
+                if let date = formatter.date(from: dateString) {
+                    return date
+                }
+            }
+            
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Cannot decode date: \(dateString)")
+        }
         
         do {
             if data.isEmpty || String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespaces).isEmpty == true {
@@ -376,7 +449,18 @@ class RecommendationService {
                 return try decoder.decode(T.self, from: emptyData)
             }
             
+            let rawJSON = String(data: data, encoding: .utf8) ?? "Unable to parse"
+            print("📦 Raw JSON Response: \(rawJSON)")
+            
             return try decoder.decode(T.self, from: data)
+        } catch DecodingError.keyNotFound(let key, let context) {
+            print("❌ Key '\(key)' not found: \(context.debugDescription)")
+            print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+            throw APIError.decodingError
+        } catch DecodingError.typeMismatch(let type, let context) {
+            print("❌ Type mismatch for \(type): \(context.debugDescription)")
+            print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+            throw APIError.decodingError
         } catch {
             print("❌ Decoding Error: \(error)")
             print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")

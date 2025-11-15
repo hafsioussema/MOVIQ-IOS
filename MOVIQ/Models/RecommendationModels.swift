@@ -42,7 +42,7 @@ struct Movie: Codable, Identifiable {
     let title: String
     let synopsis: String?
     let genre: [String]
-    let duration: Int // en minutes
+    let duration: Int? // en minutes (optionnel pour Vision API)
     let releaseDate: String?
     let posterUrl: String?
     let backdropUrl: String?
@@ -54,7 +54,7 @@ struct Movie: Codable, Identifiable {
     let cast: [CastMember]?
     
     // Propriétés supplémentaires pour la vue détaillée
-    let originalLanguage: String
+    let originalLanguage: String?
     let budget: Int?
     let revenue: Int?
     let dominantColor: String?
@@ -73,7 +73,7 @@ struct Movie: Codable, Identifiable {
         title: String,
         overview: String? = nil,
         genres: [String] = [],
-        duration: Int = 120,
+        duration: Int? = 120,
         releaseDate: String? = nil,
         posterPath: String? = nil,
         backdropPath: String? = nil,
@@ -85,7 +85,7 @@ struct Movie: Codable, Identifiable {
         cast: [CastMember]? = nil,
         budget: Int? = nil,
         revenue: Int? = nil,
-        originalLanguage: String = "en",
+        originalLanguage: String? = "en",
         dominantColor: String? = nil,
         recommendationReason: String? = nil,
         relevanceScore: Int? = nil
@@ -114,7 +114,7 @@ struct Movie: Codable, Identifiable {
     
     // Pour la compatibilité avec le décodage
     enum CodingKeys: String, CodingKey {
-        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl, cast, recommendationReason, relevanceScore
+        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl, cast, originalLanguage, budget, revenue, dominantColor, recommendationReason, relevanceScore
     }
     
     init(from decoder: Decoder) throws {
@@ -123,7 +123,7 @@ struct Movie: Codable, Identifiable {
         title = try container.decode(String.self, forKey: .title)
         synopsis = try container.decodeIfPresent(String.self, forKey: .synopsis)
         genre = try container.decodeIfPresent([String].self, forKey: .genre) ?? []
-        duration = try container.decode(Int.self, forKey: .duration)
+        duration = try container.decodeIfPresent(Int.self, forKey: .duration)
         releaseDate = try container.decodeIfPresent(String.self, forKey: .releaseDate)
         posterUrl = try container.decodeIfPresent(String.self, forKey: .posterUrl)
         backdropUrl = try container.decodeIfPresent(String.self, forKey: .backdropUrl)
@@ -133,14 +133,12 @@ struct Movie: Codable, Identifiable {
         tmdbId = try container.decodeIfPresent(Int.self, forKey: .tmdbId)
         trailerUrl = try container.decodeIfPresent(String.self, forKey: .trailerUrl)
         cast = try container.decodeIfPresent([CastMember].self, forKey: .cast)
+        originalLanguage = try container.decodeIfPresent(String.self, forKey: .originalLanguage)
+        budget = try container.decodeIfPresent(Int.self, forKey: .budget)
+        revenue = try container.decodeIfPresent(Int.self, forKey: .revenue)
+        dominantColor = try container.decodeIfPresent(String.self, forKey: .dominantColor)
         recommendationReason = try container.decodeIfPresent(String.self, forKey: .recommendationReason)
         relevanceScore = try container.decodeIfPresent(Int.self, forKey: .relevanceScore)
-        
-        // Valeurs par défaut pour les nouvelles propriétés
-        originalLanguage = "en"
-        budget = nil
-        revenue = nil
-        dominantColor = nil
     }
 }
 

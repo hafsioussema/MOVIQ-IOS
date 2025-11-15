@@ -145,7 +145,7 @@ struct VisionView: View {
                 if let newItem = newItem, let data = try? await newItem.loadTransferable(type: Data.self) {
                     if let uiImage = UIImage(data: data) {
                         await MainActor.run {
-                            viewModel.analyzeImage(uiImage)
+                            viewModel.analyzeImage(uiImage, analysisType: viewModel.analysisType)
                         }
                     }
                 }
@@ -156,7 +156,7 @@ struct VisionView: View {
     private var analyzeButton: some View {
         Button(action: {
             if let image = viewModel.selectedImage {
-                viewModel.analyzeImage(image)
+                viewModel.analyzeImage(image, analysisType: viewModel.analysisType)
             }
         }) {
             HStack {
@@ -245,22 +245,40 @@ struct VisionView: View {
                 .font(.subheadline.bold())
                 .foregroundColor(.white)
             
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(["Cyberpunk", "Vintage", "Neon", "Dark", "Bright"], id: \.self) { mood in
-                        Button(action: {}) {
-                            Text(mood)
-                                .font(.caption)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(Color.white.opacity(0.08))
-                                .foregroundColor(.white)
-                                .cornerRadius(8)
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Mood")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.7))
+                    Text(viewModel.mood.capitalized)
+                        .font(.headline)
+                        .foregroundColor(.cyan)
+                }
+                
+                Spacer()
+                
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("Genres")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.7))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(viewModel.analysisResult?.genres.prefix(3) ?? [], id: \.self) { genre in
+                                Text(genre)
+                                    .font(.caption2)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.cyan.opacity(0.2))
+                                    .foregroundColor(.cyan)
+                                    .cornerRadius(6)
+                            }
                         }
                     }
                 }
             }
+            .padding()
+            .background(Color.white.opacity(0.05))
+            .cornerRadius(10)
         }
     }
     
