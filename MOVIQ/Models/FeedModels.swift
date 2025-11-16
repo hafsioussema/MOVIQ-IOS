@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-enum Mood: String, Codable {
+enum Mood: String, Codable, CaseIterable {
     case happy, sad, neutral, thriller, excited, angry
     
     var color: Color {
@@ -42,10 +42,19 @@ enum MediaType: String, Codable {
     case image, video, gif
 }
 
+struct MovieData: Codable {
+    let title: String
+    let poster: String?
+    let genres: [String]
+    let releaseDate: String?
+    let rating: Double?
+}
+
 struct Post: Identifiable, Codable {
     let id: String
     let user: UserProfile
     let tmdbMovieId: Int?
+    let movieData: MovieData?
     let content: String
     let mood: Mood?
     let tags: [String]
@@ -61,6 +70,7 @@ struct Post: Identifiable, Codable {
         case id = "_id"
         case user
         case tmdbMovieId = "tmdb_movie_id"
+        case movieData = "movie_data"
         case content
         case mood
         case tags
@@ -212,6 +222,13 @@ extension Post {
         id: "1",
         user: .mock1,
         tmdbMovieId: 550,
+        movieData: MovieData(
+            title: "Fight Club",
+            poster: "https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg",
+            genres: ["Drama", "Thriller"],
+            releaseDate: "1999-10-15",
+            rating: 8.4
+        ),
         content: "Just watched an amazing movie!",
         mood: .happy,
         tags: ["action", "thriller"],

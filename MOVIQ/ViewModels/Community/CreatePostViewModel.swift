@@ -7,14 +7,27 @@ class CreatePostViewModel: ObservableObject {
     @Published var selectedTags: Set<String> = []
     @Published var selectedMedia: MediaItem? = nil
     @Published var showImagePicker = false
-    @Published var searchMovieText: String = ""
-    @Published var selectedMovie: (posterURL: URL?, title: String, genre: String)? = nil
-    @Published var selectedTMDBMovieId: Int? = nil
+    
+    // Movie search
+    @Published var movieSearchQuery: String = ""
+    @Published var movieSearchResults: [MovieSearchResult] = []
+    @Published var selectedMovie: MovieSearchResult? = nil
+    @Published var isSearchingMovies: Bool = false
+    @Published var showMovieDropdown: Bool = false
+    
+    // AI Tags
+    @Published var aiSuggestedTags: [String] = []
+    @Published var isGeneratingTags: Bool = false
+    
+    // GIFs
+    @Published var gifSuggestions: [String] = []
+    @Published var isLoadingGifs: Bool = false
+    
     @Published var isCreating: Bool = false
     @Published var error: String? = nil
     
-    // Static AI suggestions
-    let aiSuggestedTags = ["thriller", "mindblown", "intense", "action", "drama", "comedy", "horror", "romance"]
+    private var movieSearchTask: Task<Void, Never>?
+    private var tagGenerationTask: Task<Void, Never>?
     
     var isValid: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -26,6 +39,79 @@ class CreatePostViewModel: ObservableObject {
         let fileName: String
         let mimeType: String
         let thumbnail: UIImage?
+        let isGif: Bool
+    }
+    
+    // Movie search with debounce
+    func onMovieSearchQueryChange(_ query: String) {
+        movieSearchQuery = query
+        movieSearchTask?.cancel()
+        
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else {
+            movieSearchResults = []
+            showMovieDropdown = false
+            return
+        }
+        
+        movieSearchTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 second debounce
+            guard !Task.isCancelled else { return }
+            await searchMovies(query: query)
+        }
+    }
+    
+    @MainActor
+    private func searchMovies(query: String) async {
+        isSearchingMovies = true
+        do {
+            movieSearchResults = try await PostIntelligenceService.shared.searchMovies(query: query)
+            showMovieDropdown = !movieSearchResults.isEmpty
+        } catch {
+            print("Error searching movies: \(error)")
+        }
+        isSearchingMovies = false
+    }
+    
+    func selectMovie(_ movie: MovieSearchResult) {
+        selectedMovie = movie
+        movieSearchQuery = movie.title
+        showMovieDropdown = false
+        movieSearchResults = []
+    }
+    
+    func clearMovieSelection() {
+        selectedMovie = nil
+        movieSearchQuery = ""
+        showMovieDropdown = false
+    }
+    
+    // Text change with tag generation
+    func onTextChange(_ newText: String) {
+        text = newText
+        tagGenerationTask?.cancel()
+        
+        guard newText.trimmingCharacters(in: .whitespacesAndNewlines).count >= 10 else {
+            aiSuggestedTags = []
+            return
+        }
+        
+        tagGenerationTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second debounce
+            guard !Task.isCancelled else { return }
+            await generateTags(textContent: newText)
+        }
+    }
+    
+    @MainActor
+    private func generateTags(textContent: String) async {
+        isGeneratingTags = true
+        do {
+            aiSuggestedTags = try await PostIntelligenceService.shared.generateSmartTags(text: textContent)
+        } catch {
+            print("Error generating tags: \(error)")
+            aiSuggestedTags = ["movie", "cinema", "film", "entertainment"]
+        }
+        isGeneratingTags = false
     }
     
     func toggleTag(_ tag: String) {
@@ -33,6 +119,66 @@ class CreatePostViewModel: ObservableObject {
             selectedTags.remove(tag)
         } else {
             selectedTags.insert(tag)
+        }
+        
+        // Refresh GIF suggestions when tags change
+        Task {
+            await loadGifSuggestions()
+        }
+    }
+    
+    func selectEmotion(_ mood: Mood) {
+        selectedEmotion = mood
+        
+        // Refresh GIF suggestions when emotion changes
+        Task {
+            await loadGifSuggestions()
+        }
+    }
+    
+    // Load GIF suggestions based on mood and tags
+    @MainActor
+    private func loadGifSuggestions() {
+        Task {
+            isLoadingGifs = true
+            do {
+                let mood = selectedEmotion?.rawValue
+                let tags = Array(selectedTags)
+                
+                if mood != nil || !tags.isEmpty {
+                    gifSuggestions = try await PostIntelligenceService.shared.getGifSuggestions(
+                        mood: mood,
+                        tags: tags
+                    )
+                } else {
+                    gifSuggestions = []
+                }
+            } catch {
+                print("Error loading GIFs: \(error)")
+                gifSuggestions = []
+            }
+            isLoadingGifs = false
+        }
+    }
+    
+    func selectGif(_ gifUrl: String) {
+        Task {
+            do {
+                // Download GIF data
+                guard let url = URL(string: gifUrl) else { return }
+                let (data, _) = try await URLSession.shared.data(from: url)
+                
+                selectedMedia = MediaItem(
+                    data: data,
+                    type: .gif,
+                    fileName: "gif_\(Int(Date().timeIntervalSince1970)).gif",
+                    mimeType: "image/gif",
+                    thumbnail: nil,
+                    isGif: true
+                )
+            } catch {
+                print("Error downloading GIF: \(error)")
+            }
         }
     }
     
@@ -58,7 +204,7 @@ class CreatePostViewModel: ObservableObject {
             
             let post = try await FeedService.shared.createPost(
                 content: text,
-                tmdbMovieId: selectedTMDBMovieId,
+                tmdbMovieId: selectedMovie?.id,
                 mood: selectedEmotion?.rawValue,
                 tags: allTags.isEmpty ? nil : allTags,
                 imageData: selectedMedia?.data,
@@ -103,7 +249,8 @@ class CreatePostViewModel: ObservableObject {
                                 type: .video,
                                 fileName: fileName,
                                 mimeType: "video/mp4",
-                                thumbnail: thumbnail
+                                thumbnail: thumbnail,
+                                isGif: false
                             )
                         }
                     } catch {
@@ -125,7 +272,8 @@ class CreatePostViewModel: ObservableObject {
                             type: .gif,
                             fileName: fileName,
                             mimeType: "image/gif",
-                            thumbnail: thumbnail
+                            thumbnail: thumbnail,
+                            isGif: true
                         )
                     }
                 }
@@ -144,7 +292,8 @@ class CreatePostViewModel: ObservableObject {
                             type: .image,
                             fileName: fileName,
                             mimeType: "image/jpeg",
-                            thumbnail: uiImage
+                            thumbnail: uiImage,
+                            isGif: false
                         )
                     }
                 }
@@ -168,16 +317,17 @@ class CreatePostViewModel: ObservableObject {
         }
     }
     
-    // legacy removed
-    
     func reset() {
         text = ""
         selectedEmotion = nil
         selectedTags = []
         selectedMedia = nil
-        searchMovieText = ""
+        movieSearchQuery = ""
+        movieSearchResults = []
         selectedMovie = nil
-        selectedTMDBMovieId = nil
+        showMovieDropdown = false
+        aiSuggestedTags = []
+        gifSuggestions = []
     }
 }
 

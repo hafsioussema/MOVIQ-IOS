@@ -108,25 +108,56 @@ struct PostCardView: View {
             }
 
             // Movie Link Card
-            if let tmdb = post.tmdbMovieId {
+            if let movieData = post.movieData {
                 HStack(spacing: 16) {
-                    // Movie poster
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(hex: "#2A2A2A"))
+                    // Movie Poster
+                    if let posterURLString = movieData.poster, let posterURL = URL(string: posterURLString) {
+                        AsyncImage(url: posterURL) { image in
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                        } placeholder: {
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(Color(hex: "#2A2A2A"))
+                                .overlay(
+                                    Text("🎬")
+                                        .font(.system(size: 28))
+                                )
+                        }
                         .frame(width: 60, height: 85)
-                        .overlay(
-                            Text("🎬")
-                                .font(.system(size: 28))
-                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    } else {
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color(hex: "#2A2A2A"))
+                            .frame(width: 60, height: 85)
+                            .overlay(
+                                Text("🎬")
+                                    .font(.system(size: 28))
+                            )
+                    }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("TMDB #\(tmdb)")
+                        Text(movieData.title)
                             .foregroundColor(.white)
                             .font(.system(size: 16, weight: .bold))
+                            .lineLimit(2)
                         
-                        Text("Tagged movie")
-                            .font(.system(size: 13))
-                            .foregroundColor(Color.white.opacity(0.6))
+                        if !movieData.genres.isEmpty {
+                            Text(movieData.genres.prefix(2).joined(separator: " • "))
+                                .font(.system(size: 13))
+                                .foregroundColor(Color.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                        
+                        if let rating = movieData.rating {
+                            HStack(spacing: 4) {
+                                Text("⭐")
+                                    .font(.system(size: 12))
+                                Text(String(format: "%.1f", rating))
+                                    .font(.system(size: 13))
+                                    .foregroundColor(.white.opacity(0.8))
+                            }
+                        }
                     }
 
                     Spacer()
@@ -183,54 +214,25 @@ struct PostCardView: View {
                     .frame(width: UIScreen.main.bounds.width - 64, height: 200)
                     
                 case .gif:
-                    AsyncImage(url: mediaURL) { phase in
-                        if let image = phase.image {
-                            image
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .clipped()
-                                .overlay(
-                                    VStack {
-                                        HStack {
-                                            Spacer()
-                                            Text("GIF")
-                                                .font(.system(size: 10, weight: .bold))
-                                                .foregroundColor(.white)
-                                                .padding(.horizontal, 8)
-                                                .padding(.vertical, 4)
-                                                .background(Color.black.opacity(0.6))
-                                                .cornerRadius(4)
-                                                .padding(8)
-                                        }
-                                        Spacer()
-                                    }
-                                )
-                        } else if phase.error != nil {
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(hex: "#2D0F56").opacity(0.5))
-                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
-                                .overlay(
-                                    VStack(spacing: 8) {
-                                        Image(systemName: "gifbackward")
-                                            .font(.system(size: 32))
-                                            .foregroundColor(.white.opacity(0.4))
-                                        Text("GIF unavailable")
-                                            .font(.system(size: 12))
-                                            .foregroundColor(.white.opacity(0.4))
-                                    }
-                                )
-                        } else {
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(hex: "#2D0F56").opacity(0.5))
-                                .frame(width: UIScreen.main.bounds.width - 64, height: 200)
-                                .overlay(
-                                    ProgressView()
-                                        .tint(.white)
-                                )
-                        }
-                    }
+                    AnimatedGIFFromURL(url: mediaURL)
+                        .frame(width: UIScreen.main.bounds.width - 64, height: 200)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            VStack {
+                                HStack {
+                                    Spacer()
+                                    Text("GIF")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(Color.black.opacity(0.6))
+                                        .cornerRadius(4)
+                                        .padding(8)
+                                }
+                                Spacer()
+                            }
+                        )
                     
                 case .none:
                     // Fallback if mediaType is nil but mediaURL exists
