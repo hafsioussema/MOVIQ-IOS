@@ -3,6 +3,7 @@ import SwiftUI
 struct CommunityFeedView: View {
     @StateObject private var viewModel = CommunityFeedViewModel()
     @State private var viewAppeared = false
+    @Namespace private var topID // Add namespace for scroll anchor
     
     init() {
         UINavigationBar.appearance().setBackgroundImage(UIImage(), for: .default)
@@ -43,48 +44,66 @@ struct CommunityFeedView: View {
                         )
                     }
 
-                    ScrollView(showsIndicators: false) {
-                        LazyVStack(spacing: 16, pinnedViews: []) {
-                            ForEach(Array(viewModel.filteredPosts().enumerated()), id: \.element.id) { index, post in
-                                VStack(spacing: 16) {
-                                    NavigationLink(destination: PostDetailView(post: post)) {
-                                        PostCardView(post: post) {
-                                            Task {
-                                                await viewModel.toggleLike(for: post)
+                    // Wrap ScrollView with ScrollViewReader
+                    ScrollViewReader { scrollProxy in
+                        ScrollView(showsIndicators: false) {
+                            // Add invisible anchor at the top
+                            Color.clear
+                                .frame(height: 0)
+                                .id(topID)
+                            
+                            LazyVStack(spacing: 16, pinnedViews: []) {
+                                ForEach(Array(viewModel.filteredPosts().enumerated()), id: \.element.id) { index, post in
+                                    VStack(spacing: 16) {
+                                        NavigationLink(destination: PostDetailView(post: post)) {
+                                            PostCardView(post: post) {
+                                                Task {
+                                                    await viewModel.toggleLike(for: post)
+                                                }
+                                            } onShareToggle: {
+                                                // TODO: Implement share functionality
+                                                print("Share post: \(post.id)")
                                             }
-                                        } onShareToggle: {
-                                            // TODO: Implement share functionality
-                                            print("Share post: \(post.id)")
+                                            .padding(.horizontal, 16)
                                         }
-                                        .padding(.horizontal, 16)
-                                    }
-                                    .buttonStyle(PlainButtonStyle())
-                                    .onAppear {
-                                        Task {
-                                            await viewModel.loadMoreIfNeeded(currentPost: post)
+                                        .buttonStyle(PlainButtonStyle())
+                                        .onAppear {
+                                            Task {
+                                                await viewModel.loadMoreIfNeeded(currentPost: post)
+                                            }
                                         }
-                                    }
-                                    
-                                    if (index + 1) % 3 == 0 && index < viewModel.filteredPosts().count - 1 {
-                                        AIHighlightCarousel(
-                                            title: index % 2 == 0 ? "Matching your mood" : "Trending among friends",
-                                            posts: Array(viewModel.posts.prefix(3))
-                                        )
-                                        .padding(.vertical, 8)
+                                        
+                                        if (index + 1) % 3 == 0 && index < viewModel.filteredPosts().count - 1 {
+                                            AIHighlightCarousel(
+                                                title: index % 2 == 0 ? "Matching your mood" : "Trending among friends",
+                                                posts: Array(viewModel.posts.prefix(3))
+                                            )
+                                            .padding(.vertical, 8)
+                                        }
                                     }
                                 }
+                                
+                                if viewModel.isLoading {
+                                    ProgressView()
+                                        .padding()
+                                }
                             }
-                            
-                            if viewModel.isLoading {
-                                ProgressView()
-                                    .padding()
+                            .padding(.vertical, 16)
+                            .padding(.bottom, 100)
+                        }
+                        .refreshable {
+                            await viewModel.refreshPosts()
+                        }
+                        .onChange(of: viewModel.shouldScrollToTop) { oldValue, newValue in
+                            // Scroll to top when filter changes
+                            if newValue {
+                                withAnimation(.easeInOut(duration: 0.3)) {
+                                    scrollProxy.scrollTo(topID, anchor: .top)
+                                }
+                                // Reset the flag
+                                viewModel.resetScrollToTop()
                             }
                         }
-                        .padding(.vertical, 16)
-                        .padding(.bottom, 100)
-                    }
-                    .refreshable {
-                        await viewModel.refreshPosts()
                     }
                 }
                 
@@ -125,4 +144,3 @@ struct CommunityFeedView_Previews: PreviewProvider {
         }
     }
 }
-

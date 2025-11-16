@@ -13,6 +13,9 @@ class CommunityFeedViewModel: ObservableObject {
     @Published var nextCursor: String? = nil
     @Published var hasMore: Bool = true
     
+    // Scroll control
+    @Published var shouldScrollToTop: Bool = false
+    
     init() {
         Task {
             await loadPosts()
@@ -143,6 +146,7 @@ class CommunityFeedViewModel: ObservableObject {
         selectedFilter = filter
         nextCursor = nil
         hasMore = true
+        shouldScrollToTop = true // Trigger scroll to top
         await loadPosts()
     }
     
@@ -153,7 +157,12 @@ class CommunityFeedViewModel: ObservableObject {
         selectedFilter = .mood
         nextCursor = nil
         hasMore = true
+        shouldScrollToTop = true // Trigger scroll to top
         await loadPosts()
+    }
+    
+    func resetScrollToTop() {
+        shouldScrollToTop = false
     }
 }
 
