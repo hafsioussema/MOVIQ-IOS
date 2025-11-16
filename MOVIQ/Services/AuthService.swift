@@ -120,6 +120,10 @@ class AuthService {
         print("✅ User profile fetched successfully")
         print("   Has completed setup: \(profile.hasCompletedSetup)")
         
+        // ⭐⭐⭐ FIX: Save userId globally so score system works ⭐⭐⭐
+           UserDefaults.standard.set(profile.id, forKey: "userId")
+           print("💾 Saved userId for scoring:", profile.id)
+        
         return profile
     }
     
