@@ -18,7 +18,6 @@ struct VisionView: View {
                     analysisResults
                     errorSection
                 }
-                .padding(.bottom, 110)
             }
         }
     }
@@ -37,12 +36,12 @@ struct VisionView: View {
                         .foregroundColor(.white)
                 }
 
-                Text("Vision & Analyse")
+                Text("Vision & Analysis")
                     .font(.title2.bold())
                     .foregroundColor(.white)
             }
 
-            Text("Reconnais des films, acteurs et ambiances")
+            Text("Recognize movies, actors, and moods")
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.7))
         }
@@ -53,7 +52,7 @@ struct VisionView: View {
     // MARK: - Selector
     private var analysisTypeSelector: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Type d'analyse")
+            Text("Analysis Type")
                 .font(.subheadline.bold())
                 .foregroundColor(.white)
                 .padding(.horizontal)
@@ -102,11 +101,11 @@ struct VisionView: View {
                 .font(.system(size: 48))
                 .foregroundColor(.cyan.opacity(0.6))
 
-            Text("Sélectionne une image")
+            Text("Select an image")
                 .font(.headline)
                 .foregroundColor(.white)
 
-            Text("Appuie pour choisir une photo")
+            Text("Tap to choose a photo")
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.6))
         }
@@ -120,7 +119,7 @@ struct VisionView: View {
         PhotosPicker(selection: $selectedItem, matching: .images) {
             HStack {
                 Image(systemName: "photo.badge.plus")
-                Text(viewModel.selectedImage != nil ? "Changer l'image" : "Choisir une image")
+                Text(viewModel.selectedImage != nil ? "Change image" : "Choose an image")
                     .fontWeight(.semibold)
             }
             .frame(maxWidth: .infinity)
@@ -154,7 +153,7 @@ struct VisionView: View {
                     ProgressView().tint(.white)
                 } else {
                     Image(systemName: "wand.and.stars")
-                    Text("Analyser l'image")
+                    Text("Analyze image")
                         .fontWeight(.semibold)
                 }
             }
@@ -201,7 +200,7 @@ struct VisionView: View {
 
     private var detectedItemsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Éléments détectés")
+            Text("Detected elements")
                 .font(.subheadline.bold())
                 .foregroundColor(.white)
 
@@ -214,7 +213,7 @@ struct VisionView: View {
 
     private var suggestedMoviesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Films suggérés")
+            Text("Suggested movies")
                 .font(.subheadline.bold())
                 .foregroundColor(.white)
 

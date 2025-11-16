@@ -29,7 +29,7 @@ class VisionViewModel: ObservableObject {
         self.analysisType = analysisType
         
         guard let imageData = image.jpegData(compressionQuality: 0.8) else {
-            errorMessage = "Impossible de compresser l'image"
+            errorMessage = "Unable to compress image"
             isLoading = false
             return
         }
@@ -57,7 +57,7 @@ class VisionViewModel: ObservableObject {
                 }
             } catch {
                 DispatchQueue.main.async {
-                    self.errorMessage = "Erreur: \(error.localizedDescription)"
+                    self.errorMessage = "Error: \(error.localizedDescription)"
                     self.isLoading = false
                 }
             }
@@ -78,7 +78,7 @@ class VisionViewModel: ObservableObject {
                 }
             } catch {
                 DispatchQueue.main.async {
-                    self.errorMessage = "Erreur lors du chargement de l'historique"
+                    self.errorMessage = "Error loading history"
                     self.isLoading = false
                 }
             }
@@ -96,12 +96,12 @@ class VisionViewModel: ObservableObject {
                     }
                 } else {
                     DispatchQueue.main.async {
-                        self.errorMessage = "Impossible de supprimer l'analyse"
+                        self.errorMessage = "Unable to delete analysis"
                     }
                 }
             } catch {
                 DispatchQueue.main.async {
-                    self.errorMessage = "Erreur: \(error.localizedDescription)"
+                    self.errorMessage = "Error: \(error.localizedDescription)"
                 }
             }
         }
@@ -115,13 +115,13 @@ class VisionViewModel: ObservableObject {
     // MARK: - Get Confidence Label
     func getConfidenceLabel() -> String {
         if confidence > 0.8 {
-            return "Très confiant"
+            return "Very confident"
         } else if confidence > 0.6 {
-            return "Assez confiant"
+            return "Fairly confident"
         } else if confidence > 0.4 {
-            return "Modérément confiant"
+            return "Moderately confident"
         } else {
-            return "Faible confiance"
+            return "Low confidence"
         }
     }
     
