@@ -17,6 +17,8 @@ class PostDetailViewModel: ObservableObject {
     @Published var isLoadingReplies: [String: Bool] = [:]
     @Published var isAddingReply: Bool = false
     
+    @Published var shouldScrollToNewComment: Bool = false
+    
     init(post: Post) {
         self.post = post
         self.likeCount = post.likesCount
@@ -94,6 +96,7 @@ class PostDetailViewModel: ObservableObject {
             comments.insert(newComment, at: 0)
             post.commentsCount += 1
             commentText = ""
+            shouldScrollToNewComment = true // ADD THIS LINE
         } catch {
             self.error = error.localizedDescription
         }
