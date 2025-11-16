@@ -22,7 +22,7 @@ struct IntroOnboardingView: View {
             
             VStack(spacing: 0) {
                 Spacer()
-                    .frame(height: 60)
+                    .frame(height: 40)
                 
                 // 🌀 Logo MOVIQ en haut (petit et discret)
                 ZStack {
@@ -48,7 +48,7 @@ struct IntroOnboardingView: View {
                 .scaleEffect(animateContent ? 1 : 0.8)
                 
                 Spacer()
-                    .frame(height: 30)
+                    .frame(height: 12)
                 
                 // 🧭 Pages d'onboarding (prend tout l'espace)
                 TabView(selection: $currentPage) {
@@ -71,7 +71,7 @@ struct IntroOnboardingView: View {
                 }
                 
                 Spacer()
-                    .frame(height: 80)
+                    .frame(height: 36)
             }
         }
         .onAppear {
@@ -136,13 +136,13 @@ struct IntroPageView: View {
                             ],
                             center: .center,
                             startRadius: 10,
-                            endRadius: 100
+                            endRadius: 90
                         )
                     )
-                    .frame(width: 140, height: 140)
-                    .blur(radius: 25)
-                    .scaleEffect(animate ? 1.2 : 0.9)
-                    .opacity(animate ? 0.8 : 0.5)
+                    .frame(width: 110, height: 110)
+                    .blur(radius: 18)
+                    .scaleEffect(animate ? 1.12 : 0.95)
+                    .opacity(animate ? 0.8 : 0.55)
                 
                 // Inner glow
                 Circle()
@@ -156,13 +156,13 @@ struct IntroPageView: View {
                             endPoint: .bottomTrailing
                         )
                     )
-                    .frame(width: 120, height: 120)
-                    .blur(radius: 15)
-                    .scaleEffect(iconScale ? 1.1 : 0.95)
+                    .frame(width: 90, height: 90)
+                    .blur(radius: 10)
+                    .scaleEffect(iconScale ? 1.06 : 0.97)
                 
                 // Icon with gradient
                 Image(systemName: page.iconName)
-                    .font(.system(size: 60, weight: .light))
+                    .font(.system(size: 48, weight: .light))
                     .foregroundStyle(
                         LinearGradient(
                             colors: [.white, .primaryPurple.opacity(0.9), .blue.opacity(0.8)],
@@ -176,32 +176,32 @@ struct IntroPageView: View {
                     .opacity(animate ? 1 : 0)
                     .rotationEffect(.degrees(iconRotate ? 0 : -5))
             }
-            .frame(height: 140)
-            
-            Spacer()
-                .frame(height: 30)
-            
-            // Title
-            Text(page.title)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 30)
-                .opacity(animate ? 1 : 0)
-                .offset(y: animate ? 0 : 20)
+            .frame(height: 110)
             
             Spacer()
                 .frame(height: 16)
             
+            // Title
+            Text(page.title)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+                .opacity(animate ? 1 : 0)
+                .offset(y: animate ? 0 : 16)
+            
+            Spacer()
+                .frame(height: 10)
+            
             // Description
             Text(page.description)
-                .font(.system(size: 15))
+                .font(.system(size: 14))
                 .foregroundColor(.white.opacity(0.9))
                 .multilineTextAlignment(.center)
-                .lineSpacing(5)
-                .padding(.horizontal, 40)
+                .lineSpacing(3)
+                .padding(.horizontal, 28)
                 .opacity(animate ? 1 : 0)
-                .offset(y: animate ? 0 : 20)
+                .offset(y: animate ? 0 : 14)
             
             Spacer()
         }

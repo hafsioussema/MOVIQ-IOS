@@ -1,4 +1,6 @@
 import SwiftUI
+import AVKit
+import UIKit
 
 // MARK: - Model
 struct NavItem: Identifiable {
@@ -16,6 +18,105 @@ let bottomNavigationItems: [NavItem] = [
     NavItem(icon: "gamecontroller.fill", title: "Games",  route: "games"),
     NavItem(icon: "person.circle.fill", title: "Profile", route: "profile")
 ]
+
+// MARK: - Modifier pour forcer la transparence du NavigationStack
+struct TransparentNavigationBarModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(TransparentNavigationController())
+            .onAppear {
+                // Forcer la transparence complète
+                let appearance = UINavigationBarAppearance()
+                appearance.configureWithTransparentBackground()
+                appearance.backgroundColor = .clear
+                appearance.backgroundEffect = nil
+                appearance.shadowColor = .clear
+                
+                UINavigationBar.appearance().standardAppearance = appearance
+                UINavigationBar.appearance().scrollEdgeAppearance = appearance
+                UINavigationBar.appearance().compactAppearance = appearance
+            }
+    }
+}
+
+// MARK: - UIViewRepresentable pour forcer la transparence du fond
+struct TransparentNavigationController: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController {
+        let controller = UIViewController()
+        controller.view.backgroundColor = .clear
+        controller.view.isOpaque = false
+        return controller
+    }
+    
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+        uiViewController.view.backgroundColor = .clear
+        uiViewController.view.isOpaque = false
+    }
+}
+
+// MARK: - Modifier pour forcer la transparence du NavigationStack
+struct TransparentNavigationStackModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(TransparentNavigationStackBackground())
+            .onAppear {
+                // Forcer la transparence de toutes les vues système
+                DispatchQueue.main.async {
+                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                       let window = windowScene.windows.first {
+                        window.backgroundColor = .clear
+                        window.isOpaque = false
+                        
+                        // Trouver et modifier le UINavigationController
+                        if let rootViewController = window.rootViewController {
+                            findAndMakeTransparent(rootViewController)
+                        }
+                    }
+                }
+            }
+    }
+    
+    private func findAndMakeTransparent(_ viewController: UIViewController) {
+        viewController.view.backgroundColor = .clear
+        viewController.view.isOpaque = false
+        
+        if let navController = viewController as? UINavigationController {
+            navController.view.backgroundColor = .clear
+            navController.view.isOpaque = false
+        }
+        
+        for child in viewController.children {
+            findAndMakeTransparent(child)
+        }
+    }
+}
+
+// MARK: - Background transparent pour NavigationStack
+struct TransparentNavigationStackBackground: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        return view
+    }
+    
+    func updateUIView(_ uiView: UIView, context: Context) {
+        uiView.backgroundColor = .clear
+        uiView.isOpaque = false
+    }
+}
+
+extension View {
+    func transparentNavigationStack() -> some View {
+        self.modifier(TransparentNavigationStackModifier())
+    }
+}
+
+extension View {
+    func transparentNavigationBar() -> some View {
+        self.modifier(TransparentNavigationBarModifier())
+    }
+}
 
 // MARK: - Custom Bottom Navigation Bar
 struct CustomBottomNavigationBar: View {
@@ -42,13 +143,42 @@ struct CustomBottomNavigationBar: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.bottom, 8)
+        .padding(.vertical, 8)
+        .padding(.bottom, 8) // Padding pour la safe area en bas
         .background(
             RoundedRectangle(cornerRadius: 24)
-                .fill(Color.black.opacity(0.35))
-                .shadow(color: Color.black.opacity(0.5), radius: 8, y: -2)
+                .fill(Color.white.opacity(0.06)) // Même style que RecommandationHomeView pour homogénéité
+                .overlay(
+                    RoundedRectangle(cornerRadius: 24)
+                        .stroke(Color.white.opacity(0.03), lineWidth: 0.5) // Bordure subtile comme le header
+                )
+                .shadow(color: Color.black.opacity(0.2), radius: 8, y: -2)
         )
         .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Helper function pour rendre toutes les vues transparentes
+func makeAllViewsTransparent(_ viewController: UIViewController) {
+    viewController.view.backgroundColor = .clear
+    viewController.view.isOpaque = false
+    
+    if let navController = viewController as? UINavigationController {
+        navController.view.backgroundColor = .clear
+        navController.view.isOpaque = false
+        navController.navigationBar.backgroundColor = .clear
+        navController.navigationBar.isTranslucent = true
+    }
+    
+    for child in viewController.children {
+        makeAllViewsTransparent(child)
+    }
+    
+    // Parcourir toutes les sous-vues
+    for subview in viewController.view.subviews {
+        subview.backgroundColor = .clear
+        subview.isOpaque = false
     }
 }
 
@@ -58,55 +188,74 @@ struct MainView: View {
     @EnvironmentObject var appViewModel: AppViewModel
 
     var body: some View {
-        NavigationStack {   // ✅ Now the whole app is inside a NavigationStack
-            ZStack {
-                // 🎬 Global video background
-                VideoBackgroundView(videoName: "background_video")
-                    .ignoresSafeArea()
+        ZStack {
+            // 🎬 Fond vidéo global MOVIQ
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea(.all)
 
-                // 🌫️ Overlay for readability
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.45),
-                        Color.primaryPurple.opacity(0.25)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
+            // 🌫️ Voile de lisibilité MOVIQ
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.45),
+                    Color.primaryPurple.opacity(0.25)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea(.all)
 
-
-            VStack(spacing: 0) {
-                // 🌟 Contenu dynamique selon la page sélectionnée
-                Group {
-                    switch currentRoute {
-                    case "home":
-                        Text(" Home")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
-                    case "discover":
-                        Text(" Discover")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
-                    case "community":
-                        CommunityFeedView()
+            // Contenu principal avec NavigationStack pour les NavigationLink
+            NavigationStack {
+                VStack(spacing: 0) {
+                    // 🌟 Contenu dynamique selon la page sélectionnée
+                    Group {
+                        switch currentRoute {
+                        case "home":
+                            RecommandationHomeView(embeddedInMainView: true)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        case "discover":
+                            Text(" Discover")
+                                .font(.title2.bold())
+                                .foregroundColor(.white)
+                        case "community":
+                            CommunityFeedView()
                             .environmentObject(appViewModel)
-                    case "games":
-                        // ✅ Plug your Games screen here
-                        GamesView()
-                    case "profile":
-                        ProfileView()
-                            .environmentObject(appViewModel)
-                    default:
-                        Text("Page not found")
-                            .foregroundColor(.white)
+                        case "games":
+                            // ✅ Plug your Games screen here
+                            GamesView()
+                        case "profile":
+                            ProfileView()
+                                .environmentObject(appViewModel)
+                        default:
+                            Text("Page not found")
+                                .foregroundColor(.white)
+                        }
                     }
-                }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.clear) // Assurer que le fond est transparent
 
-                    // 🔹 Bottom navigation bar
+                    // 🔹 Barre de navigation inférieure (fixe en bas)
                     CustomBottomNavigationBar(selectedRoute: $currentRoute) { route in
                         currentRoute = route
+                    }
+                    .frame(height: 80) // Hauteur fixe pour la barre
+                }
+                .background(Color.clear) // Assurer que le VStack est transparent
+                .edgesIgnoringSafeArea(.bottom)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .transparentNavigationBar() // Modifier personnalisé pour forcer la transparence
+            }
+            .background(Color.clear) // NavigationStack transparent
+            .scrollContentBackground(.hidden)
+            .transparentNavigationStack() // Forcer la transparence du NavigationStack
+            .onAppear {
+                // Forcer la transparence immédiatement
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                       let window = windowScene.windows.first,
+                       let rootViewController = window.rootViewController {
+                        makeAllViewsTransparent(rootViewController)
                     }
                 }
                 .edgesIgnoringSafeArea(.bottom)
