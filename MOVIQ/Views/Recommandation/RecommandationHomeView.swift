@@ -7,7 +7,7 @@ struct RecommandationHomeView: View {
     @State private var isAppeared = false
     var embeddedInMainView: Bool = false
     
-    // Gradients améliorés avec plus de profondeur
+    // Enhanced gradients with more depth
     private let gradients: [[Color]] = [
         [Color(red: 0.4, green: 0.2, blue: 0.9), Color(red: 0.95, green: 0.25, blue: 0.6)],
         [Color(red: 0.1, green: 0.5, blue: 1.0), Color(red: 0.05, green: 0.25, blue: 0.85)],
@@ -84,7 +84,7 @@ struct RecommandationHomeView: View {
     
     private var contentView: some View {
         VStack(spacing: 0) {
-            // En-tête premium avec effet glassmorphism
+            // Premium header with glassmorphism effect
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center, spacing: 14) {
                     ZStack {
@@ -112,7 +112,7 @@ struct RecommandationHomeView: View {
                     }
                     
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Recommandations")
+                        Text("Recommendations")
                             .font(.system(size: 30, weight: .black, design: .rounded))
                             .foregroundStyle(
                                 LinearGradient(
@@ -123,7 +123,7 @@ struct RecommandationHomeView: View {
                             )
                             .shadow(color: .black.opacity(0.4), radius: 4, x: 0, y: 2)
                         
-                        Text("Découvrez des films adaptés à votre humeur")
+                        Text("Discover movies tailored to your mood")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(.white.opacity(0.8))
                     }
@@ -154,10 +154,10 @@ struct RecommandationHomeView: View {
             )
             .padding(.bottom, 12)
             
-            // Contenu défilant
+            // Scrollable content
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
-                    // Section "Pour vous"
+                    // "For You" section
                     personalizedSection
                         .padding(.top, 8)
                         .opacity(isAppeared ? 1 : 0)
@@ -168,7 +168,7 @@ struct RecommandationHomeView: View {
                     
                     
                     VStack(spacing: 8) {
-                            // Ligne avec effet de brillance
+                            // Shine effect line
                             Capsule()
                                 .fill(
                                     LinearGradient(
@@ -186,7 +186,7 @@ struct RecommandationHomeView: View {
                                 .frame(height: 2)
                                 .padding(.horizontal, 50)
                             
-                            // Icône centrale
+                            // Center icon
                             Image(systemName: "arrow.down")
                                 .font(.system(size: 14, weight: .medium))
                                 .foregroundColor(.white.opacity(0.5))
@@ -203,7 +203,7 @@ struct RecommandationHomeView: View {
                     
                     
                     
-                    // Grille des fonctionnalités avec effet de parallaxe
+                    // Features grid with parallax effect
                     let columns = [
                         GridItem(.flexible(), spacing: 16),
                         GridItem(.flexible(), spacing: 16)
@@ -213,7 +213,7 @@ struct RecommandationHomeView: View {
                             IconFeatureCard(
                                 systemIcon: "brain.head.profile",
                                 title: "Suggestion",
-                                subtitle: "Film personnalisé",
+                                subtitle: "Personalized movie",
                                 gradient: gradients[0],
                                 height: 140
                             )
@@ -223,8 +223,8 @@ struct RecommandationHomeView: View {
                         NavigationLink(destination: ChatbotView()) {
                             IconFeatureCard(
                                 systemIcon: "bubble.left.and.bubble.right",
-                                title: "Assistant IA",
-                                subtitle: "Conseils personnalisés",
+                                title: "AI Assistant",
+                                subtitle: "Personalized advice",
                                 gradient: gradients[1],
                                 height: 140
                             )
@@ -234,8 +234,8 @@ struct RecommandationHomeView: View {
                         NavigationLink(destination: VisionView()) {
                             IconFeatureCard(
                                 systemIcon: "camera.viewfinder",
-                                title: "Analyse",
-                                subtitle: "Reconnaissance d'images",
+                                title: "Analysis",
+                                subtitle: "Image recognition",
                                 gradient: gradients[2],
                                 height: 140
                             )
@@ -245,8 +245,8 @@ struct RecommandationHomeView: View {
                         NavigationLink(destination: StatsView()) {
                             IconFeatureCard(
                                 systemIcon: "chart.bar.fill",
-                                title: "Statistiques",
-                                subtitle: "Vos tendances",
+                                title: "Statistics",
+                                subtitle: "Your trends",
                                 gradient: gradients[3],
                                 height: 140
                             )
@@ -258,7 +258,7 @@ struct RecommandationHomeView: View {
                     .offset(y: isAppeared ? 0 : 30)
                     .animation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.3), value: isAppeared)
                     
-                    // Statistiques avec design moderne
+                    // Statistics with modern design
                     if let stats = viewModel.viewingStats {
                         enhancedStatisticsSection(stats: stats)
                             .padding(.top, 8)
@@ -273,14 +273,14 @@ struct RecommandationHomeView: View {
                             .animation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.35), value: isAppeared)
                     }
                     
-                    // Catégories avec design amélioré
+                    // Categories with improved design
                     enhancedCategoriesSection()
                         .padding(.top, 12)
                         .opacity(isAppeared ? 1 : 0)
                         .offset(y: isAppeared ? 0 : 30)
                         .animation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.4), value: isAppeared)
                     
-                    // Tendances avec design premium
+                    // Trends with premium design
                     enhancedTrendingSection()
                         .padding(.top, 16)
                         .opacity(isAppeared ? 1 : 0)
@@ -300,7 +300,7 @@ struct RecommandationHomeView: View {
         .ignoresSafeArea(.container, edges: .bottom)
     }
     
-    // MARK: - Sections améliorées
+    // MARK: - Enhanced Sections
     
     private var personalizedSection: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -330,7 +330,7 @@ struct RecommandationHomeView: View {
                         .shadow(color: .red.opacity(0.5), radius: 8, x: 0, y: 4)
                 }
                 
-                Text("Pour vous")
+                Text("For You")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                 
@@ -388,7 +388,7 @@ struct RecommandationHomeView: View {
                     .font(.system(size: 16, weight: .bold))
                     .shadow(color: .cyan.opacity(0.5), radius: 8, x: 0, y: 4)
                 
-                Text("Vos statistiques")
+                Text("Your Statistics")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
             }
@@ -397,14 +397,14 @@ struct RecommandationHomeView: View {
             HStack(spacing: 14) {
                 enhancedStatCard(
                     icon: "film.fill",
-                    label: "Films",
+                    label: "Movies",
                     value: "\(stats.totalMoviesWatched)",
                     color: .blue,
                     accentColor: .cyan
                 )
                 enhancedStatCard(
                     icon: "star.fill",
-                    label: "Moyenne",
+                    label: "Average",
                     value: String(format: "%.1f", stats.averageRating),
                     color: .yellow,
                     accentColor: .orange
@@ -412,7 +412,7 @@ struct RecommandationHomeView: View {
                 enhancedStatCard(
                     icon: "flame.fill",
                     label: "Streak",
-                    value: "\(stats.streakDays)j",
+                    value: "\(stats.streakDays)d",
                     color: .orange,
                     accentColor: .red
                 )
@@ -434,16 +434,16 @@ struct RecommandationHomeView: View {
                     )
                     .font(.system(size: 16, weight: .bold))
                 
-                Text("Vos statistiques")
+                Text("Your Statistics")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
             }
             .padding(.horizontal, 20)
             
             HStack(spacing: 14) {
-                enhancedStatCard(icon: "film.fill", label: "Films", value: "0", color: .blue, accentColor: .cyan)
-                enhancedStatCard(icon: "star.fill", label: "Moyenne", value: "0.0", color: .yellow, accentColor: .orange)
-                enhancedStatCard(icon: "flame.fill", label: "Streak", value: "0j", color: .orange, accentColor: .red)
+                enhancedStatCard(icon: "film.fill", label: "Movies", value: "0", color: .blue, accentColor: .cyan)
+                enhancedStatCard(icon: "star.fill", label: "Average", value: "0.0", color: .yellow, accentColor: .orange)
+                enhancedStatCard(icon: "flame.fill", label: "Streak", value: "0d", color: .orange, accentColor: .red)
             }
             .padding(.horizontal, 20)
         }
@@ -532,7 +532,7 @@ struct RecommandationHomeView: View {
                     .font(.system(size: 16, weight: .bold))
                     .shadow(color: .purple.opacity(0.5), radius: 8, x: 0, y: 4)
                 
-                Text("Catégories populaires")
+                Text("Popular Categories")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                 
@@ -542,7 +542,7 @@ struct RecommandationHomeView: View {
             
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    ForEach(["Action", "Comédie", "Drame", "Science-fiction", "Horreur", "Animation"], id: \.self) { category in
+                    ForEach(["Action", "Comedy", "Drama", "Science Fiction", "Horror", "Animation"], id: \.self) { category in
                         enhancedCategoryButton(category: category)
                     }
                 }
@@ -608,7 +608,7 @@ struct RecommandationHomeView: View {
                         .shadow(color: .orange.opacity(0.6), radius: 10, x: 0, y: 4)
                 }
                 
-                Text("Tendances actuelles")
+                Text("Current Trends")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
             }
@@ -638,12 +638,12 @@ struct RecommandationHomeView: View {
         }
     }
     
-    // MARK: - Cartes de films améliorées
+    // MARK: - Enhanced Movie Cards
     
     private func enhancedMovieCard(_ movie: Movie) -> some View {
         VStack(alignment: .center, spacing: 10) {
             ZStack(alignment: .topTrailing) {
-                // Poster avec effet de profondeur
+                // Poster with depth effect
                 Group {
                     if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
                         AsyncImage(url: url) { phase in
@@ -703,7 +703,7 @@ struct RecommandationHomeView: View {
                 )
                 .shadow(color: .black.opacity(0.4), radius: 16, x: 0, y: 8)
                 
-                // Badge de note amélioré
+                // Enhanced rating badge
                 HStack(spacing: 4) {
                     Image(systemName: "star.fill")
                         .font(.system(size: 10, weight: .bold))
@@ -727,14 +727,14 @@ struct RecommandationHomeView: View {
                 .padding(10)
             }
             
-            // Informations du film - centrées
+            // Movie information - centered
             VStack(alignment: .center, spacing: 6) {
-                Text(movie.title)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .frame(width: 160)
+            Text(movie.title)
+                .font(.headline)
+                .foregroundColor(.white)
+                .lineLimit(2)              // ⬅️ empêche le texte de dépasser
+                .frame(height: 40)         // ⬅️ fixe la hauteur pour aligner les films
+
                 
                 if !movie.genre.isEmpty {
                     HStack(spacing: 6) {
@@ -806,13 +806,13 @@ struct RecommandationHomeView: View {
         switch category.lowercased() {
         case "action":
             return "bolt.fill"
-        case "comédie":
+        case "comedy":
             return "face.smiling"
-        case "drame":
+        case "drama":
             return "heart.fill"
-        case "science-fiction":
+        case "science fiction":
             return "sparkles"
-        case "horreur":
+        case "horror":
             return "skull.fill"
         case "animation":
             return "star.fill"
@@ -822,9 +822,9 @@ struct RecommandationHomeView: View {
     }
 }
 
-// MARK: - Composants personnalisés
+// MARK: - Custom Components
 
-// Remplacez votre ancienne structure IconFeatureCard par celle-ci
+// Replace your old IconFeatureCard structure with this one
 
 struct EnhancedScaleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

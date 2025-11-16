@@ -19,32 +19,32 @@ struct MovieDetailView: View {
     
     var body: some View {
         ZStack(alignment: .top) {
-            // Fond dégradé dynamique
+            // Dynamic gradient background
             backgroundGradient
                 .ignoresSafeArea()
             
-            // Bouton de retour
+            // Back button
             backButton
                 .zIndex(1)
             
-            // Contenu défilant
+            // Scrollable content
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    // En-tête avec image
+                    // Header with image
                     headerImage
                     
-                    // Contenu principal
+                    // Main content
                     VStack(alignment: .leading, spacing: 20) {
-                        // Titre et informations
+                        // Title and information
                         titleSection
                         
-                        // Boutons d'action
+                        // Action buttons
                         actionButtons
                         
-                        // Onglets
+                        // Tabs
                         tabBar
                         
-                        // Contenu des onglets
+                        // Tab content
                         tabContent
                             .padding(.top, 10)
                     }
@@ -73,7 +73,7 @@ struct MovieDetailView: View {
         }
     }
     
-    // MARK: - Composants UI
+    // MARK: - UI Components
     
     private var backgroundGradient: some View {
         LinearGradient(
@@ -128,11 +128,12 @@ struct MovieDetailView: View {
     
     private var titleSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(movie.title)
-                .font(.largeTitle)
-                .fontWeight(.bold)
-                .foregroundColor(.white)
-                .shadow(color: .black, radius: 5, x: 0, y: 2)
+        Text(movie.title)
+            .font(.headline)
+            .foregroundColor(.white)
+            .lineLimit(2)              // ⬅️ empêche le texte de dépasser
+            .frame(height: 40)         // ⬅️ fixe la hauteur pour aligner les films
+
             
             HStack(spacing: 16) {
                 HStack(spacing: 4) {
@@ -175,7 +176,7 @@ struct MovieDetailView: View {
                     Image(systemName: isFavorite ? "heart.fill" : "heart")
                         .font(.title2)
                         .foregroundColor(isFavorite ? .red : .white)
-                    Text("Favori")
+                    Text("Favorite")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -185,7 +186,7 @@ struct MovieDetailView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "plus")
                         .font(.title2)
-                    Text("Ma liste")
+                    Text("My List")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -195,7 +196,7 @@ struct MovieDetailView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.title2)
-                    Text("Partager")
+                    Text("Share")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -210,17 +211,17 @@ struct MovieDetailView: View {
     
     private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(["Synopsis", "Détails", "Similaires"], id: \.self) { tab in
+            ForEach(["Synopsis", "Details", "Similar"], id: \.self) { tab in
                 Button(action: {
-                    withAnimation { selectedTab = ["Synopsis", "Détails", "Similaires"].firstIndex(of: tab) ?? 0 }
+                    withAnimation { selectedTab = ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ?? 0 }
                 }) {
                     VStack(spacing: 8) {
                         Text(tab)
                             .font(.subheadline)
-                            .fontWeight(selectedTab == ["Synopsis", "Détails", "Similaires"].firstIndex(of: tab) ? .semibold : .regular)
-                            .foregroundColor(selectedTab == ["Synopsis", "Détails", "Similaires"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
+                            .fontWeight(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
+                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
                         
-                        if selectedTab == ["Synopsis", "Détails", "Similaires"].firstIndex(of: tab) {
+                        if selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) {
                             Capsule()
                                 .fill(Color.white)
                                 .frame(height: 3)
@@ -254,7 +255,7 @@ struct MovieDetailView: View {
                 
                 // Cast
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Distribution")
+                    Text("Cast")
                         .font(.headline)
                         .foregroundColor(.white)
                     
@@ -349,7 +350,7 @@ struct MovieDetailView: View {
                             .padding(.vertical, 10)
                         }
                     } else {
-                        Text("Aucune information de distribution disponible")
+                        Text("No cast information available")
                             .font(.caption)
                             .foregroundColor(.white.opacity(0.6))
                             .padding(.vertical, 10)
@@ -359,33 +360,33 @@ struct MovieDetailView: View {
             }
             .transition(.opacity)
             
-        case 1: // Détails
+        case 1: // Details
             VStack(alignment: .leading, spacing: 15) {
                 if let releaseDate = movie.releaseDate {
-                    DetailRow(icon: "calendar", title: "Date de sortie", value: releaseDate)
+                    DetailRow(icon: "calendar", title: "Release Date", value: releaseDate)
                 }
                 if let duration = movie.duration {
-                    DetailRow(icon: "clock", title: "Durée", value: "\(duration) minutes")
+                    DetailRow(icon: "clock", title: "Duration", value: "\(duration) minutes")
                 }
                 DetailRow(icon: "film", title: "Genre", value: movie.genres.joined(separator: ", "))
                 if let language = movie.originalLanguage {
-                    DetailRow(icon: "globe", title: "Langue originale", value: language.uppercased())
+                    DetailRow(icon: "globe", title: "Original Language", value: language.uppercased())
                 }
-                DetailRow(icon: "star.fill", title: "Note moyenne", value: String(format: "%.1f/10", movie.rating))
+                DetailRow(icon: "star.fill", title: "Average Rating", value: String(format: "%.1f/10", movie.rating))
                 
                 if let budget = movie.budget, budget > 0 {
                     DetailRow(icon: "dollarsign.circle", title: "Budget", value: "$\(budget.formatted())")
                 }
                 
                 if let revenue = movie.revenue, revenue > 0 {
-                    DetailRow(icon: "chart.bar", title: "Recettes", value: "$\(revenue.formatted())")
+                    DetailRow(icon: "chart.bar", title: "Revenue", value: "$\(revenue.formatted())")
                 }
             }
             .transition(.opacity)
             
-        default: // Similaires
+        default: // Similar
             VStack(alignment: .leading, spacing: 15) {
-                Text("Films similaires")
+                Text("Similar Movies")
                     .font(.title3)
                     .fontWeight(.semibold)
                     .foregroundColor(.white)
@@ -415,7 +416,7 @@ struct MovieDetailView: View {
                         Image(systemName: "film")
                             .font(.title)
                             .foregroundColor(.white.opacity(0.5))
-                        Text("Aucun film similaire trouvé")
+                        Text("No similar movies found")
                             .font(.caption)
                             .foregroundColor(.white.opacity(0.8))
                     }
@@ -468,12 +469,13 @@ struct MovieDetailView: View {
                                                 )
                                         }
                                         
-                                        // Titre
-                                        Text(similarMovie.title)
-                                            .font(.caption)
-                                            .fontWeight(.semibold)
+                                        // Title
+                                        Text(movie.title)
+                                            .font(.headline)
                                             .foregroundColor(.white)
-                                            .lineLimit(2)
+                                            .lineLimit(2)              // ⬅️ empêche le texte de dépasser
+                                            .frame(height: 40)         // ⬅️ fixe la hauteur pour aligner les films
+
                                         
                                         // Rating
                                         HStack(spacing: 4) {
@@ -498,7 +500,7 @@ struct MovieDetailView: View {
     }
 }
 
-// Vue pour une ligne de détail
+// View for a detail row
 struct DetailRow: View {
     let icon: String
     let title: String
@@ -527,7 +529,7 @@ struct DetailRow: View {
     }
 }
 
-// Extension pour arrondir des coins spécifiques
+// Extension for rounding specific corners
 extension View {
     func cornerRadius(_ radius: CGFloat, corners: UIRectCorner) -> some View {
         clipShape(RoundedCorner(radius: radius, corners: corners))
@@ -554,8 +556,8 @@ struct MovieDetailView_Previews: PreviewProvider {
         MovieDetailView(movie: Movie(
             id: "1",
             title: "Inception",
-            overview: "Dom Cobb est un voleur expérimenté, le meilleur dans l'art dangereux de l'extraction : sa spécialité consiste à s'approprier les secrets les plus précieux d'un individu, enfouis au plus profond de son subconscient, pendant qu'il rêve.",
-            genres: ["Science-Fiction", "Action", "Thriller", "Aventure"],
+            overview: "Dom Cobb is an experienced thief, the best in the dangerous art of extraction: his specialty is to appropriate the most precious secrets of an individual, buried deep within their subconscious, while they dream.",
+            genres: ["Science-Fiction", "Action", "Thriller", "Adventure"],
             duration: 148,
             releaseDate: "2010-07-15",
             posterPath: "/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
