@@ -277,7 +277,7 @@ struct LoginView: View {
                     // Connect login success callback to AppViewModel
                     vm.onLoginSuccess = { profile in
                         appViewModel.userProfile = profile
-                        if profile.hasCompletedSetup {
+                        if profile.hasCompletedSetup ?? false {
                             appViewModel.isAuthenticated = true
                             appViewModel.shouldShowOnboarding = false
                         } else {

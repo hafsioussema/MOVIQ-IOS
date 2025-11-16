@@ -75,38 +75,31 @@ struct MainView: View {
                 )
                 .ignoresSafeArea()
 
-                VStack(spacing: 0) {
 
-                    // 🌟 Dynamic content
-                    Group {
-                        switch currentRoute {
-                        case "home":
-                            Text("Home")
-                                .font(.title2.bold())
-                                .foregroundColor(.white)
-
-                        case "discover":
-                            Text("Discover")
-                                .font(.title2.bold())
-                                .foregroundColor(.white)
-
-                        case "community":
-                            Text("Community")
-                                .font(.title2.bold())
-                                .foregroundColor(.white)
-
-                        case "games":
-                            // ✅ Plug your Games screen here
+            VStack(spacing: 0) {
+                // 🌟 Contenu dynamique selon la page sélectionnée
+                Group {
+                    switch currentRoute {
+                    case "home":
+                        Text(" Home")
+                            .font(.title2.bold())
+                            .foregroundColor(.white)
+                    case "discover":
+                        Text(" Discover")
+                            .font(.title2.bold())
+                            .foregroundColor(.white)
+                    case "community":
+                        CommunityFeedView()
+                            .environmentObject(appViewModel)
+                    case "games":
+                        // ✅ Plug your Games screen here
                             GamesView()
-
-                        case "profile":
-                            ProfileView()
-                                .environmentObject(appViewModel)
-
-                        default:
-                            Text("Page not found")
-                                .foregroundColor(.white)
-                        }
+                    case "profile":
+                        ProfileView()
+                            .environmentObject(appViewModel)
+                    default:
+                        Text("Page not found")
+                            .foregroundColor(.white)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 

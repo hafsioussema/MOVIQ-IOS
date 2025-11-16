@@ -31,7 +31,11 @@ class AppViewModel: ObservableObject {
                 let profile = try await AuthService.shared.getUserProfile()
                 userProfile = profile
                 
-                if profile.hasCompletedSetup {
+                // Save userId for later use
+                AuthService.shared.saveUserId(profile.id)
+                print("✅ UserId saved: \(profile.id)")
+                
+                if profile.hasCompletedSetup ?? false {
                     print("✅ User authenticated and setup complete - navigating to Home")
                     isAuthenticated = true
                     shouldShowOnboarding = false
@@ -83,7 +87,7 @@ class AppViewModel: ObservableObject {
             userProfile = profile
             
             // Update shouldShowOnboarding based on the refreshed profile
-            if profile.hasCompletedSetup {
+            if profile.hasCompletedSetup ?? false {
                 shouldShowOnboarding = false
                 print("✅ Setup completed - hiding onboarding")
             } else {
