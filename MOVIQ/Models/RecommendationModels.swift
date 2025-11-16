@@ -11,7 +11,7 @@ struct CastMember: Codable, Identifiable {
         case id
         case name
         case character
-        case profilePath = "profile_path"
+        case profilePath
     }
     
     var profileUrl: String? {
