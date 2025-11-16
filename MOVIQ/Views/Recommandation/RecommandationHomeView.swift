@@ -252,6 +252,17 @@ struct RecommandationHomeView: View {
                             )
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
+                        
+                        NavigationLink(destination: WatchlistView()) {
+                            IconFeatureCard(
+                                systemIcon: "list.bullet.rectangle",
+                                title: "Watchlist",
+                                subtitle: "My playlists",
+                                gradient: gradients[4],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
                     }
                     .padding(.horizontal, 20)
                     .opacity(isAppeared ? 1 : 0)

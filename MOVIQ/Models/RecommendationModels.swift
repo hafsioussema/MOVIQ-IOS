@@ -353,3 +353,51 @@ struct FavoritesList: Codable, Identifiable {
         case isPublic
     }
 }
+
+// MARK: - Watchlist
+struct Watchlist: Codable, Identifiable {
+    let id: String
+    let userId: String
+    let name: String
+    let description: String?
+    let movies: [WatchlistMovie]
+    let isDefault: Bool
+    let createdAt: String?
+    let updatedAt: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case userId
+        case name
+        case description
+        case movies
+        case isDefault
+        case createdAt
+        case updatedAt
+    }
+}
+
+struct WatchlistMovie: Codable, Identifiable {
+    let movieId: String
+    let addedAt: String
+    let movie: Movie
+    
+    var id: String { movieId }
+}
+
+// MARK: - Watchlist DTOs
+struct CreateWatchlistRequest: Codable {
+    let name: String
+    let description: String?
+}
+
+struct AddToWatchlistRequest: Codable {
+    let movieId: String
+    let watchlistId: String?
+    let watchlistName: String?
+}
+
+struct RemoveFromWatchlistRequest: Codable {
+    let movieId: String
+    let watchlistId: String
+}

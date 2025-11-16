@@ -1,5 +1,54 @@
 import SwiftUI
 
+struct MovieListCard: View {
+    let movie: Movie
+    
+    var body: some View {
+        HStack(spacing: 16) {
+            
+            // Poster
+            AsyncImage(url: URL(string: movie.posterUrl ?? "")) { image in
+                image
+                    .resizable()
+                    .scaledToFill()
+            } placeholder: {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.cyan.opacity(0.2))
+                    .overlay(
+                        Image(systemName: "film")
+                            .font(.system(size: 30))
+                            .foregroundColor(.cyan.opacity(0.8))
+                    )
+            }
+            .frame(width: 90, height: 130)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            
+            // Textes
+            VStack(alignment: .leading, spacing: 6) {
+                Text(movie.title)
+                    .font(.headline)
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                
+                Text(movie.overview)
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.7))
+                    .lineLimit(3)
+                
+                Spacer()
+            }
+            
+            Spacer()
+        }
+        .padding(12)
+        .background(Color.white.opacity(0.06).cornerRadius(16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.cyan.opacity(0.3), lineWidth: 1)
+        )
+    }
+}
+
 struct MovieListView: View {
     @ObservedObject var viewModel: SuggestionViewModel
     @Environment(\.presentationMode) var presentationMode

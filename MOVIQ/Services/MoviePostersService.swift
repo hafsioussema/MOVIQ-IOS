@@ -335,6 +335,83 @@ class RecommendationService {
         return movie
     }
     
+    // MARK: - Watchlist Methods
+    func createWatchlist(name: String, description: String? = nil) async throws -> Watchlist {
+        let request = CreateWatchlistRequest(name: name, description: description)
+        guard let jsonData = try? JSONEncoder().encode(request) else {
+            throw APIError.invalidURL
+        }
+        
+        let watchlist: Watchlist = try await makeRequest(
+            endpoint: "/recommendations/watchlist",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return watchlist
+    }
+    
+    func getUserWatchlists() async throws -> [Watchlist] {
+        let watchlists: [Watchlist] = try await makeRequest(
+            endpoint: "/recommendations/watchlist",
+            method: "GET"
+        )
+        
+        return watchlists
+    }
+    
+    func getWatchlistById(watchlistId: String) async throws -> Watchlist {
+        let watchlist: Watchlist = try await makeRequest(
+            endpoint: "/recommendations/watchlist/\(watchlistId)",
+            method: "GET"
+        )
+        
+        return watchlist
+    }
+    
+    func addMovieToWatchlist(movieId: String, watchlistId: String? = nil, watchlistName: String? = nil) async throws -> Watchlist {
+        let request = AddToWatchlistRequest(movieId: movieId, watchlistId: watchlistId, watchlistName: watchlistName)
+        guard let jsonData = try? JSONEncoder().encode(request) else {
+            throw APIError.invalidURL
+        }
+        
+        let watchlist: Watchlist = try await makeRequest(
+            endpoint: "/recommendations/watchlist/add",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return watchlist
+    }
+    
+    func removeMovieFromWatchlist(movieId: String, watchlistId: String) async throws -> Watchlist {
+        let request = RemoveFromWatchlistRequest(movieId: movieId, watchlistId: watchlistId)
+        guard let jsonData = try? JSONEncoder().encode(request) else {
+            throw APIError.invalidURL
+        }
+        
+        let watchlist: Watchlist = try await makeRequest(
+            endpoint: "/recommendations/watchlist/remove",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return watchlist
+    }
+    
+    func deleteWatchlist(watchlistId: String) async throws -> Bool {
+        struct DeleteResponse: Decodable {
+            let success: Bool
+        }
+        
+        let response: DeleteResponse = try await makeRequest(
+            endpoint: "/recommendations/watchlist/\(watchlistId)",
+            method: "DELETE"
+        )
+        
+        return response.success
+    }
+    
     // MARK: - Vision Analysis
     func analyzeImage(imageData: String, mimeType: String?, description: String?, analysisType: String = "ambiance") async throws -> VisionAnalysisResult {
         let request: [String: Any] = [

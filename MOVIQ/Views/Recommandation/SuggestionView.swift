@@ -229,7 +229,7 @@ struct SuggestionView: View {
     
     
     private var errorMessage: some View {
-        Group {
+        VStack(spacing: 16) {
             if let error = viewModel.errorMessage {
                 VStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -265,8 +265,6 @@ struct SuggestionView: View {
                     }
                 }
             }
-            
-            Spacer()
         }
         .padding(.vertical)
     }
@@ -313,9 +311,12 @@ struct MoodButton: View {
 // MARK: - Movie Suggestion Card
 struct MovieSuggestionCard: View {
     let suggestion: QuickSuggestion
+    @State private var showWatchlistSheet = false
+    @StateObject private var watchlistViewModel = WatchlistViewModel()
     
     var body: some View {
-        NavigationLink(destination: MovieDetailView(movie: suggestion.movie)) {
+        ZStack {
+            NavigationLink(destination: MovieDetailView(movie: suggestion.movie)) {
             VStack(alignment: .leading, spacing: 12) {
                 // Poster
                 if let posterUrl = suggestion.movie.posterUrl, let url = URL(string: posterUrl) {
@@ -430,9 +431,37 @@ struct MovieSuggestionCard: View {
             .buttonStyle(PlainButtonStyle())
             .transition(.opacity)
             .animation(.easeInOut, value: suggestion.id)
+            
+            // Add to Watchlist Button
+            VStack {
+                HStack {
+                    Spacer()
+                    Button(action: {
+                        Task {
+                            await watchlistViewModel.loadWatchlists()
+                            showWatchlistSheet = true
+                        }
+                    }) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
+                            .foregroundColor(.white)
+                            .background(Circle().fill(Color.black.opacity(0.6)))
+                            .padding(8)
+                    }
+                }
+                Spacer()
+            }
+            .padding()
+        }
+        .sheet(isPresented: $showWatchlistSheet) {
+            AddToWatchlistSheet(
+                movie: suggestion.movie,
+                watchlistViewModel: watchlistViewModel,
+                isPresented: $showWatchlistSheet
+            )
         }
     }
-
+}
 
 // MARK: - Movie History Card
 struct MovieHistoryCard: View {
@@ -486,88 +515,6 @@ struct MovieHistoryCard: View {
                 Image(systemName: "film")
                     .foregroundColor(.white.opacity(0.5))
             )
-    }
-}
-
-// MARK: - Movie List Card
-struct MovieListCard: View {
-    let movie: Movie
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 60, height: 90)
-                            .cornerRadius(8)
-                            .clipped()
-                    case .empty:
-                        ProgressView()
-                            .frame(width: 60, height: 90)
-                            .background(Color.white.opacity(0.04))
-                            .cornerRadius(8)
-                    case .failure(_):
-                        Image(systemName: "film")
-                            .frame(width: 60, height: 90)
-                            .background(Color.white.opacity(0.04))
-                            .cornerRadius(8)
-                    @unknown default:
-                        Image(systemName: "film")
-                            .frame(width: 60, height: 90)
-                            .background(Color.white.opacity(0.04))
-                            .cornerRadius(8)
-                    }
-                }
-            }
-            
-            VStack(alignment: .leading, spacing: 6) {
-                Text(movie.title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                
-                HStack(spacing: 8) {
-                    HStack(spacing: 2) {
-                        Image(systemName: "star.fill")
-                            .foregroundColor(.yellow)
-                            .font(.caption2)
-                        Text(String(format: "%.1f", movie.rating))
-                            .font(.caption2)
-                            .foregroundColor(.white.opacity(0.8))
-                    }
-                    
-                    Text("\(movie.duration)m")
-                        .font(.caption2)
-                        .foregroundColor(.white.opacity(0.6))
-                }
-                
-                HStack(spacing: 4) {
-                    ForEach(movie.genre.prefix(2), id: \.self) { genre in
-                        Text(genre)
-                            .font(.caption2)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.cyan.opacity(0.2))
-                            .foregroundColor(.cyan)
-                            .cornerRadius(4)
-                    }
-                }
-            }
-            
-            Spacer()
-            
-            Image(systemName: "chevron.right")
-                .foregroundColor(.white.opacity(0.5))
-        }
-        .padding(12)
-        .background(Color.white.opacity(0.06))
-        .cornerRadius(10)
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
     }
 }
 

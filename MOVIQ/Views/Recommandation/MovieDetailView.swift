@@ -10,7 +10,9 @@ struct MovieDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var similarMoviesViewModel = SimilarMoviesViewModel()
     @StateObject private var movieDetailsViewModel = MovieDetailsViewModel()
+    @StateObject private var watchlistViewModel = WatchlistViewModel()
     @State private var displayMovie: Movie
+    @State private var showWatchlistSheet = false
     
     init(movie: Movie) {
         self.movie = movie
@@ -58,6 +60,13 @@ struct MovieDetailView: View {
             .ignoresSafeArea(.all, edges: .top)
         }
         .navigationBarHidden(true)
+        .sheet(isPresented: $showWatchlistSheet) {
+            AddToWatchlistSheet(
+                movie: displayMovie,
+                watchlistViewModel: watchlistViewModel,
+                isPresented: $showWatchlistSheet
+            )
+        }
         .onAppear {
             withAnimation { isAnimating = true }
             Task {
@@ -182,7 +191,12 @@ struct MovieDetailView: View {
                 }
             }
             
-            Button(action: { /* Add to watchlist */ }) {
+            Button(action: {
+                Task {
+                    await watchlistViewModel.loadWatchlists()
+                    showWatchlistSheet = true
+                }
+            }) {
                 VStack(spacing: 8) {
                     Image(systemName: "plus")
                         .font(.title2)
@@ -264,87 +278,87 @@ struct MovieDetailView: View {
                             HStack(spacing: 16) {
                                 ForEach(cast.prefix(6), id: \.id) { member in
                                     NavigationLink(destination: ActorDetailView(actor: member)) {
-                                        VStack(alignment: .center, spacing: 12) {
-                                            // Profile Image
-                                            if let profileUrl = member.profileUrl, let url = URL(string: profileUrl) {
-                                                AsyncImage(url: url) { phase in
-                                                    switch phase {
-                                                    case .success(let image):
-                                                        image
-                                                            .resizable()
-                                                            .scaledToFill()
-                                                            .frame(width: 90, height: 90)
-                                                            .clipShape(Circle())
-                                                            .overlay(
-                                                                Circle()
-                                                                    .stroke(Color.white.opacity(0.3), lineWidth: 2)
-                                                                    .frame(width: 90, height: 90)
-                                                            )
-                                                    case .empty:
-                                                        Circle()
-                                                            .fill(Color(hex: member.backgroundColor))
-                                                            .frame(width: 90, height: 90)
-                                                            .overlay(
-                                                                Text(member.initials)
-                                                                    .font(.system(size: 28, weight: .bold))
-                                                                    .foregroundColor(.white)
-                                                            )
-                                                            .overlay(
-                                                                Circle()
-                                                                    .stroke(Color.white.opacity(0.3), lineWidth: 2)
-                                                                    .frame(width: 90, height: 90)
-                                                            )
-                                                    default:
-                                                        Circle()
-                                                            .fill(Color(hex: member.backgroundColor))
-                                                            .frame(width: 90, height: 90)
-                                                            .overlay(
-                                                                Text(member.initials)
-                                                                    .font(.system(size: 28, weight: .bold))
-                                                                    .foregroundColor(.white)
-                                                            )
-                                                            .overlay(
-                                                                Circle()
-                                                                    .stroke(Color.white.opacity(0.3), lineWidth: 2)
-                                                                    .frame(width: 90, height: 90)
-                                                            )
-                                                    }
+                                    VStack(alignment: .center, spacing: 12) {
+                                        // Profile Image
+                                        if let profileUrl = member.profileUrl, let url = URL(string: profileUrl) {
+                                            AsyncImage(url: url) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                        .frame(width: 90, height: 90)
+                                                        .clipShape(Circle())
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                                .frame(width: 90, height: 90)
+                                                        )
+                                                case .empty:
+                                                    Circle()
+                                                        .fill(Color(hex: member.backgroundColor))
+                                                        .frame(width: 90, height: 90)
+                                                        .overlay(
+                                                            Text(member.initials)
+                                                                .font(.system(size: 28, weight: .bold))
+                                                                .foregroundColor(.white)
+                                                        )
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                                .frame(width: 90, height: 90)
+                                                        )
+                                                default:
+                                                    Circle()
+                                                        .fill(Color(hex: member.backgroundColor))
+                                                        .frame(width: 90, height: 90)
+                                                        .overlay(
+                                                            Text(member.initials)
+                                                                .font(.system(size: 28, weight: .bold))
+                                                                .foregroundColor(.white)
+                                                        )
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                                .frame(width: 90, height: 90)
+                                                        )
                                                 }
-                                            } else {
-                                                Circle()
-                                                    .fill(Color(hex: member.backgroundColor))
-                                                    .frame(width: 90, height: 90)
-                                                    .overlay(
-                                                        Text(member.initials)
-                                                            .font(.system(size: 28, weight: .bold))
-                                                            .foregroundColor(.white)
-                                                    )
-                                                    .overlay(
-                                                        Circle()
-                                                            .stroke(Color.white.opacity(0.3), lineWidth: 2)
-                                                            .frame(width: 90, height: 90)
-                                                    )
                                             }
-                                            
-                                            // Actor Name
-                                            Text(member.name)
-                                                .font(.system(size: 13, weight: .semibold))
-                                                .foregroundColor(.white)
-                                                .lineLimit(2)
-                                                .multilineTextAlignment(.center)
-                                                .frame(maxWidth: 130)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                            
-                                            // Character Name
-                                            Text(member.character)
-                                                .font(.system(size: 11, weight: .regular))
-                                                .foregroundColor(.white.opacity(0.7))
-                                                .lineLimit(2)
-                                                .multilineTextAlignment(.center)
-                                                .frame(maxWidth: 130)
-                                                .fixedSize(horizontal: false, vertical: true)
+                                        } else {
+                                            Circle()
+                                                .fill(Color(hex: member.backgroundColor))
+                                                .frame(width: 90, height: 90)
+                                                .overlay(
+                                                    Text(member.initials)
+                                                        .font(.system(size: 28, weight: .bold))
+                                                        .foregroundColor(.white)
+                                                )
+                                                .overlay(
+                                                    Circle()
+                                                        .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                        .frame(width: 90, height: 90)
+                                                )
                                         }
-                                        .frame(minWidth: 140)
+                                        
+                                        // Actor Name
+                                        Text(member.name)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: 130)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        
+                                        // Character Name
+                                        Text(member.character)
+                                            .font(.system(size: 11, weight: .regular))
+                                            .foregroundColor(.white.opacity(0.7))
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: 130)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .frame(minWidth: 140)
                                     }
                                     .buttonStyle(PlainButtonStyle())
                                 }
