@@ -110,6 +110,9 @@ class LoginViewModel: ObservableObject {
             
             // Step 4: Fetch user profile
             let profile = try await AuthService.shared.getUserProfile()
+            UserDefaults.standard.set(profile.id, forKey: "userId")
+            print("✅ Saved userId:", profile.id)
+
             userProfile = profile
             username = profile.username
             
@@ -137,6 +140,8 @@ class LoginViewModel: ObservableObject {
             let profile = try await AuthService.shared.getUserProfile()
             userProfile = profile
             username = profile.username
+            
+            
             
             // Notify parent (AppViewModel) via callback
             onLoginSuccess?(profile)

@@ -10,10 +10,10 @@ struct NavItem: Identifiable {
 
 // MARK: - Navigation Items
 let bottomNavigationItems: [NavItem] = [
-    NavItem(icon: "house.fill", title: "Home", route: "home"),
-    NavItem(icon: "magnifyingglass", title: "Discover", route: "discover"),
-    NavItem(icon: "person.3.fill", title: "Community", route: "community"),
-    NavItem(icon: "gamecontroller.fill", title: "Games", route: "games"),
+    NavItem(icon: "house.fill",       title: "Home",      route: "home"),
+    NavItem(icon: "magnifyingglass",  title: "Discover",  route: "discover"),
+    NavItem(icon: "person.3.fill",    title: "Community", route: "community"),
+    NavItem(icon: "gamecontroller.fill", title: "Games",  route: "games"),
     NavItem(icon: "person.circle.fill", title: "Profile", route: "profile")
 ]
 
@@ -28,10 +28,10 @@ struct CustomBottomNavigationBar: View {
                 VStack(spacing: 4) {
                     Image(systemName: item.icon)
                         .font(.system(size: 20))
-                        .foregroundColor(.white) // ✅ Couleur fixe
+                        .foregroundColor(.white)
                     Text(item.title)
                         .font(.caption2)
-                        .foregroundColor(.white.opacity(0.9)) // ✅ Couleur fixe
+                        .foregroundColor(.white.opacity(0.9))
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -52,64 +52,71 @@ struct CustomBottomNavigationBar: View {
     }
 }
 
-// MARK: - Main Navigation Controller (sans top bar)
+// MARK: - Main Navigation Controller
 struct MainView: View {
     @State private var currentRoute = "home"
     @EnvironmentObject var appViewModel: AppViewModel
 
     var body: some View {
-        ZStack {
-            // 🎬 Fond vidéo global MOVIQ
-            VideoBackgroundView(videoName: "background_video")
+        NavigationStack {   // ✅ Now the whole app is inside a NavigationStack
+            ZStack {
+                // 🎬 Global video background
+                VideoBackgroundView(videoName: "background_video")
+                    .ignoresSafeArea()
+
+                // 🌫️ Overlay for readability
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(0.45),
+                        Color.primaryPurple.opacity(0.25)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
                 .ignoresSafeArea()
 
-            // 🌫️ Voile de lisibilité MOVIQ
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.45),
-                    Color.primaryPurple.opacity(0.25)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+                VStack(spacing: 0) {
 
-            VStack(spacing: 0) {
-                // 🌟 Contenu dynamique selon la page sélectionnée
-                Group {
-                    switch currentRoute {
-                    case "home":
-                        Text(" Home")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
-                    case "discover":
-                        Text(" Discover")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
-                    case "community":
-                        Text(" Community")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
-                    case "games":
-                        Text(" Games")
-                            .font(.title2.bold())
-                            .foregroundColor(.white)
-                    case "profile":
-                        ProfileView()
-                            .environmentObject(appViewModel)
-                    default:
-                        Text("Page not found")
-                            .foregroundColor(.white)
+                    // 🌟 Dynamic content
+                    Group {
+                        switch currentRoute {
+                        case "home":
+                            Text("Home")
+                                .font(.title2.bold())
+                                .foregroundColor(.white)
+
+                        case "discover":
+                            Text("Discover")
+                                .font(.title2.bold())
+                                .foregroundColor(.white)
+
+                        case "community":
+                            Text("Community")
+                                .font(.title2.bold())
+                                .foregroundColor(.white)
+
+                        case "games":
+                            // ✅ Plug your Games screen here
+                            GamesView()
+
+                        case "profile":
+                            ProfileView()
+                                .environmentObject(appViewModel)
+
+                        default:
+                            Text("Page not found")
+                                .foregroundColor(.white)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    // 🔹 Bottom navigation bar
+                    CustomBottomNavigationBar(selectedRoute: $currentRoute) { route in
+                        currentRoute = route
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                // 🔹 Barre de navigation inférieure (fixe)
-                CustomBottomNavigationBar(selectedRoute: $currentRoute) { route in
-                    currentRoute = route
-                }
+                .edgesIgnoringSafeArea(.bottom)
             }
-            .edgesIgnoringSafeArea(.bottom)
         }
     }
 }
