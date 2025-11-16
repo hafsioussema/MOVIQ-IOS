@@ -12,10 +12,10 @@ struct NavItem: Identifiable {
 
 // MARK: - Navigation Items
 let bottomNavigationItems: [NavItem] = [
-    NavItem(icon: "house.fill", title: "Home", route: "home"),
-    NavItem(icon: "magnifyingglass", title: "Discover", route: "discover"),
-    NavItem(icon: "person.3.fill", title: "Community", route: "community"),
-    NavItem(icon: "gamecontroller.fill", title: "Games", route: "games"),
+    NavItem(icon: "house.fill",       title: "Home",      route: "home"),
+    NavItem(icon: "magnifyingglass",  title: "Discover",  route: "discover"),
+    NavItem(icon: "person.3.fill",    title: "Community", route: "community"),
+    NavItem(icon: "gamecontroller.fill", title: "Games",  route: "games"),
     NavItem(icon: "person.circle.fill", title: "Profile", route: "profile")
 ]
 
@@ -129,10 +129,10 @@ struct CustomBottomNavigationBar: View {
                 VStack(spacing: 4) {
                     Image(systemName: item.icon)
                         .font(.system(size: 20))
-                        .foregroundColor(.white) // ✅ Couleur fixe
+                        .foregroundColor(.white)
                     Text(item.title)
                         .font(.caption2)
-                        .foregroundColor(.white.opacity(0.9)) // ✅ Couleur fixe
+                        .foregroundColor(.white.opacity(0.9))
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -182,7 +182,7 @@ func makeAllViewsTransparent(_ viewController: UIViewController) {
     }
 }
 
-// MARK: - Main Navigation Controller (sans top bar)
+// MARK: - Main Navigation Controller
 struct MainView: View {
     @State private var currentRoute = "home"
     @EnvironmentObject var appViewModel: AppViewModel
@@ -218,13 +218,11 @@ struct MainView: View {
                                 .font(.title2.bold())
                                 .foregroundColor(.white)
                         case "community":
-                            Text(" Community")
-                                .font(.title2.bold())
-                                .foregroundColor(.white)
+                            CommunityFeedView()
+                            .environmentObject(appViewModel)
                         case "games":
-                            Text(" Games")
-                                .font(.title2.bold())
-                                .foregroundColor(.white)
+                            // ✅ Plug your Games screen here
+                            GamesView()
                         case "profile":
                             ProfileView()
                                 .environmentObject(appViewModel)
@@ -260,6 +258,7 @@ struct MainView: View {
                         makeAllViewsTransparent(rootViewController)
                     }
                 }
+                .edgesIgnoringSafeArea(.bottom)
             }
         }
     }

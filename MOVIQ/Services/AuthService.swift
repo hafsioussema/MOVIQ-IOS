@@ -7,10 +7,12 @@ class AuthService {
     // Key names stored in Keychain
     private let accessKey = "moviq_access_token"
     private let refreshKey = "moviq_refresh_token"
+    private let userIdKey = "moviq_user_id"
     
     // Volatile (in-memory) session tokens — cleared when app terminates
     private var volatileAccessToken: String?
     private var volatileRefreshToken: String?
+    private var volatileUserId: String?
 
     // Backward-compatible single-token save (keeps API used elsewhere)
     func saveToken(_ token: String, refreshToken: String? = nil) {
@@ -50,6 +52,7 @@ class AuthService {
     private func clearSessionTokens() {
         volatileAccessToken = nil
         volatileRefreshToken = nil
+        volatileUserId = nil
     }
 
     // Return access token (keeps same name used in other files)
@@ -59,6 +62,15 @@ class AuthService {
 
     func getAccessToken() -> String? { return getToken() }
     func getRefreshToken() -> String? { return volatileRefreshToken ?? KeychainManager.read(key: refreshKey) }
+    
+    func saveUserId(_ userId: String) {
+        volatileUserId = userId
+        let _ = KeychainManager.save(key: userIdKey, value: userId)
+    }
+    
+    func getUserId() -> String? {
+        return volatileUserId ?? KeychainManager.read(key: userIdKey)
+    }
 
     func isLoggedIn() -> Bool {
         return getAccessToken() != nil
@@ -119,6 +131,10 @@ class AuthService {
         
         print("✅ User profile fetched successfully")
         print("   Has completed setup: \(profile.hasCompletedSetup)")
+        
+        // ⭐⭐⭐ FIX: Save userId globally so score system works ⭐⭐⭐
+           UserDefaults.standard.set(profile.id, forKey: "userId")
+           print("💾 Saved userId for scoring:", profile.id)
         
         return profile
     }

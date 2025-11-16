@@ -110,12 +110,15 @@ class LoginViewModel: ObservableObject {
             
             // Step 4: Fetch user profile
             let profile = try await AuthService.shared.getUserProfile()
+            UserDefaults.standard.set(profile.id, forKey: "userId")
+            print("✅ Saved userId:", profile.id)
+
             userProfile = profile
-            username = profile.username
+            username = profile.username ?? ""
             
-            print("✅ Google sign-in successful!")
-            print("   User: \(profile.username)")
-            print("   Has completed setup: \(profile.hasCompletedSetup)")
+            // Save userId for later use
+            AuthService.shared.saveUserId(profile.id)
+            print("✅ UserId saved: \(profile.id)")
             
             // Step 5: Notify parent (AppViewModel) via callback
             onLoginSuccess?(profile)
@@ -136,7 +139,13 @@ class LoginViewModel: ObservableObject {
         do {
             let profile = try await AuthService.shared.getUserProfile()
             userProfile = profile
-            username = profile.username
+            username = profile.username ?? ""
+            
+            // Save userId for later use
+            AuthService.shared.saveUserId(profile.id)
+            print("✅ UserId saved: \(profile.id)")
+            
+            
             
             // Notify parent (AppViewModel) via callback
             onLoginSuccess?(profile)
