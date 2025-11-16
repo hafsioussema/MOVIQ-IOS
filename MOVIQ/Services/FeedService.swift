@@ -10,7 +10,7 @@ import Foundation
 class FeedService {
     static let shared = FeedService()
     
-    func getPosts(page: Int? = nil, limit: Int? = nil, cursor: String? = nil, mood: String? = nil) async throws -> PostsResponse {
+    func getPosts(page: Int? = nil, limit: Int? = nil, cursor: String? = nil, mood: String? = nil, sortBy: String? = nil) async throws -> PostsResponse {
         guard let token = AuthService.shared.getToken() else {
             throw APIError.noData
         }
@@ -27,6 +27,9 @@ class FeedService {
         }
         if let mood = mood {
             queryItems.append("mood=\(mood)")
+        }
+        if let sortBy = sortBy {
+            queryItems.append("sortBy=\(sortBy)")
         }
         
         let queryString = queryItems.isEmpty ? "" : "?" + queryItems.joined(separator: "&")

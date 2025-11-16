@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct FilterPillsView: View {
-    @Binding var selectedFilter: FeedFilter
+    let selectedFilter: FeedFilter
+    let onFilterChange: (FeedFilter) -> Void
     
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -9,7 +10,7 @@ struct FilterPillsView: View {
                 ForEach(FeedFilter.allCases, id: \.self) { filter in
                     Button(action: { 
                         withAnimation(.spring(response: 0.3)) {
-                            selectedFilter = filter
+                            onFilterChange(filter)
                         }
                     }) {
                         HStack(spacing: 6) {
@@ -37,7 +38,7 @@ struct FilterPillsView_Previews: PreviewProvider {
             VideoBackgroundView(videoName: "background_video")
                 .ignoresSafeArea()
             
-            FilterPillsView(selectedFilter: .constant(.trending))
+            FilterPillsView(selectedFilter: .trending, onFilterChange: { _ in })
         }
         .previewDevice("iPhone 14")
     }

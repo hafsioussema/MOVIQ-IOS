@@ -22,7 +22,26 @@ struct CommunityFeedView: View {
                         showFilterMenu: $viewModel.showFilterMenu
                     )
                     
-                    FilterPillsView(selectedFilter: $viewModel.selectedFilter)
+                    FilterPillsView(
+                        selectedFilter: viewModel.selectedFilter,
+                        onFilterChange: { filter in
+                            Task {
+                                await viewModel.onFilterChanged(filter)
+                            }
+                        }
+                    )
+                    
+                    // Show mood chips when mood filter is selected
+                    if viewModel.selectedFilter == .mood {
+                        MoodChipsView(
+                            selectedMood: viewModel.moodFilter,
+                            onMoodChange: { mood in
+                                Task {
+                                    await viewModel.onMoodChanged(mood)
+                                }
+                            }
+                        )
+                    }
 
                     ScrollView(showsIndicators: false) {
                         LazyVStack(spacing: 16, pinnedViews: []) {

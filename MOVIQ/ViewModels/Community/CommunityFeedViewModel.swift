@@ -27,11 +27,16 @@ class CommunityFeedViewModel: ObservableObject {
         
         print("🔄 Loading posts... (cursor: \(cursor ?? "nil"))")
         
+        // Determine API parameters based on selected filter
+        let mood = (selectedFilter == .mood && moodFilter != nil) ? moodFilter?.rawValue : nil
+        let sortBy = (selectedFilter == .trending) ? "trending" : nil
+        
         do {
             let response = try await FeedService.shared.getPosts(
                 limit: 3,
                 cursor: cursor,
-                mood: moodFilter?.rawValue
+                mood: mood,
+                sortBy: sortBy
             )
             
             print("✅ Loaded \(response.data.count) posts")
@@ -117,22 +122,38 @@ class CommunityFeedViewModel: ObservableObject {
     }
     
     func filteredPosts() -> [Post] {
+        // Apply local search filtering only (if implemented)
         var filtered = posts
         
-        if let mood = moodFilter {
-            filtered = filtered.filter { $0.mood == mood }
-        }
-        
-        switch selectedFilter {
-        case .trending:
-            filtered = filtered.sorted { ($0.likesCount + $0.commentsCount) > ($1.likesCount + $1.commentsCount) }
-        case .mood:
-            break
-        case .following:
-            break
+        // No sorting or mood filtering here - it's all done by the backend now
+        if !searchText.isEmpty {
+            filtered = filtered.filter { post in
+                post.content.localizedCaseInsensitiveContains(searchText) ||
+                post.user.username?.localizedCaseInsensitiveContains(searchText) ?? false ||
+                post.tags.contains { $0.localizedCaseInsensitiveContains(searchText) }
+            }
         }
         
         return filtered
+    }
+    
+    @MainActor
+    func onFilterChanged(_ filter: FeedFilter) async {
+        guard selectedFilter != filter else { return }
+        selectedFilter = filter
+        nextCursor = nil
+        hasMore = true
+        await loadPosts()
+    }
+    
+    @MainActor
+    func onMoodChanged(_ mood: Mood?) async {
+        guard moodFilter != mood else { return }
+        moodFilter = mood
+        selectedFilter = .mood
+        nextCursor = nil
+        hasMore = true
+        await loadPosts()
     }
 }
 
