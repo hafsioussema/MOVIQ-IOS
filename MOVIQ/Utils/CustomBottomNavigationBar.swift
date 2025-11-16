@@ -93,7 +93,7 @@ struct MainView: View {
                             .environmentObject(appViewModel)
                     case "games":
                         // ✅ Plug your Games screen here
-                            GamesView()
+                        GamesView()
                     case "profile":
                         ProfileView()
                             .environmentObject(appViewModel)
@@ -101,6 +101,7 @@ struct MainView: View {
                         Text("Page not found")
                             .foregroundColor(.white)
                     }
+                }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     // 🔹 Bottom navigation bar
