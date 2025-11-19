@@ -240,7 +240,26 @@ class RecommendationService {
     // MARK: - Get Trending Movies
     func getTrendingMovies(timeframe: String = "week", limit: Int = 10) async throws -> [Movie] {
         return try await makeRequest(
-            endpoint: "/movies/trending?timeframe=\(timeframe)&limit=\(limit)",
+            endpoint: "/recommendations/movies/trending?timeframe=\(timeframe)&limit=\(limit)",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Get Movies by Actor
+    /// Get all movies (not just trending) where an actor has participated
+    /// Pass limit: 0 or nil to get all movies without limit
+    func getMoviesByActor(actorName: String, limit: Int? = nil) async throws -> [Movie] {
+        guard let encodedActorName = actorName.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        // If limit is nil or 0, don't include limit parameter to get all movies
+        let endpoint = if let limit = limit, limit > 0 {
+            "/recommendations/movies/by-actor?actorName=\(encodedActorName)&limit=\(limit)"
+        } else {
+            "/recommendations/movies/by-actor?actorName=\(encodedActorName)&limit=0"
+        }
+        return try await makeRequest(
+            endpoint: endpoint,
             method: "GET"
         )
     }

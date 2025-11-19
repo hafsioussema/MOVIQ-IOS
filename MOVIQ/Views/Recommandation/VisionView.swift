@@ -17,6 +17,7 @@ struct VisionView: View {
                     imageSection
                     analysisResults
                     errorSection
+                    validationModal
                 }
             }
         }
@@ -208,26 +209,87 @@ struct VisionView: View {
                 Text("• \(item)")
                     .foregroundColor(.cyan)
             }
+
+            // Validation button
+            if (viewModel.analysisType == "actor" || viewModel.analysisType == "movie") &&
+                !viewModel.detectedItems.isEmpty &&
+                viewModel.confidence > 0.6 {
+
+                Button(action: {
+                    viewModel.showValidationPrompt = true
+                }) {
+                    HStack {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text("Confirm Detection")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(LinearGradient(colors: [.green, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    )
+                    .foregroundColor(.white)
+                }
+                .padding(.top, 8)
+            }
         }
     }
 
     private var suggestedMoviesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Suggested movies")
-                .font(.subheadline.bold())
-                .foregroundColor(.white)
+            HStack {
+                Text("Suggested movies")
+                    .font(.subheadline.bold())
+                    .foregroundColor(.white)
+                
+                if !viewModel.suggestedMovies.isEmpty {
+                    Text("(\(viewModel.suggestedMovies.count))")
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.7))
+                }
+            }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(viewModel.suggestedMovies.prefix(4), id: \.id) { movie in
-                        VisionMovieCard(movie: movie)
+            if viewModel.isLoadingMovies {
+                loadingMoviesAnimation
+            } else if viewModel.suggestedMovies.isEmpty {
+                emptyMoviesState
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(viewModel.suggestedMovies, id: \.id) { movie in
+                            VisionMovieCard(movie: movie)
+                        }
                     }
                 }
             }
         }
     }
 
-    // MARK: - Error
+    private var loadingMoviesAnimation: some View {
+        LoadingMoviesView()
+    }
+
+    private var emptyMoviesState: some View {
+        HStack {
+            Spacer()
+            VStack(spacing: 8) {
+                Image(systemName: "film")
+                    .font(.system(size: 24))
+                    .foregroundColor(.white.opacity(0.5))
+                Text("Aucun film trouvé")
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            Spacer()
+        }
+        .frame(height: 60)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color.white.opacity(0.05))
+        )
+    }
+
     private var errorSection: some View {
         Group {
             if let error = viewModel.errorMessage {
@@ -235,6 +297,132 @@ struct VisionView: View {
                     .foregroundColor(.yellow)
                     .padding()
             }
+        }
+    }
+
+    // MARK: - Validation Modal
+    private var validationModal: some View {
+        Group {
+            if viewModel.showValidationPrompt {
+                ZStack {
+                    Color.black.opacity(0.4)
+                        .ignoresSafeArea()
+                    
+                    VStack(spacing: 20) {
+                        Text("Confirm Detection")
+                            .font(.title2.bold())
+                            .foregroundColor(.white)
+                        
+                        if let actorName = viewModel.detectedActorName {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Detected:")
+                                    .font(.caption.bold())
+                                    .foregroundColor(.white.opacity(0.7))
+                                
+                                Text(actorName)
+                                    .font(.headline)
+                                    .foregroundColor(.cyan)
+                                
+                                Text("Confidence: \(viewModel.getConfidencePercentage())")
+                                    .font(.caption)
+                                    .foregroundColor(.white.opacity(0.6))
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                            .background(.ultraThinMaterial)
+                            .cornerRadius(12)
+                        }
+                        
+                        Text("Is this correct?")
+                            .foregroundColor(.white.opacity(0.7))
+                        
+                        HStack(spacing: 12) {
+                            Button(action: {
+                                viewModel.showValidationPrompt = false
+                            }) {
+                                Text("Cancel")
+                                    .fontWeight(.semibold)
+                                    .frame(maxWidth: .infinity)
+                                    .padding()
+                                    .background(Color.gray.opacity(0.3))
+                                    .foregroundColor(.white)
+                                    .cornerRadius(12)
+                            }
+                            
+                            Button(action: {
+                                if let actorName = viewModel.detectedActorName {
+                                    viewModel.validateFilmDetection(actorName: actorName)
+                                }
+                            }) {
+                                Text("Confirm")
+                                    .fontWeight(.semibold)
+                                    .frame(maxWidth: .infinity)
+                                    .padding()
+                                    .background(
+                                        LinearGradient(colors: [.green, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                    )
+                                    .foregroundColor(.white)
+                                    .cornerRadius(12)
+                            }
+                        }
+                    }
+                    .padding()
+                    .background(.ultraThinMaterial)
+                    .cornerRadius(16)
+                    .padding()
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Loading Movies View Component
+struct LoadingMoviesView: View {
+    @State private var isAnimating = false
+    
+    var body: some View {
+        HStack(spacing: 16) {
+            Spacer()
+            
+            Image(systemName: "film.fill")
+                .font(.system(size: 32))
+                .foregroundColor(.cyan)
+                .rotationEffect(.degrees(isAnimating ? 360 : 0))
+                .animation(
+                    Animation.linear(duration: 2.0)
+                        .repeatForever(autoreverses: false),
+                    value: isAnimating
+                )
+            
+            HStack(spacing: 8) {
+                ForEach(0..<3) { index in
+                    Circle()
+                        .fill(Color.cyan)
+                        .frame(width: 10, height: 10)
+                        .scaleEffect(isAnimating ? 1.2 : 0.8)
+                        .opacity(isAnimating ? 1.0 : 0.5)
+                        .animation(
+                            Animation.easeInOut(duration: 0.6)
+                                .repeatForever()
+                                .delay(Double(index) * 0.2),
+                            value: isAnimating
+                        )
+                }
+            }
+            
+            Text("Chargement des films...")
+                .font(.subheadline)
+                .foregroundColor(.white.opacity(0.8))
+            
+            Spacer()
+        }
+        .frame(height: 80)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color.white.opacity(0.1))
+        )
+        .onAppear {
+            isAnimating = true
         }
     }
 }
