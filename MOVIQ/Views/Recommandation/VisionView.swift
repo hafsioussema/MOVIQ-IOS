@@ -16,6 +16,7 @@ struct VisionView: View {
                     analysisTypeSelector
                     imageSection
                     analysisResults
+                    infoSection
                     errorSection
                     validationModal
                 }
@@ -258,7 +259,10 @@ struct VisionView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(viewModel.suggestedMovies, id: \.id) { movie in
-                            VisionMovieCard(movie: movie)
+                            NavigationLink(destination: MovieDetailView(movie: movie)) {
+                                VisionMovieCard(movie: movie)
+                            }
+                            .buttonStyle(PlainButtonStyle())
                         }
                     }
                 }
@@ -290,12 +294,58 @@ struct VisionView: View {
         )
     }
 
+    // MARK: - Info Messages
+    private var infoSection: some View {
+        Group {
+            if let info = viewModel.infoMessage {
+                HStack(spacing: 12) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundColor(.cyan)
+                    
+                    Text(info)
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.9))
+                        .multilineTextAlignment(.leading)
+                }
+                .padding()
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.cyan.opacity(0.15))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.cyan.opacity(0.3), lineWidth: 1)
+                        )
+                )
+                .padding(.horizontal)
+            }
+        }
+    }
+    
+    // MARK: - Error
     private var errorSection: some View {
         Group {
             if let error = viewModel.errorMessage {
-                Text(error)
-                    .foregroundColor(.yellow)
-                    .padding()
+                HStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 18))
+                        .foregroundColor(.yellow)
+                    
+                    Text(error)
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.9))
+                        .multilineTextAlignment(.leading)
+                }
+                .padding()
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.yellow.opacity(0.15))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.yellow.opacity(0.3), lineWidth: 1)
+                        )
+                )
+                .padding(.horizontal)
             }
         }
     }

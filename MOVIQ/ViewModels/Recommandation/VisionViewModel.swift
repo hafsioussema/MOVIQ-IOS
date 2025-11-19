@@ -7,6 +7,7 @@ class VisionViewModel: ObservableObject {
     @Published var isLoading = false
     @Published var isLoadingMovies = false
     @Published var errorMessage: String?
+    @Published var infoMessage: String? // Messages informatifs (non-erreurs)
     @Published var analysisType: String = "ambiance"
     @Published var detectedItems: [String] = []
     @Published var confidence: Double = 0.0
@@ -32,6 +33,7 @@ class VisionViewModel: ObservableObject {
     func analyzeImage(_ image: UIImage, analysisType: String = "ambiance") {
         isLoading = true
         errorMessage = nil
+        infoMessage = nil
         selectedImage = image
         self.analysisType = analysisType
         
@@ -51,6 +53,11 @@ class VisionViewModel: ObservableObject {
                            let titleValue = metadata["possible_movie_title"],
                            case .string(let movieTitle) = titleValue {
                             
+                            // Si l'utilisateur a sélectionné "actor" mais qu'un poster est détecté
+                            if analysisType == "actor" {
+                                self.infoMessage = "ℹ️ Un poster de film a été détecté. Essayez le mode 'Movie' pour de meilleurs résultats."
+                            }
+                            
                             self.detectedItems = [movieTitle]
                             self.detectedActorName = movieTitle
                             self.analysisText = "🎬 \(movieTitle)"
@@ -66,9 +73,40 @@ class VisionViewModel: ObservableObject {
                                 self.detectedActorName = mainSubject.label
                                 self.analysisText = "Detected: \(mainSubject.label) (\(mainSubject.type)) - Confidence: \(String(format: "%.0f%%", mainSubject.confidence * 100))"
                                 
-                                if mainSubject.type == "actor" {
+                                // Si l'utilisateur a sélectionné "movie" mais qu'un acteur est détecté
+                                if analysisType == "movie" && mainSubject.type == "actor" {
+                                    self.infoMessage = "ℹ️ Un acteur a été détecté au lieu d'un poster de film. Essayez le mode 'Actor' pour voir tous ses films."
+                                    // Ne pas chercher les films de l'acteur en mode "Movie"
+                                    self.suggestedMovies = []
+                                } else if mainSubject.type == "actor" {
+                                    // Mode "actor" ou autre - chercher les films normalement
                                     let actorName = mainSubject.label.replacingOccurrences(of: "acteur: ", with: "")
                                     self.searchMoviesByActor(actorName)
+                                } else if mainSubject.type == "character" {
+                                    // Personnage détecté mais pas d'acteur
+                                    if analysisType == "actor" {
+                                        self.infoMessage = "ℹ️ Un personnage a été détecté, mais pas l'acteur. Essayez une photo de l'acteur directement pour voir ses films."
+                                    } else {
+                                        self.infoMessage = "ℹ️ Un personnage a été détecté. Pour voir les films, essayez une photo de l'acteur ou un poster de film."
+                                    }
+                                } else {
+                                    // Autre type détecté (non-cinématographique)
+                                    if analysisType == "actor" {
+                                        self.infoMessage = "ℹ️ Aucun acteur de cinéma détecté. Assurez-vous que l'image contient une photo d'acteur connu."
+                                    } else if analysisType == "movie" {
+                                        self.infoMessage = "ℹ️ Aucun poster de film détecté. Assurez-vous que l'image contient un poster de film ou essayez le mode 'Actor' pour une photo d'acteur."
+                                    } else {
+                                        self.infoMessage = "ℹ️ Aucun élément cinématographique détecté. Assurez-vous que l'image contient un acteur, un poster de film ou un personnage."
+                                    }
+                                }
+                            } else {
+                                // Aucun sujet détecté
+                                if analysisType == "actor" {
+                                    self.infoMessage = "ℹ️ Aucun acteur détecté dans l'image. Veuillez essayer avec une photo claire d'un acteur de cinéma."
+                                } else if analysisType == "movie" {
+                                    self.infoMessage = "ℹ️ Aucun poster de film détecté. Veuillez essayer avec une image de poster de film ou le mode 'Actor' pour une photo d'acteur."
+                                } else {
+                                    self.infoMessage = "ℹ️ Aucun élément cinématographique détecté. Veuillez essayer avec une photo d'acteur ou un poster de film."
                                 }
                             }
                         }
@@ -223,6 +261,7 @@ class VisionViewModel: ObservableObject {
         DispatchQueue.main.async {
             self.isLoadingMovies = true
             self.suggestedMovies = []
+            self.infoMessage = nil // Clear previous info messages
         }
         
         Task {
@@ -233,7 +272,12 @@ class VisionViewModel: ObservableObject {
                     self.suggestedMovies = moviesWithActor
                     self.isLoadingMovies = false
                     if moviesWithActor.isEmpty {
-                        self.errorMessage = "Aucun film trouvé avec \(actorName)"
+                        // Personne détectée mais pas dans le domaine du cinéma
+                        self.infoMessage = "ℹ️ \(actorName) a été détecté(e), mais aucun film n'a été trouvé dans notre base de données. Cette personne n'est peut-être pas une actrice/acteur de cinéma, ou les informations ne sont pas disponibles."
+                        self.errorMessage = nil // Utiliser infoMessage au lieu d'errorMessage
+                    } else {
+                        // Succès - effacer les messages d'info précédents
+                        self.infoMessage = nil
                     }
                 }
             } catch {
@@ -331,6 +375,7 @@ class VisionViewModel: ObservableObject {
         detectedItems.removeAll()
         confidence = 0.0
         errorMessage = nil
+        infoMessage = nil
         analysisResult = nil
         colorPalette.removeAll()
         mood = ""

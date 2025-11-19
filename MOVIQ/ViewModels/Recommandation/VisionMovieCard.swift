@@ -17,6 +17,11 @@ struct VisionMovieCard: View {
                             .frame(width: 90, height: 130)
                             .cornerRadius(8)
                             .clipped()
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Color.cyan.opacity(0.3), lineWidth: 1)
+                            )
+                            .shadow(color: Color.cyan.opacity(0.2), radius: 4, x: 0, y: 2)
 
                     case .empty:
                         ProgressView()
@@ -31,6 +36,12 @@ struct VisionMovieCard: View {
                             .cornerRadius(8)
                     }
                 }
+            } else {
+                // Fallback if no poster URL
+                Image(systemName: "film")
+                    .frame(width: 90, height: 130)
+                    .background(Color.white.opacity(0.1))
+                    .cornerRadius(8)
             }
 
             VStack(alignment: .leading, spacing: 2) {
