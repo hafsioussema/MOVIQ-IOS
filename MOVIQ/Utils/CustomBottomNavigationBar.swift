@@ -258,7 +258,6 @@ struct MainView: View {
                         makeAllViewsTransparent(rootViewController)
                     }
                 }
-                .edgesIgnoringSafeArea(.bottom)
             }
         }
     }
