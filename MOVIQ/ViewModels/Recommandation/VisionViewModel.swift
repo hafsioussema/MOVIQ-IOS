@@ -8,7 +8,23 @@ class VisionViewModel: ObservableObject {
     @Published var isLoadingMovies = false
     @Published var errorMessage: String?
     @Published var infoMessage: String? // Messages informatifs (non-erreurs)
-    @Published var analysisType: String = "ambiance"
+    @Published var analysisType: String = "ambiance" {
+        didSet {
+            // Si le type change, supprimer l'image et réinitialiser les états
+            if oldValue != analysisType {
+                selectedImage = nil
+                suggestedMovies = []
+                detectedItems = []
+                detectedActorName = nil
+                analysisText = ""
+                errorMessage = nil
+                infoMessage = nil
+                confidence = 0.0
+                detectedSubjects = []
+                analysisResult = nil
+            }
+        }
+    }
     @Published var detectedItems: [String] = []
     @Published var confidence: Double = 0.0
     @Published var selectedImage: UIImage?
@@ -145,7 +161,21 @@ class VisionViewModel: ObservableObject {
                 }
             } catch {
                 DispatchQueue.main.async {
-                    self.errorMessage = "Error: \(error.localizedDescription)"
+                    // Check if it's a timeout error
+                    let errorDescription = error.localizedDescription.lowercased()
+                    let nsError = error as NSError
+                    let isTimeout = errorDescription.contains("timeout") ||
+                                   errorDescription.contains("timed out") ||
+                                   errorDescription.contains("request timed out") ||
+                                   nsError.code == NSURLErrorTimedOut
+                    
+                    if isTimeout {
+                        self.infoMessage = "⏱️ Le traitement de l'image prend trop de temps. Veuillez essayer avec une image plus claire et de meilleure qualité."
+                        self.errorMessage = nil
+                    } else {
+                        self.errorMessage = "Erreur: \(error.localizedDescription)"
+                        self.infoMessage = nil
+                    }
                     self.isLoading = false
                 }
             }
@@ -283,7 +313,21 @@ class VisionViewModel: ObservableObject {
             } catch {
                 DispatchQueue.main.async {
                     self.isLoadingMovies = false
-                    self.errorMessage = "Erreur lors de la recherche: \(error.localizedDescription)"
+                    
+                    // Check if it's a timeout error
+                    let errorDescription = error.localizedDescription.lowercased()
+                    let isTimeout = errorDescription.contains("timeout") ||
+                                   errorDescription.contains("timed out") ||
+                                   errorDescription.contains("request timed out") ||
+                                   (error as NSError).code == NSURLErrorTimedOut
+                    
+                    if isTimeout {
+                        self.infoMessage = "⏱️ La recherche des films prend trop de temps. Veuillez réessayer avec une image plus claire de l'acteur."
+                        self.errorMessage = nil
+                    } else {
+                        self.errorMessage = "Erreur lors de la recherche: \(error.localizedDescription)"
+                        self.infoMessage = nil
+                    }
                 }
             }
         }
@@ -330,7 +374,22 @@ class VisionViewModel: ObservableObject {
             } catch {
                 DispatchQueue.main.async {
                     self.isLoadingMovies = false
-                    self.errorMessage = "Erreur: \(error.localizedDescription)"
+                    
+                    // Check if it's a timeout error
+                    let errorDescription = error.localizedDescription.lowercased()
+                    let nsError = error as NSError
+                    let isTimeout = errorDescription.contains("timeout") ||
+                                   errorDescription.contains("timed out") ||
+                                   errorDescription.contains("request timed out") ||
+                                   nsError.code == NSURLErrorTimedOut
+                    
+                    if isTimeout {
+                        self.infoMessage = "⏱️ La recherche du film prend trop de temps. Veuillez réessayer avec une image de poster plus claire."
+                        self.errorMessage = nil
+                    } else {
+                        self.errorMessage = "Erreur: \(error.localizedDescription)"
+                        self.infoMessage = nil
+                    }
                 }
             }
         }
