@@ -218,7 +218,7 @@ struct MainView: View {
                                 .font(.title2.bold())
                                 .foregroundColor(.white)
                         case "community":
-                            CommunityFeedView()
+                            CommunityHubView()
                             .environmentObject(appViewModel)
                         case "games":
                             // ✅ Plug your Games screen here
@@ -258,8 +258,8 @@ struct MainView: View {
                         makeAllViewsTransparent(rootViewController)
                     }
                 }
-                .edgesIgnoringSafeArea(.bottom)
-            }
+            }                .edgesIgnoringSafeArea(.bottom)
+
         }
     }
 }
