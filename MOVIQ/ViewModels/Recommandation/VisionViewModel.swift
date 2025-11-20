@@ -8,7 +8,7 @@ class VisionViewModel: ObservableObject {
     @Published var isLoadingMovies = false
     @Published var errorMessage: String?
     @Published var infoMessage: String? // Messages informatifs (non-erreurs)
-    @Published var analysisType: String = "ambiance"
+    @Published var analysisType: String = "actor"
     @Published var detectedItems: [String] = []
     @Published var confidence: Double = 0.0
     @Published var selectedImage: UIImage?
@@ -27,10 +27,10 @@ class VisionViewModel: ObservableObject {
     private let geminiService = GeminiService.shared
     private var cancellables = Set<AnyCancellable>()
     
-    let analysisTypes = ["ambiance", "actor", "movie"]
+    let analysisTypes = ["actor", "movie"]
     
     // MARK: - Analyze Image with Gemini
-    func analyzeImage(_ image: UIImage, analysisType: String = "ambiance") {
+    func analyzeImage(_ image: UIImage, analysisType: String = "actor") {
         isLoading = true
         errorMessage = nil
         infoMessage = nil
@@ -111,35 +111,6 @@ class VisionViewModel: ObservableObject {
                             }
                         }
                         
-                        self.isLoading = false
-                    }
-                } else {
-                    // Ambiance mode — old service
-                    guard let imageData = image.jpegData(compressionQuality: 0.8) else {
-                        DispatchQueue.main.async {
-                            self.errorMessage = "Unable to compress image"
-                            self.isLoading = false
-                        }
-                        return
-                    }
-                    
-                    let base64Image = imageData.base64EncodedString()
-                    
-                    let result = try await recommendationService.analyzeImage(
-                        imageData: base64Image,
-                        mimeType: "image/jpeg",
-                        description: nil,
-                        analysisType: analysisType
-                    )
-                    
-                    DispatchQueue.main.async {
-                        self.analysisResult = result
-                        self.suggestedMovies = result.recommendedMovies
-                        self.detectedItems = result.detectedElements
-                        self.confidence = Double(result.confidence) / 100.0
-                        self.colorPalette = result.colorPalette
-                        self.mood = result.mood
-                        self.analysisText = result.analysisText
                         self.isLoading = false
                     }
                 }
