@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 struct CommunityHubView: View {
     var body: some View {
@@ -488,6 +489,8 @@ struct RecapVideosView: View {
 }
 
 struct QuoteDetectorView: View {
+    @StateObject private var viewModel = QuoteDetectorViewModel()
+    
     var body: some View {
         ZStack {
             LinearGradient(
@@ -497,16 +500,144 @@ struct QuoteDetectorView: View {
             )
             .ignoresSafeArea()
             
-            VStack {
-                Text("Quote Detector")
-                    .font(.system(size: 28, weight: .bold))
+            VStack(alignment: .leading, spacing: 16) {
+                searchBar
+                content
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+        }
+        .navigationTitle("Quote Finder")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+    
+    private var searchBar: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .foregroundColor(.white.opacity(0.7))
+            
+            TextField("Search for a movie quote...", text: $viewModel.query)
+                .foregroundColor(.white)
+                .submitLabel(.search)
+                .onSubmit {
+                    viewModel.search()
+                }
+            
+            Button(action: {
+                viewModel.search()
+            }) {
+                Image(systemName: "paperplane.fill")
                     .foregroundColor(.white)
-                Text("Coming Soon")
-                    .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.6))
+                    .padding(8)
+                    .background(Circle().fill(Color.white.opacity(0.2)))
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.12))
+        )
+    }
+    
+    @ViewBuilder
+    private var content: some View {
+        if viewModel.isLoading {
+            Spacer()
+            ProgressView()
+                .tint(.white)
+            Spacer()
+        } else if let error = viewModel.error {
+            Spacer()
+            VStack(spacing: 12) {
+                Text(error)
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                Button("Retry") {
+                    viewModel.search()
+                }
+            }
+            Spacer()
+        } else if viewModel.results.isEmpty {
+            Spacer()
+            Text("Start by searching for a quote from a scene.")
+                .foregroundColor(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Spacer()
+        } else {
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 16) {
+                    ForEach(viewModel.results) { quote in
+                        resultCard(quote)
+                    }
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 40)
+            }
+        }
+    }
+    
+    private func resultCard(_ quote: SceneQuote) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let url = URL(string: quote.videoUrl) {
+                QuoteWebView(url: url)
+                    .frame(height: 200)
+                    .cornerRadius(16)
+            }
+            
+            Text(quote.title)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.white)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            
+            if !quote.timestamp.isEmpty {
+                Text(quote.timestamp)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.7))
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 24)
+                .fill(Color.white.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
+    }
+}
+
+struct QuoteWebView: UIViewRepresentable {
+    let url: URL
+    
+    func makeUIView(context: Context) -> WKWebView {
+        let source = "var videos = document.getElementsByTagName('video'); for (var i = 0; i < videos.length; i++) { videos[i].setAttribute('playsinline', ''); videos[i].setAttribute('webkit-playsinline', ''); }"
+        let userScript = WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        let contentController = WKUserContentController()
+        contentController.addUserScript(userScript)
+        
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.userContentController = contentController
+        
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.scrollView.isScrollEnabled = false
+        webView.backgroundColor = .clear
+        webView.isOpaque = false
+        let request = URLRequest(url: url)
+        webView.load(request)
+        return webView
+    }
+    
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        if uiView.url != url {
+            let request = URLRequest(url: url)
+            uiView.load(request)
+        }
     }
 }
 
