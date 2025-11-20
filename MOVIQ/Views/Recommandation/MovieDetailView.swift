@@ -76,6 +76,8 @@ struct MovieDetailView: View {
                 if let fullMovie = movieDetailsViewModel.movie {
                     displayMovie = fullMovie
                 }
+                // Load watch providers
+                await movieDetailsViewModel.loadWatchProviders(movieId: movie.id)
                 // Load similar movies
                 await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
             }
@@ -225,17 +227,17 @@ struct MovieDetailView: View {
     
     private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(["Synopsis", "Details", "Similar"], id: \.self) { tab in
+            ForEach(["Synopsis", "Details", "Watch", "Similar"], id: \.self) { tab in
                 Button(action: {
-                    withAnimation { selectedTab = ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ?? 0 }
+                    withAnimation { selectedTab = ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) ?? 0 }
                 }) {
                     VStack(spacing: 8) {
                         Text(tab)
                             .font(.subheadline)
-                            .fontWeight(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
-                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
+                            .fontWeight(selectedTab == ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
+                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
                         
-                        if selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) {
+                        if selectedTab == ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) {
                             Capsule()
                                 .fill(Color.white)
                                 .frame(height: 3)
@@ -401,6 +403,9 @@ struct MovieDetailView: View {
             }
             .transition(.opacity)
             
+        case 2: // Watch
+            watchProvidersSection
+            
         default: // Similar
             VStack(alignment: .leading, spacing: 15) {
                 Text("Similar Movies")
@@ -515,6 +520,312 @@ struct MovieDetailView: View {
             .transition(.opacity)
         }
     }
+    
+    // MARK: - Watch Providers Section
+    private var watchProvidersSection: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 10) {
+                Image(systemName: "play.tv.fill")
+                    .font(.title2)
+                    .foregroundColor(.white)
+                
+                Text("Où regarder")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .foregroundColor(.white)
+            }
+            
+            if movieDetailsViewModel.isLoadingProviders {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .tint(.white)
+                    Spacer()
+                }
+                .frame(height: 150)
+            } else if let providers = movieDetailsViewModel.watchProviders {
+                // Streaming (Flatrate)
+                if !providers.flatrate.isEmpty {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "play.circle.fill")
+                                .font(.title3)
+                                .foregroundColor(.green)
+                            Text("Streaming")
+                                .font(.title3)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                        }
+                        
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(providers.flatrate) { provider in
+                                    WatchProviderCard(provider: provider)
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                        }
+                    }
+                }
+                
+                // Rent
+                if !providers.rent.isEmpty {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "dollarsign.circle.fill")
+                                .font(.title3)
+                                .foregroundColor(.orange)
+                            Text("Location")
+                                .font(.title3)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                        }
+                        
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(providers.rent) { provider in
+                                    let isLowestPrice = isLowestPriceProvider(provider, in: providers.rent)
+                                    WatchProviderCard(
+                                        provider: provider,
+                                        showPrice: true,
+                                        priceType: "rent",
+                                        isLowestPrice: isLowestPrice
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                        }
+                    }
+                }
+                
+                // Buy
+                if !providers.buy.isEmpty {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "cart.fill")
+                                .font(.title3)
+                                .foregroundColor(.blue)
+                            Text("Achat")
+                                .font(.title3)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                        }
+                        
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(providers.buy) { provider in
+                                    let isLowestPrice = isLowestPriceProvider(provider, in: providers.buy)
+                                    WatchProviderCard(
+                                        provider: provider,
+                                        showPrice: true,
+                                        priceType: "buy",
+                                        isLowestPrice: isLowestPrice
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                        }
+                    }
+                }
+                
+                if providers.flatrate.isEmpty && providers.rent.isEmpty && providers.buy.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "tv.slash")
+                            .font(.system(size: 48))
+                            .foregroundColor(.white.opacity(0.5))
+                        Text("Aucune plateforme disponible")
+                            .font(.subheadline)
+                            .foregroundColor(.white.opacity(0.7))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+                }
+            } else {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 48))
+                        .foregroundColor(.white.opacity(0.5))
+                    Text("Impossible de charger les plateformes")
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+            }
+        }
+        .transition(.opacity)
+    }
+}
+
+// MARK: - Watch Provider Card
+struct WatchProviderCard: View {
+    let provider: WatchProvider
+    let showPrice: Bool
+    let priceType: String?
+    let isLowestPrice: Bool
+    
+    @State private var isAnimating = false
+    
+    init(provider: WatchProvider, showPrice: Bool = false, priceType: String? = nil, isLowestPrice: Bool = false) {
+        self.provider = provider
+        self.showPrice = showPrice
+        self.priceType = priceType
+        self.isLowestPrice = isLowestPrice
+    }
+    
+    var body: some View {
+        Button(action: {
+            openProviderLink()
+        }) {
+            ZStack(alignment: .topTrailing) {
+                VStack(spacing: 10) {
+                    // Logo container with fixed size for alignment
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.white.opacity(0.08))
+                            .frame(width: 80, height: 80)
+                        
+                        if let logoUrl = provider.logoUrl, let url = URL(string: logoUrl) {
+                            AsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 70, height: 70)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                                case .empty:
+                                    ProgressView()
+                                        .tint(.white.opacity(0.5))
+                                default:
+                                    Image(systemName: "tv")
+                                        .font(.system(size: 28))
+                                        .foregroundColor(.white.opacity(0.5))
+                                }
+                            }
+                        } else {
+                            Image(systemName: "tv")
+                                .font(.system(size: 28))
+                                .foregroundColor(.white.opacity(0.5))
+                        }
+                    }
+                    
+                    // Provider name with fixed height for perfect alignment
+                    Text(provider.name)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .frame(width: 80, height: showPrice ? 24 : 32)
+                        .fixedSize(horizontal: false, vertical: false)
+                    
+                    // Price display
+                    if showPrice {
+                        if let price = provider.displayPrice {
+                            HStack(spacing: 4) {
+                                Image(systemName: priceType == "rent" ? "dollarsign.circle.fill" : "cart.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(isLowestPrice ? .yellow : .green)
+                                Text(price)
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundColor(isLowestPrice ? .yellow : .green)
+                            }
+                            .frame(height: 16)
+                        } else {
+                            HStack(spacing: 4) {
+                                Image(systemName: priceType == "rent" ? "dollarsign.circle.fill" : "cart.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.orange)
+                                Text("Voir prix")
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundColor(.orange.opacity(0.9))
+                            }
+                            .frame(height: 16)
+                        }
+                    }
+                }
+                .frame(width: 90, height: showPrice ? 130 : 130)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 4)
+                
+                // "Meilleur prix" badge with enhanced animation
+                if isLowestPrice && showPrice {
+                    VStack(spacing: 1) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 12, weight: .bold))
+                        Text("Meilleur")
+                            .font(.system(size: 8, weight: .bold))
+                        Text("prix")
+                            .font(.system(size: 8, weight: .bold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(width: 42, height: 42)
+                    .background(
+                        ZStack {
+                            // Outer pulsing circle
+                            Circle()
+                                .stroke(Color.yellow.opacity(isAnimating ? 0.3 : 0.0), lineWidth: 2)
+                                .scaleEffect(isAnimating ? 1.3 : 1.0)
+                            
+                            // Main circle with gradient
+                            Circle()
+                                .fill(LinearGradient(
+                                    gradient: Gradient(colors: [.yellow, .orange]),
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ))
+                        }
+                    )
+                    .offset(x: 15, y: -15)
+                    .scaleEffect(isAnimating ? 1.15 : 1.0)
+                    .shadow(color: .yellow.opacity(isAnimating ? 1.0 : 0.5), radius: isAnimating ? 12 : 6, x: 0, y: isAnimating ? 4 : 2)
+                }
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
+        .onAppear {
+            if isLowestPrice {
+                withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                    isAnimating = true
+                }
+            }
+        }
+    }
+    
+    private func openProviderLink() {
+        // Open the provider-specific link (not TMDB)
+        if let platformLink = provider.platformLink, !platformLink.isEmpty {
+            if let url = URL(string: platformLink) {
+                UIApplication.shared.open(url)
+                return
+            }
+        }
+        
+        // Fallback: Try deep link to app
+        if let deepLink = provider.deepLinkUrl {
+            if UIApplication.shared.canOpenURL(deepLink) {
+                UIApplication.shared.open(deepLink)
+                return
+            }
+        }
+    }
+}
+
+// MARK: - Helper Functions
+private func isLowestPriceProvider(_ provider: WatchProvider, in providers: [WatchProvider]) -> Bool {
+    guard let providerPrice = provider.price else { return false }
+    guard let providerValue = Double(providerPrice) else { return false }
+    
+    for otherProvider in providers {
+        guard let otherPrice = otherProvider.price else { continue }
+        guard let otherValue = Double(otherPrice) else { continue }
+        
+        if otherValue < providerValue {
+            return false
+        }
+    }
+    
+    return true
 }
 
 // View for a detail row

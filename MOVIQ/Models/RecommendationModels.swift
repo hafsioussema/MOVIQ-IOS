@@ -401,3 +401,94 @@ struct RemoveFromWatchlistRequest: Codable {
     let movieId: String
     let watchlistId: String
 }
+
+// MARK: - Watch Provider
+struct WatchProvider: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let logoPath: String?
+    let link: String?
+    let displayPriority: Int?
+    let price: String?
+    let currency: String?
+    let formattedPrice: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "provider_id"
+        case name = "provider_name"
+        case logoPath = "logo_path"
+        case link
+        case displayPriority = "display_priority"
+        case price
+        case currency
+        case formattedPrice
+    }
+    
+    var logoUrl: String? {
+        guard let logoPath = logoPath else { return nil }
+        return "https://image.tmdb.org/t/p/w300\(logoPath)"
+    }
+    
+    // Get platform-specific link (points to JustWatch which shows prices)
+    var platformLink: String? {
+        return link
+    }
+    
+    // Display price if available
+    var displayPrice: String? {
+        if let formatted = formattedPrice {
+            return formatted
+        }
+        if let price = price, let currency = currency {
+            let symbol = currency == "USD" ? "$" : currency
+            return "\(symbol)\(price)"
+        }
+        return nil
+    }
+    
+    // Deep link URLs for popular platforms
+    var deepLinkUrl: URL? {
+        guard let link = link else { return nil }
+        
+        // Map provider names to app deep links
+        let providerDeepLinks: [String: String] = [
+            "Netflix": "nflx://",
+            "Disney Plus": "disneyplus://",
+            "Amazon Prime Video": "intent://play/",
+            "Hulu": "hulu://",
+            "HBO Max": "hbomax://",
+            "Apple TV Plus": "tv.apple.com",
+            "Paramount Plus": "paramountplus://",
+            "Peacock": "peacocktv://"
+        ]
+        
+        // Try to find deep link for this provider
+        for (providerName, deepLink) in providerDeepLinks {
+            if name.contains(providerName) {
+                return URL(string: deepLink)
+            }
+        }
+        
+        // Fallback to web link
+        return URL(string: link)
+    }
+}
+
+struct WatchProvidersResponse: Codable {
+    let flatrate: [WatchProvider]
+    let rent: [WatchProvider]
+    let buy: [WatchProvider]
+    let link: String?
+    let allRegions: [String: WatchProviderRegion]?
+    
+    enum CodingKeys: String, CodingKey {
+        case flatrate, rent, buy, link, allRegions
+    }
+}
+
+struct WatchProviderRegion: Codable {
+    let link: String?
+    let flatrate: [WatchProvider]?
+    let rent: [WatchProvider]?
+    let buy: [WatchProvider]?
+}

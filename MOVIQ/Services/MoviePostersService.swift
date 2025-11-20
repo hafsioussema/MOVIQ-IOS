@@ -354,6 +354,18 @@ class RecommendationService {
         return movie
     }
     
+    // MARK: - Get Watch Providers
+    func getWatchProviders(movieId: String) async throws -> WatchProvidersResponse {
+        let response: WatchProvidersResponse = try await makeRequest(
+            endpoint: "/recommendations/watch-providers/\(movieId)",
+            method: "GET"
+        )
+        
+        print("📺 Loaded watch providers: \(response.flatrate.count) streaming, \(response.rent.count) rent, \(response.buy.count) buy")
+        
+        return response
+    }
+    
     // MARK: - Watchlist Methods
     func createWatchlist(name: String, description: String? = nil) async throws -> Watchlist {
         let request = CreateWatchlistRequest(name: name, description: description)
