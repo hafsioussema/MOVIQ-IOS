@@ -8,23 +8,7 @@ class VisionViewModel: ObservableObject {
     @Published var isLoadingMovies = false
     @Published var errorMessage: String?
     @Published var infoMessage: String? // Messages informatifs (non-erreurs)
-    @Published var analysisType: String = "ambiance" {
-        didSet {
-            // Si le type change, supprimer l'image et réinitialiser les états
-            if oldValue != analysisType {
-                selectedImage = nil
-                suggestedMovies = []
-                detectedItems = []
-                detectedActorName = nil
-                analysisText = ""
-                errorMessage = nil
-                infoMessage = nil
-                confidence = 0.0
-                detectedSubjects = []
-                analysisResult = nil
-            }
-        }
-    }
+    @Published var analysisType: String = "ambiance"
     @Published var detectedItems: [String] = []
     @Published var confidence: Double = 0.0
     @Published var selectedImage: UIImage?
@@ -442,6 +426,24 @@ class VisionViewModel: ObservableObject {
         detectedActorName = nil
         detectedSubjects.removeAll()
         showValidationPrompt = false
+    }
+    
+    // MARK: - Set Analysis Type
+    func setAnalysisType(_ type: String) {
+        // Si le type change, supprimer l'image et réinitialiser les états
+        if analysisType != type {
+            selectedImage = nil
+            suggestedMovies.removeAll()
+            detectedItems.removeAll()
+            detectedActorName = nil
+            analysisText = ""
+            errorMessage = nil
+            infoMessage = nil
+            confidence = 0.0
+            detectedSubjects.removeAll()
+            analysisResult = nil
+        }
+        analysisType = type
     }
 }
 

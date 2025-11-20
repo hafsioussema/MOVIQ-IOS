@@ -59,7 +59,12 @@ struct VisionView: View {
                 .foregroundColor(.white)
                 .padding(.horizontal)
 
-            Picker("Type", selection: $viewModel.analysisType) {
+            Picker("Type", selection: Binding(
+                get: { viewModel.analysisType },
+                set: { newValue in
+                    viewModel.setAnalysisType(newValue)
+                }
+            )) {
                 ForEach(viewModel.analysisTypes, id: \.self) { type in
                     Text(type.capitalized).tag(type)
                 }
