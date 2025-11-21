@@ -7,6 +7,7 @@ struct CreatePostView: View {
     @Environment(\.presentationMode) var presentationMode
     @StateObject private var viewModel = CreatePostViewModel()
     @State private var selectedItem: PhotosPickerItem? = nil
+    @State private var showModerationAlert = false
     var onCreate: (Post) -> Void
 
     var body: some View {
@@ -63,7 +64,11 @@ struct CreatePostView: View {
                                 onCreate(post)
                                 presentationMode.wrappedValue.dismiss()
                             } catch {
-                                print("Error creating post: \(error)")
+                                if viewModel.moderationError != nil {
+                                    showModerationAlert = true
+                                } else {
+                                    print("Error creating post: \(error)")
+                                }
                             }
                         }
                     }
@@ -92,6 +97,13 @@ struct CreatePostView: View {
                         }
                     }
                 }
+            }
+            .alert("Inappropriate Content", isPresented: $showModerationAlert) {
+                Button("OK", role: .cancel) {
+                    viewModel.moderationError = nil
+                }
+            } message: {
+                Text(viewModel.moderationError ?? "Your post contains inappropriate content and cannot be posted")
             }
         }
     }
