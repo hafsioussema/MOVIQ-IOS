@@ -107,7 +107,7 @@ struct CommunityHubView: View {
                             
                             // Row 3: Recap Videos and Quote Detector
                             HStack(spacing: 16) {
-                                NavigationLink(destination: RecapVideosView()) {
+                                NavigationLink(destination: SeriesRecapView()) {
                                     CommunityHubCard(
                                         icon: "play.rectangle.fill",
                                         title: "Series Recaps",
@@ -270,6 +270,7 @@ struct AIAssistantView: View {
 
 struct NewsReviewsView: View {
     @StateObject private var viewModel = CommunityNewsViewModel()
+    @StateObject private var videoReviewsViewModel = VideoReviewsViewModel()
     
     var body: some View {
         ZStack {
@@ -337,7 +338,7 @@ struct NewsReviewsView: View {
         case .news:
             newsContent
         case .videoReviews:
-            videoReviewsPlaceholder
+            videoReviewsContent
         }
     }
     
@@ -384,13 +385,73 @@ struct NewsReviewsView: View {
         }
     }
     
-    private var videoReviewsPlaceholder: some View {
-        VStack {
-            Spacer()
-            Text("Video Reviews coming soon")
-                .foregroundColor(.white.opacity(0.7))
-                .frame(maxWidth: .infinity, alignment: .center)
-            Spacer()
+    private var videoReviewsContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TextField("Search movie title...", text: $videoReviewsViewModel.movieName)
+                .foregroundColor(.white)
+                .padding()
+                .background(Color.white.opacity(0.12))
+                .cornerRadius(16)
+                .submitLabel(.search)
+                .onSubmit {
+                    Task { await videoReviewsViewModel.search() }
+                }
+            
+            Button {
+                Task { await videoReviewsViewModel.search() }
+            } label: {
+                Text("Search Reviews")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        LinearGradient(
+                            colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(16)
+            }
+            
+            Group {
+                if videoReviewsViewModel.isLoading {
+                    VStack {
+                        Spacer()
+                        ProgressView().tint(.white)
+                        Spacer()
+                    }
+                } else if let error = videoReviewsViewModel.errorMessage {
+                    VStack(spacing: 12) {
+                        Spacer()
+                        Text(error)
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                        Button("Retry") {
+                            Task { await videoReviewsViewModel.search() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Spacer()
+                    }
+                } else if videoReviewsViewModel.videos.isEmpty {
+                    Spacer()
+                    Text("Search for a movie to see curated video reviews.")
+                        .foregroundColor(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    Spacer()
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: 16) {
+                            ForEach(videoReviewsViewModel.videos) { video in
+                                YouTubeVideoCardView(video: video)
+                            }
+                        }
+                        .padding(.bottom, 40)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
     }
     
