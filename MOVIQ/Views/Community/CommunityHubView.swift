@@ -5,16 +5,8 @@ struct CommunityHubView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // Background gradient
-                LinearGradient(
-                    colors: [
-                        Color(hex: "#1C0B2E"),
-                        Color(hex: "#0A0514")
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+                VideoBackgroundView(videoName: "background_video")
+                    .ignoresSafeArea()
                 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 24) {
@@ -274,12 +266,8 @@ struct NewsReviewsView: View {
     
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
                 tabBar
@@ -554,12 +542,8 @@ struct QuoteDetectorView: View {
     
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
                 searchBar
