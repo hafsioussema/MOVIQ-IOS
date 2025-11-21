@@ -78,10 +78,19 @@ struct MovieDetailView: View {
                 }
                 // Load watch providers
                 await movieDetailsViewModel.loadWatchProviders(movieId: movie.id)
+                // Load Rotten Tomatoes reviews
+                let year = extractYear(from: movie.releaseDate)
+                await movieDetailsViewModel.loadRottenTomatoesReviews(movieTitle: movie.title, year: year)
                 // Load similar movies
                 await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
             }
         }
+    }
+    
+    private func extractYear(from dateString: String?) -> Int? {
+        guard let date = dateString else { return nil }
+        let components = date.split(separator: "-")
+        return Int(components.first ?? "")
     }
     
     // MARK: - UI Components
@@ -227,17 +236,17 @@ struct MovieDetailView: View {
     
     private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(["Synopsis", "Details", "Watch", "Similar"], id: \.self) { tab in
+            ForEach(["Synopsis", "Details", "Watch", "Reviews", "Similar"], id: \.self) { tab in
                 Button(action: {
-                    withAnimation { selectedTab = ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) ?? 0 }
+                    withAnimation { selectedTab = ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) ?? 0 }
                 }) {
                     VStack(spacing: 8) {
                         Text(tab)
                             .font(.subheadline)
-                            .fontWeight(selectedTab == ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
-                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
+                            .fontWeight(selectedTab == ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
+                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
                         
-                        if selectedTab == ["Synopsis", "Details", "Watch", "Similar"].firstIndex(of: tab) {
+                        if selectedTab == ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) {
                             Capsule()
                                 .fill(Color.white)
                                 .frame(height: 3)
@@ -406,7 +415,113 @@ struct MovieDetailView: View {
         case 2: // Watch
             watchProvidersSection
             
-        default: // Similar
+        case 3: // Reviews (Rotten Tomatoes)
+            if movieDetailsViewModel.isLoadingRottenTomatoes {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .tint(.white)
+                    Spacer()
+                }
+                .frame(height: 200)
+            } else if let rtData = movieDetailsViewModel.rottenTomatoesData, rtData.rottenTomatoesScore > 0 || rtData.audienceScore > 0 || !rtData.reviews.isEmpty {
+                RottenTomatoesView(rottenTomatoesData: rtData)
+            } else {
+                VStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.circle")
+                        .font(.title)
+                        .foregroundColor(.gray)
+                    Text("Aucune critique disponible")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+            }
+            
+        case 4: // Similar
+            VStack(alignment: .leading, spacing: 15) {
+                Text("Similar Movies")
+                    .font(.title3)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                
+                if similarMoviesViewModel.isLoading {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                            .tint(.white)
+                        Spacer()
+                    }
+                    .frame(height: 200)
+                } else if let errorMessage = similarMoviesViewModel.errorMessage {
+                    VStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle")
+                            .font(.title)
+                            .foregroundColor(.red)
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else if similarMoviesViewModel.similarMovies.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "film")
+                            .font(.title)
+                            .foregroundColor(.white.opacity(0.5))
+                        Text("No similar movies found")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 15) {
+                            ForEach(similarMoviesViewModel.similarMovies, id: \.id) { similarMovie in
+                                NavigationLink(destination: MovieDetailView(movie: similarMovie)) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        if let posterUrl = similarMovie.posterUrl, let url = URL(string: posterUrl) {
+                                            AsyncImage(url: url) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                        .frame(width: 120, height: 180)
+                                                        .cornerRadius(10)
+                                                        .clipped()
+                                                case .empty:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(ProgressView().tint(.white.opacity(0.5)))
+                                                default:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(Image(systemName: "film").font(.title2).foregroundColor(.white.opacity(0.5)))
+                                                }
+                                            }
+                                        }
+                                        Text(similarMovie.title)
+                                            .font(.caption2)
+                                            .fontWeight(.semibold)
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, -16)
+                        .padding(.leading, 16)
+                    }
+                }
+            }
+            
+        default:
             VStack(alignment: .leading, spacing: 15) {
                 Text("Similar Movies")
                     .font(.title3)

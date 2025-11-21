@@ -402,6 +402,47 @@ struct RemoveFromWatchlistRequest: Codable {
     let watchlistId: String
 }
 
+// MARK: - Rotten Tomatoes Review
+struct RottenTomatoesReview: Codable, Identifiable {
+    let id: UUID = UUID()
+    let criticName: String
+    let criticSource: String
+    let rating: String
+    let reviewText: String
+    let url: String?
+    let date: String?
+    let isFresh: Bool?
+    
+    enum CodingKeys: String, CodingKey {
+        case criticName
+        case criticSource
+        case rating
+        case reviewText
+        case url
+        case date
+        case isFresh
+    }
+}
+
+// MARK: - Rotten Tomatoes Data
+struct RottenTomatoesData: Codable {
+    let rottenTomatoesScore: Int
+    let audienceScore: Int
+    let reviews: [RottenTomatoesReview]
+    let url: String
+    let consensus: String?
+    let totalReviewsCount: Int?
+    
+    enum CodingKeys: String, CodingKey {
+        case rottenTomatoesScore
+        case audienceScore
+        case reviews
+        case url
+        case consensus
+        case totalReviewsCount
+    }
+}
+
 // MARK: - Watch Provider
 struct WatchProvider: Codable, Identifiable {
     let id: Int
