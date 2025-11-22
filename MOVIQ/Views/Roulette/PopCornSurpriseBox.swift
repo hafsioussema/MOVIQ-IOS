@@ -42,8 +42,9 @@ struct PopCornSurpriseBox: View {
             
             // Particules de pop-corn (explosion)
             if animationState == .exploding || animationState == .opened {
-                PopCornParticles()
-            }
+                    PopCornMegaExplosion()
+                }
+
             
             // Contenu après ouverture
             if animationState == .opened {
@@ -264,6 +265,178 @@ struct PopCornParticles: View {
         }
     }
 }
+
+
+
+
+
+// MARK: - Mega Explosion (Hollywood Edition)
+struct PopCornMegaExplosion: View {
+    @State private var flashOpacity: Double = 1
+    @State private var shockwaveScale: CGFloat = 0.1
+    @State private var shockwaveOpacity: Double = 1
+    @State private var flameScale: CGFloat = 0.4
+    @State private var debris: [Debris] = []
+    @State private var popcorn: [FallingPop] = []
+    @State private var sparks: [Spark] = []
+    
+    struct Debris: Identifiable {
+        let id = UUID()
+        let x: CGFloat
+        let y: CGFloat
+        let size: CGFloat
+        let rotation: Double
+    }
+    
+    struct FallingPop: Identifiable {
+        let id = UUID()
+        let startX: CGFloat
+        let endY: CGFloat
+        let size: CGFloat
+    }
+    
+    struct Spark: Identifiable {
+        let id = UUID()
+        let x: CGFloat
+        let y: CGFloat
+        let size: CGFloat
+    }
+    
+    var body: some View {
+        ZStack {
+            
+            // FLASH CINÉMATIQUE
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(0.9),
+                            Color.yellow.opacity(0.4),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 280
+                    )
+                )
+                .opacity(flashOpacity)
+                .scaleEffect(2)
+            
+            // SHOCKWAVE
+            Circle()
+                .stroke(
+                    Color.yellow.opacity(0.8),
+                    lineWidth: 8
+                )
+                .frame(width: 120, height: 120)
+                .scaleEffect(shockwaveScale)
+                .opacity(shockwaveOpacity)
+            
+            // FLAMMES AU CENTRE
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(hex: "FFB300"),
+                            Color(hex: "FF8F00"),
+                            Color(hex: "E65100"),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 200
+                    )
+                )
+                .scaleEffect(flameScale)
+            
+            // POPCORN EXPLOSIF
+            ForEach(popcorn) { p in
+                Circle()
+                    .fill(Color(hex: "FFE8B0"))
+                    .frame(width: p.size, height: p.size)
+                    .offset(x: p.startX, y: p.endY)
+                    .animation(
+                        .easeOut(duration: 1.8),
+                        value: p.endY
+                    )
+            }
+            
+            // DEBRIS 3D
+            ForEach(debris) { d in
+                Rectangle()
+                    .fill(Color(hex: "6D4C41"))
+                    .frame(width: d.size, height: d.size * 1.6)
+                    .rotationEffect(.degrees(d.rotation))
+                    .offset(x: d.x, y: d.y)
+            }
+            
+            // SPARKS
+            ForEach(sparks) { s in
+                Circle()
+                    .fill(Color.yellow)
+                    .frame(width: s.size)
+                    .offset(x: s.x, y: s.y)
+            }
+        }
+        .onAppear {
+            runExplosion()
+        }
+    }
+    
+    private func runExplosion() {
+        
+        // Vibration device
+        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        
+        // FLASH
+        withAnimation(.easeOut(duration: 0.35)) {
+            flashOpacity = 0
+        }
+        
+        // SHOCKWAVE ANIMATION
+        withAnimation(.easeOut(duration: 0.6)) {
+            shockwaveScale = 3.2
+            shockwaveOpacity = 0
+        }
+        
+        // FLAMMES
+        withAnimation(.easeOut(duration: 0.8)) {
+            flameScale = 1.6
+        }
+        
+        // DEBRIS
+        debris = (0..<18).map { _ in
+            Debris(
+                x: CGFloat.random(in: -180...180),
+                y: CGFloat.random(in: -150...150),
+                size: CGFloat.random(in: 8...16),
+                rotation: Double.random(in: -60...60)
+            )
+        }
+        
+        // SLOW-MO POPCORN FALLING
+        popcorn = (0..<12).map { _ in
+            FallingPop(
+                startX: CGFloat.random(in: -160...160),
+                endY: CGFloat.random(in: 120...260),
+                size: CGFloat.random(in: 18...26)
+            )
+        }
+        
+        // SPARKS
+        sparks = (0..<22).map { _ in
+            Spark(
+                x: CGFloat.random(in: -130...130),
+                y: CGFloat.random(in: -130...130),
+                size: CGFloat.random(in: 3...6)
+            )
+        }
+    }
+}
+
+
+
+
 
 // MARK: - AI Message Bubble
 

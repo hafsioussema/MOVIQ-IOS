@@ -29,6 +29,9 @@ class RouletteViewModel: ObservableObject {
     
     private let rouletteService = RouletteService.shared
     private let recommendationService = RecommendationService.shared
+    
+    // Cache pour l'ID de la watchlist "watchlist" pour éviter de la recréer
+    private var cachedWatchlistId: String?
     private var isSwiping = false // Protection contre les swipes simultanés
     private var lastSwipedMovieId: String? // Garder trace du dernier film swipé
     private var lastLoadedMovieId: String? // Garder trace du dernier film chargé (pour éviter les répétitions)
@@ -124,13 +127,7 @@ class RouletteViewModel: ObservableObject {
         
         // Si c'est un swipe vers le haut (saveForLater), ajouter à la watchlist "watchlist"
         if action == .saveForLater {
-            Task {
-                let watchlistViewModel = WatchlistViewModel()
-                await watchlistViewModel.addMovieToWatchlist(
-                    movieId: movie.id,
-                    watchlistName: "watchlist"
-                )
-            }
+            await addMovieToWatchlist(movieId: movie.id)
         }
         
         do {
@@ -290,6 +287,66 @@ class RouletteViewModel: ObservableObject {
         }
         
         isLoadingRecommendations = false
+    }
+    
+    // MARK: - Watchlist Management
+    /**
+     * Obtient ou crée la watchlist "watchlist" une seule fois
+     * Retourne l'ID de la watchlist
+     */
+    private func getOrCreateWatchlist() async -> String? {
+        // Si on a déjà l'ID en cache, l'utiliser
+        if let cachedId = cachedWatchlistId {
+            return cachedId
+        }
+        
+        do {
+            // Récupérer toutes les watchlists
+            let watchlists = try await recommendationService.getUserWatchlists()
+            
+            // Chercher la watchlist "watchlist"
+            if let existingWatchlist = watchlists.first(where: { $0.name == "watchlist" }) {
+                // Si elle existe, mettre en cache son ID
+                cachedWatchlistId = existingWatchlist.id
+                print("✅ Watchlist 'watchlist' trouvée (ID: \(existingWatchlist.id))")
+                return existingWatchlist.id
+            } else {
+                // Si elle n'existe pas, la créer
+                let newWatchlist = try await recommendationService.createWatchlist(
+                    name: "watchlist",
+                    description: "Ma watchlist automatique"
+                )
+                cachedWatchlistId = newWatchlist.id
+                print("✅ Watchlist 'watchlist' créée (ID: \(newWatchlist.id))")
+                return newWatchlist.id
+            }
+        } catch {
+            print("❌ Erreur lors de la récupération/création de la watchlist: \(error)")
+            return nil
+        }
+    }
+    
+    /**
+     * Ajoute un film à la watchlist "watchlist" (créée automatiquement si nécessaire)
+     */
+    func addMovieToWatchlist(movieId: String) async {
+        do {
+            // Obtenir ou créer la watchlist "watchlist"
+            guard let watchlistId = await getOrCreateWatchlist() else {
+                print("❌ Impossible d'obtenir l'ID de la watchlist")
+                return
+            }
+            
+            // Ajouter le film en utilisant l'ID de la watchlist
+            _ = try await recommendationService.addMovieToWatchlist(
+                movieId: movieId,
+                watchlistId: watchlistId,
+                watchlistName: nil
+            )
+            print("✅ Film ajouté à la watchlist 'watchlist' (ID: \(watchlistId))")
+        } catch {
+            print("❌ Erreur lors de l'ajout à la watchlist: \(error)")
+        }
     }
     
     // Helper pour précharger le film suivant en excluant certains IDs

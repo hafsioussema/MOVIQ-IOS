@@ -540,11 +540,7 @@ struct MovieRouletteView: View {
                     },
                     onAddToWatchlist: { movie in
                         Task {
-                            let watchlistViewModel = WatchlistViewModel()
-                            await watchlistViewModel.addMovieToWatchlist(
-                                movieId: movie.id,
-                                watchlistName: "watchlist"
-                            )
+                            await viewModel.addMovieToWatchlist(movieId: movie.id)
                         }
                     }
                 )
