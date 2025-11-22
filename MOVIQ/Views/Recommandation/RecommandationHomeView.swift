@@ -284,6 +284,17 @@ struct RecommandationHomeView: View {
                             )
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
+                        
+                        NavigationLink(destination: RouletteEntryView()) {
+                            IconFeatureCard(
+                                systemIcon: "die.face.5.fill",
+                                title: "Roulette",
+                                subtitle: "Swipe & discover",
+                                gradient: [Color(hex: "6B4CE5"), Color(hex: "1a1a2e")],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
                     }
                     .padding(.horizontal, 20)
                     .opacity(isAppeared ? 1 : 0)
