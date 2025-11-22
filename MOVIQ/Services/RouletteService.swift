@@ -117,6 +117,20 @@ class RouletteService {
         )
     }
     
+    // MARK: - Reset Swipes
+    func resetSwipes() async throws -> Bool {
+        struct ResetResponse: Codable {
+            let success: Bool
+            let message: String
+        }
+        
+        let response: ResetResponse = try await makeRequest(
+            endpoint: "/roulette/reset",
+            method: "POST"
+        )
+        return response.success
+    }
+    
     // MARK: - Get Preference Insights
     func getPreferenceInsights() async throws -> PreferenceInsights? {
         do {

@@ -184,10 +184,11 @@ class RecommendationService {
         return movies
     }
     
-    // MARK: - Get AI Recommendations for Surprise Box
+    // MARK: - Get AI Recommendations for Surprise Box (basées sur l'analyse IA de la roulette)
     func getAIRecommendations(limit: Int = 5) async throws -> [Movie] {
+        // Utiliser l'endpoint spécifique de la roulette qui utilise l'analyse IA des swipes
         let movies: [Movie] = try await makeRequest(
-            endpoint: "/recommendations/personalized/advanced?limit=\(limit)",
+            endpoint: "/roulette/recommendations?limit=\(limit)",
             method: "GET"
         )
         return movies

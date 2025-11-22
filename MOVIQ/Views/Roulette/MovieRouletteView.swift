@@ -254,21 +254,49 @@ struct MovieRouletteView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             
-            Text("MOVIQ n’a plus de suggestions basées sur vos filtres actuels.\nEssayez plus tard ou modifiez vos critères.")
+            Text("MOVIQ n'a plus de suggestions basées sur vos filtres actuels.\nEssayez plus tard ou modifiez vos critères.")
                 .font(.system(size: 13))
                 .foregroundColor(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             
-            Button(action: { dismiss() }) {
+            HStack(spacing: 12) {
+            Button(action: {
+                Task {
+                    // Réinitialiser les swipes dans la base de données
+                    await viewModel.resetSwipes()
+                    // Fermer la roulette
+                    dismiss()
+                }
+            }) {
                 Text("Retour")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.white)
-                    .padding(.horizontal, 32)
+                    .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(Color(hex: "6B4CE5"))
                     .cornerRadius(14)
             }
+                
+                Button(action: {
+                    Task {
+                        await viewModel.resetSwipes()
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text("Réinitialiser")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Color(hex: "FF6B6B"))
+                    .cornerRadius(14)
+                }
+            }
+            .padding(.horizontal, 32)
             .padding(.top, 10)
         }
         .padding(24)
@@ -393,7 +421,14 @@ struct MovieRouletteView: View {
                     FloatingLiquidButton(
                         icon: "chevron.left",
                         color: Color.black.opacity(0.6),
-                        action: { dismiss() }
+                        action: {
+                            // Réinitialiser les swipes dans la base de données
+                            Task {
+                                await viewModel.resetSwipes()
+                                // Fermer la roulette
+                                dismiss()
+                            }
+                        }
                     )
                     
                     if viewModel.sessionStats.totalSwipes > 0 {
@@ -424,6 +459,19 @@ struct MovieRouletteView: View {
                                             await viewModel.analyzePreferences()
                                         }
                                     }
+                                }
+                            }
+                        )
+                    }
+                    
+                    // Bouton de réinitialisation (visible si l'utilisateur a des swipes)
+                    if viewModel.totalSwipes > 0 {
+                        FloatingLiquidButton(
+                            icon: "arrow.clockwise",
+                            color: Color(hex: "FF6B6B").opacity(0.6),
+                            action: {
+                                Task {
+                                    await viewModel.resetSwipes()
                                 }
                             }
                         )
@@ -523,7 +571,7 @@ struct MovieRouletteView: View {
                         if viewModel.preferenceInsights == nil {
                             await viewModel.loadPreferenceInsights()
                         }
-                        await viewModel.loadAIRecommendations(limit: 5)
+                        await viewModel.loadAIRecommendations(limit: 18) // Augmenter à 8 films pour avoir plus de variété
                         try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 secondes
                         showSurpriseBox = true
                     }
@@ -540,10 +588,129 @@ struct MovieRouletteView: View {
                     },
                     onAddToWatchlist: { movie in
                         Task {
-                            await viewModel.addMovieToWatchlist(movieId: movie.id)
+                            await viewModel.addMovieToWatchlist(movieId: movie.id, movieTitle: movie.title)
                         }
                     }
                 )
+            }
+        }
+        .overlay(alignment: .top) {
+            if let message = viewModel.watchlistMessage {
+                // Extraire le titre du film du message
+                let title = message.replacingOccurrences(of: "✅ ", with: "")
+                    .replacingOccurrences(of: " ajouté à 'Ma Watchlist'", with: "")
+                WatchlistSuccessNotification(movieTitle: title) {
+                    viewModel.clearWatchlistMessage()
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Watchlist Success Notification
+
+struct WatchlistSuccessNotification: View {
+    let movieTitle: String
+    let onDismiss: () -> Void
+    @State private var isVisible = false
+    @State private var iconRotation: Double = 0
+    @State private var checkmarkScale: CGFloat = 0
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Icône animée
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(hex: "FFC107").opacity(0.3),
+                                Color(hex: "FFC107").opacity(0.1)
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 24
+                        )
+                    )
+                    .frame(width: 48, height: 48)
+                
+                Image(systemName: "bookmark.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(Color(hex: "FFC107"))
+                    .rotationEffect(.degrees(iconRotation))
+            }
+            
+            // Message
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Ajouté à Ma Watchlist")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.white)
+                
+                Text(movieTitle)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(Color(hex: "FFC107"))
+                    .lineLimit(1)
+            }
+            
+            Spacer()
+            
+            // Checkmark animé
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundColor(Color(hex: "4CAF50"))
+                .scaleEffect(checkmarkScale)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Color(hex: "1A1A2E"))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: "FFC107").opacity(0.6),
+                                    Color(hex: "6B4CE5").opacity(0.4)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ),
+                            lineWidth: 1.5
+                        )
+                )
+                .shadow(color: Color(hex: "FFC107").opacity(0.3), radius: 20, x: 0, y: 8)
+        )
+        .padding(.horizontal, 20)
+        .padding(.top, 100)
+        .opacity(isVisible ? 1 : 0)
+        .offset(y: isVisible ? 0 : -50)
+        .scaleEffect(isVisible ? 1 : 0.8)
+        .onAppear {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                isVisible = true
+            }
+            
+            // Animation de rotation de l'icône
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.6)) {
+                iconRotation = 360
+            }
+            
+            // Animation du checkmark
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) {
+                    checkmarkScale = 1
+                }
+            }
+            
+            // Auto-dismiss après 3 secondes
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                    isVisible = false
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    onDismiss()
+                }
             }
         }
     }

@@ -27,6 +27,9 @@ class RouletteViewModel: ObservableObject {
     @Published var aiRecommendations: [Movie] = []
     @Published var isLoadingRecommendations = false
     
+    // Message de watchlist pour feedback utilisateur
+    @Published var watchlistMessage: String? = nil
+    
     private let rouletteService = RouletteService.shared
     private let recommendationService = RecommendationService.shared
     
@@ -127,7 +130,7 @@ class RouletteViewModel: ObservableObject {
         
         // Si c'est un swipe vers le haut (saveForLater), ajouter à la watchlist "watchlist"
         if action == .saveForLater {
-            await addMovieToWatchlist(movieId: movie.id)
+            await addMovieToWatchlist(movieId: movie.id, movieTitle: movie.title)
         }
         
         do {
@@ -329,10 +332,11 @@ class RouletteViewModel: ObservableObject {
     /**
      * Ajoute un film à la watchlist "watchlist" (créée automatiquement si nécessaire)
      */
-    func addMovieToWatchlist(movieId: String) async {
+    func addMovieToWatchlist(movieId: String, movieTitle: String? = nil) async {
         do {
             // Obtenir ou créer la watchlist "watchlist"
             guard let watchlistId = await getOrCreateWatchlist() else {
+                watchlistMessage = "❌ Impossible d'ajouter le film"
                 print("❌ Impossible d'obtenir l'ID de la watchlist")
                 return
             }
@@ -343,9 +347,41 @@ class RouletteViewModel: ObservableObject {
                 watchlistId: watchlistId,
                 watchlistName: nil
             )
+            let title = movieTitle ?? "Film"
+            watchlistMessage = "✅ \(title) ajouté à 'Ma Watchlist'"
             print("✅ Film ajouté à la watchlist 'watchlist' (ID: \(watchlistId))")
         } catch {
+            watchlistMessage = "❌ Erreur: \(error.localizedDescription)"
             print("❌ Erreur lors de l'ajout à la watchlist: \(error)")
+        }
+    }
+    
+    func clearWatchlistMessage() {
+        watchlistMessage = nil
+    }
+    
+    // MARK: - Reset Swipes
+    func resetSwipes() async {
+        do {
+            let success = try await rouletteService.resetSwipes()
+            if success {
+                // Réinitialiser les stats locales
+                totalSwipes = 0
+                totalLikes = 0
+                totalDislikes = 0
+                sessionStats = SessionStats()
+                preferenceInsights = nil
+                cachedWatchlistId = nil
+                
+                // Recharger un nouveau film
+                await loadNextMovie()
+                
+                watchlistMessage = "✅ Swipes réinitialisés avec succès"
+                print("✅ Swipes réinitialisés avec succès")
+            }
+        } catch {
+            watchlistMessage = "❌ Erreur: \(error.localizedDescription)"
+            print("❌ Erreur lors de la réinitialisation: \(error)")
         }
     }
     

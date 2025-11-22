@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RouletteEntryView: View {
+    @Environment(\.dismiss) var dismiss
     @State private var showRoulette = false
     @State private var animateIcon = false
     
@@ -144,6 +145,13 @@ struct RouletteEntryView: View {
         }
         .fullScreenCover(isPresented: $showRoulette) {
             MovieRouletteView()
+        }
+        .onChange(of: showRoulette) { isPresented in
+            // Quand MovieRouletteView est fermé (showRoulette devient false),
+            // fermer aussi RouletteEntryView pour revenir à recommendation_home
+            if !isPresented {
+                dismiss()
+            }
         }
     }
 }
