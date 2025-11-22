@@ -184,6 +184,15 @@ class RecommendationService {
         return movies
     }
     
+    // MARK: - Get AI Recommendations for Surprise Box
+    func getAIRecommendations(limit: Int = 5) async throws -> [Movie] {
+        let movies: [Movie] = try await makeRequest(
+            endpoint: "/recommendations/personalized/advanced?limit=\(limit)",
+            method: "GET"
+        )
+        return movies
+    }
+    
     // MARK: - Submit Movie Feedback
     func submitMovieFeedback(movieId: String, feedback: String) async throws -> Bool {
         let feedbackData: [String: Any] = [

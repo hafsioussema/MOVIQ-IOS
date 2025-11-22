@@ -64,7 +64,7 @@ struct Movie: Codable, Identifiable {
     let relevanceScore: Int?
     
     // Propriétés calculées
-    var overview: String { synopsis ?? "Aucune description disponible." }
+    var overview: String { synopsis ?? "No description available." }
     var genres: [String] { genre }
     
     // Initialiseur pour les prévisualisations

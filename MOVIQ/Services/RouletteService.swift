@@ -116,5 +116,31 @@ class RouletteService {
             method: "GET"
         )
     }
+    
+    // MARK: - Get Preference Insights
+    func getPreferenceInsights() async throws -> PreferenceInsights? {
+        do {
+            // L'API retourne directement PreferenceInsights, pas un wrapper
+            let insights: PreferenceInsights = try await makeRequest(
+                endpoint: "/roulette/preferences/insights",
+                method: "GET"
+            )
+            return insights
+        } catch let error as APIError {
+            if case .httpError(let code) = error, code == 404 {
+                return nil // Not enough data
+            }
+            throw error
+        }
+    }
+    
+    // MARK: - Analyze Preferences
+    func analyzePreferences() async throws -> PreferenceInsights {
+        let response: AnalyzePreferencesResponse = try await makeRequest(
+            endpoint: "/roulette/preferences/analyze",
+            method: "POST"
+        )
+        return response.insights
+    }
 }
 

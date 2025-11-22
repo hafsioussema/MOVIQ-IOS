@@ -10,10 +10,45 @@ class RouletteViewModel: ObservableObject {
     @Published var swipeOffset = CGSize.zero
     @Published var rotationAngle: Double = 0
     
+    // Session statistics
+    @Published var totalSwipes = 0
+    @Published var totalLikes = 0
+    @Published var totalDislikes = 0
+    @Published var sessionStats = SessionStats()
+    
+    // Blind mode
+    @Published var blindMode = false
+    
+    // AI Preference Insights
+    @Published var preferenceInsights: PreferenceInsights?
+    @Published var isLoadingInsights = false
+    
+    // AI Recommendations for Surprise Box
+    @Published var aiRecommendations: [Movie] = []
+    @Published var isLoadingRecommendations = false
+    
     private let rouletteService = RouletteService.shared
+    private let recommendationService = RecommendationService.shared
     private var isSwiping = false // Protection contre les swipes simultanés
     private var lastSwipedMovieId: String? // Garder trace du dernier film swipé
     private var lastLoadedMovieId: String? // Garder trace du dernier film chargé (pour éviter les répétitions)
+    
+    // MARK: - Blind Mode
+    func toggleBlindMode() {
+        blindMode.toggle()
+    }
+    
+    // MARK: - Progress
+    func getProgressPercentage() -> Double {
+        let total = totalSwipes
+        switch total {
+        case 0..<5: return Double(total) / 5.0 * 0.2
+        case 5..<10: return 0.2 + (Double(total - 5) / 5.0 * 0.3)
+        case 10..<20: return 0.5 + (Double(total - 10) / 10.0 * 0.3)
+        case 20..<50: return 0.8 + (Double(total - 20) / 30.0 * 0.2)
+        default: return min(1.0, Double(total) / 100.0)
+        }
+    }
     
     func loadNextMovie() async {
         // Empêcher les chargements multiples simultanés
@@ -84,6 +119,20 @@ class RouletteViewModel: ObservableObject {
         let swipedMovieId = movie.id
         lastSwipedMovieId = swipedMovieId
         
+        // Update session stats
+        updateSessionStats(action: action, movie: movie)
+        
+        // Si c'est un swipe vers le haut (saveForLater), ajouter à la watchlist "watchlist"
+        if action == .saveForLater {
+            Task {
+                let watchlistViewModel = WatchlistViewModel()
+                await watchlistViewModel.addMovieToWatchlist(
+                    movieId: movie.id,
+                    watchlistName: "watchlist"
+                )
+            }
+        }
+        
         do {
             // Enregistrer le swipe et obtenir le prochain film
             let next = try await rouletteService.swipeMovie(movieId: movie.id, action: action)
@@ -146,8 +195,8 @@ class RouletteViewModel: ObservableObject {
                 nextMovie = nil // On va précharger un nouveau film
             }
             
-            // Mettre à jour l'affichage
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+            // Mettre à jour l'affichage avec animation fluide
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85, blendDuration: 0.1)) {
                 currentMovie = finalMovie
                 swipeOffset = .zero
                 rotationAngle = 0
@@ -162,14 +211,85 @@ class RouletteViewModel: ObservableObject {
             let generator = UIImpactFeedbackGenerator(style: .medium)
             generator.impactOccurred()
             
+            // Load insights if we have enough swipes
+            if totalSwipes >= 10 && preferenceInsights == nil {
+                await loadPreferenceInsights()
+            }
+            
         } catch {
-            errorMessage = "Erreur lors du swipe"
+            errorMessage = "Error swiping movie"
             print("Error swiping movie: \(error)")
             // En cas d'erreur, réinitialiser les flags
             lastSwipedMovieId = nil
         }
         
         isSwiping = false
+    }
+    
+    // MARK: - Session Stats
+    private func updateSessionStats(action: SwipeAction, movie: Movie) {
+        totalSwipes += 1
+        sessionStats = SessionStats(
+            likes: action == .like ? sessionStats.likes + 1 : sessionStats.likes,
+            dislikes: action == .dislike ? sessionStats.dislikes + 1 : sessionStats.dislikes,
+            saved: action == .saveForLater ? sessionStats.saved + 1 : sessionStats.saved,
+            totalSwipes: totalSwipes,
+            preferredGenres: sessionStats.preferredGenres
+        )
+        
+        if action == .like {
+            totalLikes += 1
+        } else if action == .dislike {
+            totalDislikes += 1
+        }
+    }
+    
+    // MARK: - Preference Insights
+    func loadPreferenceInsights() async {
+        guard !isLoadingInsights else { return }
+        isLoadingInsights = true
+        
+        do {
+            let insights = try await rouletteService.getPreferenceInsights()
+            preferenceInsights = insights
+            print("✅ Insights loaded: \(insights?.preferredGenres.count ?? 0) genres")
+        } catch {
+            print("❌ Error loading insights: \(error)")
+        }
+        
+        isLoadingInsights = false
+    }
+    
+    func analyzePreferences() async {
+        guard !isLoadingInsights else { return }
+        isLoadingInsights = true
+        
+        do {
+            let insights = try await rouletteService.analyzePreferences()
+            preferenceInsights = insights
+            print("✅ Analysis completed: \(insights.preferredGenres.count) genres")
+        } catch {
+            print("❌ Error analyzing preferences: \(error)")
+        }
+        
+        isLoadingInsights = false
+    }
+    
+    // MARK: - Load AI Recommendations
+    func loadAIRecommendations(limit: Int = 5) async {
+        guard !isLoadingRecommendations else { return }
+        isLoadingRecommendations = true
+        
+        do {
+            let movies = try await recommendationService.getAIRecommendations(limit: limit)
+            aiRecommendations = movies
+            print("✅ AI Recommendations loaded: \(movies.count) movies")
+        } catch {
+            print("❌ Error loading AI recommendations: \(error)")
+            aiRecommendations = []
+        }
+        
+        isLoadingRecommendations = false
     }
     
     // Helper pour précharger le film suivant en excluant certains IDs
@@ -204,11 +324,19 @@ class RouletteViewModel: ObservableObject {
     }
     
     func updateDragGesture(_ value: DragGesture.Value) {
+        // Update immédiatement pour une réactivité maximale
         swipeOffset = value.translation
         
-        // Rotation basée sur la translation X
-        let maxRotation: Double = 30
-        rotationAngle = Double(value.translation.width / 15).clamped(to: -maxRotation...maxRotation)
+        // Rotation basée sur la translation X avec courbe plus douce
+        let maxRotation: Double = 25
+        let rotationFactor = value.translation.width / 12
+        rotationAngle = Double(rotationFactor).clamped(to: -maxRotation...maxRotation)
+        
+        // Haptic feedback léger pendant le drag si on dépasse un seuil
+        if abs(value.translation.width) > 80 && abs(value.translation.width) < 120 {
+            let generator = UIImpactFeedbackGenerator(style: .light)
+            generator.impactOccurred()
+        }
     }
     
     func handleSwipeEnd(_ value: DragGesture.Value, movie: Movie) {
@@ -235,22 +363,77 @@ class RouletteViewModel: ObservableObject {
         
         let threshold: CGFloat = 100
         
-        if abs(value.translation.width) > threshold {
-            // Swipe gauche ou droite
+        // Calculer la vélocité pour un swipe plus naturel
+        let velocity = value.predictedEndTranslation.width - value.translation.width
+        let hasEnoughVelocity = abs(velocity) > 500
+        
+        if abs(value.translation.width) > threshold || (abs(value.translation.width) > 50 && hasEnoughVelocity) {
+            // Swipe gauche ou droite - animation de sortie fluide
+            let direction: CGFloat = value.translation.width > 0 ? 1 : -1
+            let screenWidth: CGFloat = UIScreen.main.bounds.width
+            
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                swipeOffset = CGSize(width: direction * screenWidth * 1.5, height: value.translation.height)
+                rotationAngle = Double(direction * 35)
+            }
+            
+            // Swipe après une courte animation
             if value.translation.width > 0 {
                 Task { await swipeMovie(movie, action: .like) }
             } else {
                 Task { await swipeMovie(movie, action: .dislike) }
             }
         } else if value.translation.height < -threshold {
-            // Swipe haut
+            // Swipe haut - animation de sortie fluide
+            let screenHeight: CGFloat = UIScreen.main.bounds.height
+            
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                swipeOffset = CGSize(width: value.translation.width, height: -screenHeight * 1.5)
+            }
+            
             Task { await swipeMovie(movie, action: .saveForLater) }
         } else {
-            // Retour à la position initiale si le swipe n'est pas assez fort
-            withAnimation(.spring()) {
+            // Retour à la position initiale si le swipe n'est pas assez fort - animation fluide
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8, blendDuration: 0.1)) {
                 swipeOffset = .zero
                 rotationAngle = 0
             }
+        }
+    }
+    
+    // MARK: - Button Swipe (with animation)
+    func swipeMovieWithAnimation(action: SwipeAction) {
+        guard let movie = currentMovie else {
+            print("⚠️ Aucun film actuel pour le swipe")
+            return
+        }
+        
+        // Vérifier qu'un swipe n'est pas déjà en cours
+        guard !isSwiping else {
+            print("⚠️ Swipe déjà en cours, ignoré")
+            return
+        }
+        
+        // Vérifier que le film n'a pas déjà été swipé récemment
+        if let lastSwipedId = lastSwipedMovieId, lastSwipedId == movie.id {
+            print("⚠️ Film \(movie.id) déjà swipé récemment, ignoré")
+            return
+        }
+        
+        let direction: CGFloat = action == .like ? 1 : -1
+        let screenWidth: CGFloat = UIScreen.main.bounds.width
+        
+        // Animation de sortie
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            swipeOffset = CGSize(width: direction * screenWidth * 1.5, height: 0)
+            rotationAngle = Double(direction * 35)
+        }
+        
+        // Swipe après une courte animation (même timing que le swipe manuel)
+        Task {
+            // Attendre un peu pour que l'animation commence (même timing que handleSwipeEnd)
+            try? await Task.sleep(nanoseconds: 150_000_000) // 0.15 secondes
+            await swipeMovie(movie, action: action)
         }
     }
 }

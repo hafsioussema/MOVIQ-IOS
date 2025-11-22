@@ -863,7 +863,7 @@ struct RecommandationHomeView: View {
         case "science fiction":
             return "sparkles"
         case "horror":
-            return "skull.fill"
+            return "eye.fill"
         case "animation":
             return "star.fill"
         default:
