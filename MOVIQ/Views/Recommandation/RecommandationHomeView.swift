@@ -5,6 +5,8 @@ struct RecommandationHomeView: View {
     @StateObject private var viewModel = RecommendationViewModel()
     @State private var showSettingsAlert = false
     @State private var isAppeared = false
+    @State private var dailyTrailers: [DailyTrailer] = []
+    @State private var isLoadingTrailers = false
     var embeddedInMainView: Bool = false
     
     // Enhanced gradients with more depth
@@ -76,8 +78,27 @@ struct RecommandationHomeView: View {
             viewModel.getUserTasteProfile()
             viewModel.getViewingStatistics()
             viewModel.getTrendingMovies(timeframe: "week", limit: 5)
+            loadDailyTrailers()
             withAnimation(.easeOut(duration: 0.5)) {
                 isAppeared = true
+            }
+        }
+    }
+    
+    private func loadDailyTrailers() {
+        isLoadingTrailers = true
+        Task {
+            do {
+                let trailers: [DailyTrailer] = try await APIService.shared.makeRequest(endpoint: "/api/recommendations/trailers/daily?limit=10")
+                await MainActor.run {
+                    self.dailyTrailers = trailers
+                    self.isLoadingTrailers = false
+                }
+            } catch {
+                print("❌ Error loading daily trailers: \(error)")
+                await MainActor.run {
+                    self.isLoadingTrailers = false
+                }
             }
         }
     }
@@ -297,6 +318,13 @@ struct RecommandationHomeView: View {
                         .opacity(isAppeared ? 1 : 0)
                         .offset(y: isAppeared ? 0 : 30)
                         .animation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.5), value: isAppeared)
+                    
+                    // Daily Trailers Section
+                    dailyTrailersSection()
+                        .padding(.top, 16)
+                        .opacity(isAppeared ? 1 : 0)
+                        .offset(y: isAppeared ? 0 : 30)
+                        .animation(Animation.spring(response: 0.7, dampingFraction: 0.8).delay(0.55), value: isAppeared)
                     
                     Spacer()
                         .frame(height: embeddedInMainView ? 90 : 110)
@@ -830,6 +858,131 @@ struct RecommandationHomeView: View {
         default:
             return "film"
         }
+    }
+    
+    // MARK: - Daily Trailers Section
+    private func dailyTrailersSection() -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "play.circle.fill")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [.red, .orange],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                
+                Text("Bande-annonces du jour")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            
+            if isLoadingTrailers || dailyTrailers.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 16) {
+                        ForEach(0..<3) { _ in
+                            trailerCardPlaceholder()
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 16) {
+                        ForEach(dailyTrailers) { trailer in
+                            NavigationLink(destination: MovieDetailView(movie: Movie(
+                                id: trailer.movieId,
+                                title: trailer.movieTitle,
+                                overview: nil,
+                                genres: [],
+                                duration: nil,
+                                releaseDate: trailer.movieReleaseDate,
+                                posterPath: trailer.moviePoster,
+                                backdropPath: trailer.movieBackdrop,
+                                rating: trailer.movieRating
+                            ))) {
+                                trailerCard(trailer: trailer)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+        }
+    }
+    
+    private func trailerCard(trailer: DailyTrailer) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ZStack(alignment: .bottomLeading) {
+                if let thumbnailUrl = URL(string: trailer.trailerThumbnail) {
+                    AsyncImage(url: thumbnailUrl) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 280, height: 160)
+                                .clipped()
+                        default:
+                            Rectangle()
+                                .fill(Color.gray.opacity(0.3))
+                                .frame(width: 280, height: 160)
+                        }
+                    }
+                } else {
+                    Rectangle()
+                        .fill(Color.gray.opacity(0.3))
+                        .frame(width: 280, height: 160)
+                }
+                
+                Rectangle()
+                    .fill(Color.black.opacity(0.3))
+                    .frame(width: 280, height: 160)
+                
+                Image(systemName: "play.circle.fill")
+                    .font(.system(size: 48))
+                    .foregroundColor(.white)
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(trailer.movieTitle)
+                        .font(.subheadline)
+                        .fontWeight(.bold)
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    Text(trailer.trailerName)
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.white.opacity(0.8))
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .background(
+                    LinearGradient(
+                        gradient: Gradient(colors: [Color.clear, Color.black.opacity(0.8)]),
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            }
+            .cornerRadius(12)
+        }
+    }
+    
+    private func trailerCardPlaceholder() -> some View {
+        Rectangle()
+            .fill(Color.gray.opacity(0.3))
+            .frame(width: 280, height: 160)
+            .cornerRadius(12)
+            .overlay(
+                ProgressView()
+                    .tint(.white.opacity(0.5))
+            )
     }
 }
 

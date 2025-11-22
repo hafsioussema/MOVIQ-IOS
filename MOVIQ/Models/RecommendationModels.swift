@@ -533,3 +533,46 @@ struct WatchProviderRegion: Codable {
     let rent: [WatchProvider]?
     let buy: [WatchProvider]?
 }
+
+// MARK: - Movie Video/Trailer
+struct MovieVideo: Codable, Identifiable {
+    let id: String
+    let key: String
+    let name: String
+    let site: String
+    let type: String
+    let size: Int?
+    let official: Bool
+    let publishedAt: String?
+    let youtubeUrl: String?
+    let thumbnailUrl: String?
+    
+    var embedUrl: String {
+        return "https://www.youtube.com/embed/\(key)"
+    }
+}
+
+struct MovieVideosResponse: Codable {
+    let videos: [MovieVideo]
+    let trailers: [MovieVideo]
+    let teasers: [MovieVideo]
+    let mainTrailer: MovieVideo?
+}
+
+// MARK: - Daily Trailer
+struct DailyTrailer: Codable, Identifiable {
+    let movieId: String
+    let movieTitle: String
+    let moviePoster: String?
+    let movieBackdrop: String?
+    let movieRating: Double
+    let movieReleaseDate: String?
+    let trailerId: String
+    let trailerKey: String
+    let trailerName: String
+    let trailerThumbnail: String
+    let youtubeUrl: String
+    let publishedAt: String?
+    
+    var id: String { movieId }
+}

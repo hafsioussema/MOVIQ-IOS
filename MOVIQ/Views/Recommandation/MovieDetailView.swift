@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import WebKit
 
 struct MovieDetailView: View {
     let movie: Movie
@@ -78,6 +79,8 @@ struct MovieDetailView: View {
                 }
                 // Load watch providers
                 await movieDetailsViewModel.loadWatchProviders(movieId: movie.id)
+                // Load movie videos/trailers
+                await movieDetailsViewModel.loadMovieVideos(movieId: movie.id)
                 // Load Rotten Tomatoes reviews
                 let year = extractYear(from: movie.releaseDate)
                 await movieDetailsViewModel.loadRottenTomatoesReviews(movieTitle: movie.title, year: year)
@@ -269,6 +272,11 @@ struct MovieDetailView: View {
         switch selectedTab {
         case 0: // Synopsis
             VStack(alignment: .leading, spacing: 15) {
+                // Trailer section
+                if let mainTrailer = movieDetailsViewModel.movieVideos?.mainTrailer {
+                    TrailerPlayerView(trailer: mainTrailer)
+                }
+                
                 Text("Synopsis")
                     .font(.title3)
                     .fontWeight(.semibold)
@@ -990,6 +998,195 @@ struct RoundedCorner: Shape {
             cornerRadii: CGSize(width: radius, height: radius)
         )
         return Path(path.cgPath)
+    }
+}
+
+// MARK: - Trailer Player View
+struct TrailerPlayerView: View {
+    let trailer: MovieVideo
+    @State private var showPlayer = false
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Bande-annonce")
+                .font(.title3)
+                .fontWeight(.semibold)
+                .foregroundColor(.white)
+            
+            if showPlayer {
+                // YouTube Player embedded
+                ZStack(alignment: .topTrailing) {
+                    YouTubeWebView(videoKey: trailer.key)
+                        .frame(height: 220)
+                        .cornerRadius(12)
+                    
+                    VStack {
+                        Spacer()
+                        HStack {
+                            // Fallback button to open YouTube
+                            Button(action: {
+                                if let url = URL(string: trailer.youtubeUrl ?? "https://www.youtube.com/watch?v=\(trailer.key)") {
+                                    UIApplication.shared.open(url)
+                                }
+                            }) {
+                                Text("Ouvrir sur YouTube")
+                                    .font(.caption)
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(Color.black.opacity(0.6))
+                                    .cornerRadius(8)
+                            }
+                            .padding(.leading, 8)
+                            .padding(.bottom, 8)
+                            
+                            Spacer()
+                        }
+                    }
+                    
+                    // Close button
+                    Button(action: {
+                        showPlayer = false
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 28))
+                            .foregroundColor(.white)
+                            .background(Color.black.opacity(0.6))
+                            .clipShape(Circle())
+                    }
+                    .padding(8)
+                }
+            } else {
+                // Thumbnail with play button
+                Button(action: {
+                    showPlayer = true
+                }) {
+                    ZStack(alignment: .bottomLeading) {
+                        // Thumbnail
+                        if let thumbnailUrl = trailer.thumbnailUrl, let url = URL(string: thumbnailUrl) {
+                            AsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(height: 200)
+                                        .clipped()
+                                default:
+                                    Rectangle()
+                                        .fill(Color.gray.opacity(0.3))
+                                        .frame(height: 200)
+                                }
+                            }
+                        } else {
+                            Rectangle()
+                                .fill(Color.gray.opacity(0.3))
+                                .frame(height: 200)
+                        }
+                        
+                        // Overlay
+                        Rectangle()
+                            .fill(Color.black.opacity(0.3))
+                            .frame(height: 200)
+                        
+                        // Play button
+                        Image(systemName: "play.circle.fill")
+                            .font(.system(size: 64))
+                            .foregroundColor(.white)
+                        
+                        // Trailer name
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(trailer.name)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(
+                            LinearGradient(
+                                gradient: Gradient(colors: [Color.clear, Color.black.opacity(0.8)]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    }
+                    .cornerRadius(12)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - YouTube WebView
+struct YouTubeWebView: UIViewRepresentable {
+    let videoKey: String
+    
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.preferences.javaScriptEnabled = true
+        configuration.allowsAirPlayForMediaPlayback = true
+        
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = context.coordinator
+        webView.scrollView.isScrollEnabled = false
+        webView.isOpaque = false
+        webView.backgroundColor = .black
+        
+        // Use youtube-nocookie.com for better embedding support
+        let embedUrl = "https://www.youtube-nocookie.com/embed/\(videoKey)?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&controls=1&fs=1&iv_load_policy=3&origin=https://www.youtube.com"
+        
+        // Load HTML with iframe instead of direct embed URL
+        let htmlString = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+            <style>
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+                iframe { width: 100%; height: 100%; border: none; display: block; position: absolute; top: 0; left: 0; }
+            </style>
+        </head>
+        <body>
+            <iframe 
+                src="\(embedUrl)" 
+                frameborder="0" 
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture" 
+                allowfullscreen>
+            </iframe>
+        </body>
+        </html>
+        """
+        
+        webView.loadHTMLString(htmlString, baseURL: URL(string: "https://www.youtube-nocookie.com"))
+        
+        return webView
+    }
+    
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        // No update needed
+    }
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+    
+    class Coordinator: NSObject, WKNavigationDelegate {
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            // Video loaded successfully
+        }
+        
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            print("❌ YouTube WebView error: \(error.localizedDescription)")
+        }
+        
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            print("❌ YouTube WebView provisional error: \(error.localizedDescription)")
+        }
     }
 }
 

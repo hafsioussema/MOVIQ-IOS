@@ -10,6 +10,8 @@ class MovieDetailsViewModel: ObservableObject {
     @Published var rottenTomatoesData: RottenTomatoesData?
     @Published var isLoadingRottenTomatoes = false
     @Published var rottenTomatoesError: String?
+    @Published var movieVideos: MovieVideosResponse?
+    @Published var isLoadingVideos = false
     
     private let apiService = APIService.shared
     
@@ -61,5 +63,19 @@ class MovieDetailsViewModel: ObservableObject {
         }
         
         isLoadingRottenTomatoes = false
+    }
+    
+    func loadMovieVideos(movieId: String) async {
+        isLoadingVideos = true
+        
+        do {
+            let videos: MovieVideosResponse = try await apiService.makeRequest(endpoint: "/api/recommendations/videos/\(movieId)")
+            self.movieVideos = videos
+            print("✅ Loaded movie videos - \(videos.videos.count) videos, \(videos.trailers.count) trailers")
+        } catch {
+            print("❌ Error loading movie videos: \(error)")
+        }
+        
+        isLoadingVideos = false
     }
 }
