@@ -11,17 +11,55 @@ struct VisionView: View {
             VideoBackgroundView(videoName: "background_video")
                 .ignoresSafeArea()
             
+            // Overlay gradient for cinema effect
+            LinearGradient(
+                gradient: Gradient(colors: [
+                    Color(red: 0.02, green: 0.01, blue: 0.09).opacity(0.8),
+                    Color(red: 0.02, green: 0.01, blue: 0.09).opacity(0.65),
+                    Color.black.opacity(0.5)
+                ]),
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            
+            // Vision Background Aura
+            VisionBackgroundAura()
+                .padding(.top, 80)
+                .allowsHitTesting(false)
+            
             // Content
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 20) {
+                VStack(spacing: 24) {
                     headerSection
                     analysisTypeSelector
                     imageSection
-                    analysisResults
+                    
+                    // Analysis results
+                    if viewModel.confidence > 0 {
+                        analysisResults
+                    }
+                    
+                    // Info and error messages
                     infoSection
                     errorSection
-                    validationModal
+                    
+                    // Suggested movies or loading state
+                    if viewModel.isLoadingMovies {
+                        loadingMoviesSection
+                    } else if !viewModel.suggestedMovies.isEmpty {
+                        suggestedMoviesSection
+                    } else if !viewModel.isLoadingMovies && viewModel.confidence > 0 && viewModel.analysisType == "actor" {
+                        EmptyActorStateView()
+                            .padding(.horizontal, 20)
+                    }
                 }
+                .padding(.bottom, 80)
+            }
+            
+            // Validation modal overlay
+            if viewModel.showValidationPrompt {
+                validationModal
             }
         }
     }
@@ -30,152 +68,207 @@ struct VisionView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(Color.primaryPurple.opacity(0.15))
-                        .frame(width: 56, height: 56)
-
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 36, weight: .bold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.primaryPurple, .purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
+                // Animated pulsing icon (like Android)
+                AnimatedVisionIcon()
+                
+                Spacer().frame(width: 4)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Image Analysis")
-                        .font(.system(size: 30, weight: .black, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.white, .white.opacity(0.9)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .shadow(color: .black.opacity(0.4), radius: 4, x: 0, y: 2)
+                    Text("MOVIQ Vision")
+                        .font(.system(size: 28, weight: .black))
+                        .foregroundColor(.white)
 
-                    Text("Detect actors and movies")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.primaryPurple.opacity(0.9))
+                    Text("AI-powered image understanding")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.8))
                 }
             }
+            
+            Spacer().frame(height: 8)
+            
+            Text("Drop an image, let MOVIQ guess the mood, actors & movies and craft the perfect recommendations.")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(.white.opacity(0.7))
+                .padding(.leading, 20)
+                .padding(.trailing, 20)
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
-        .padding(.top, 28)
+        .padding(.top, 18)
         .padding(.bottom, 18)
     }
 
+    // MARK: - Animated Vision Icon Helper
+    // Note: AnimatedVisionIcon is defined outside as a separate struct below
+}
+
+// MARK: - AnimatedVisionIcon
+struct AnimatedVisionIcon: View {
+    @State private var pulse: CGFloat = 0.9
+    
+    var body: some View {
+        ZStack {
+            // Outer glow
+            Circle()
+                .fill(
+                    RadialGradient(
+                        gradient: Gradient(colors: [
+                            Color.cyan.opacity(0.45),
+                            Color.clear
+                        ]),
+                        center: .center,
+                        startRadius: 10,
+                        endRadius: 30
+                    )
+                )
+                .frame(width: 60, height: 60)
+            
+            // Inner circle
+            Circle()
+                .fill(Color.cyan.opacity(0.18))
+                .frame(width: 46, height: 46)
+            
+            // Icon
+            Image(systemName: "sparkles")
+                .font(.system(size: 26, weight: .bold))
+                .foregroundColor(Color.cyan)
+        }
+        .scaleEffect(pulse)
+        .onAppear {
+            withAnimation(
+                Animation.easeInOut(duration: 1.8)
+                    .repeatForever(autoreverses: true)
+            ) {
+                pulse = 1.1
+            }
+        }
+    }
+}
+
+// MARK: - VisionView Extension for UI Components
+extension VisionView {
     // MARK: - Selector
     private var analysisTypeSelector: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image(systemName: "square.grid.2x2")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.primaryPurple, .purple],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                ZStack {
+                    Circle()
+                        .fill(Color.purple.opacity(0.2))
+                        .frame(width: 32, height: 32)
+                    
+                    Image(systemName: "square.grid.2x2")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(Color(red: 0.70, green: 0.62, blue: 1.0))
+                }
 
                 Text("Analysis Type")
-                    .font(.system(size: 20, weight: .black))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.white, .white.opacity(0.9)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundColor(.white)
             }
             .padding(.horizontal, 20)
 
             HStack(spacing: 12) {
-                ForEach(viewModel.analysisTypes, id: \.self) { type in
-                    Button(action: {
-                        viewModel.setAnalysisType(type)
-                    }) {
-                        HStack(spacing: 10) {
-                            Image(systemName: type == "actor" ? "person.crop.circle.fill" : "film.fill")
-                                .font(.system(size: 20, weight: .bold))
-                                .foregroundColor(.white)
-                            
-                            Text(type.capitalized)
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundColor(.white)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .padding(.horizontal, 16)
-                        .background(
-                            Group {
-                                if viewModel.analysisType == type {
-                                    RoundedRectangle(cornerRadius: 14)
-                                        .fill(
-                                            LinearGradient(
-                                                colors: [
-                                                    Color.primaryPurple.opacity(0.3),
-                                                    Color.purple.opacity(0.2)
-                                                ],
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            )
-                                        )
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 14)
-                                                .stroke(
-                                                    LinearGradient(
-                                                        colors: [
-                                                            Color.primaryPurple.opacity(0.6),
-                                                            Color.purple.opacity(0.4)
-                                                        ],
-                                                        startPoint: .topLeading,
-                                                        endPoint: .bottomTrailing
-                                                    ),
-                                                    lineWidth: 2
-                                                )
-                                        )
-                                } else {
-                                    RoundedRectangle(cornerRadius: 14)
-                                        .fill(.ultraThinMaterial.opacity(0.4))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 14)
-                                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
-                                        )
-                                }
-                            }
-                        )
-                        .transition(.scale.combined(with: .opacity))
-                    }
-                    .scaleEffect(viewModel.analysisType == type ? 1.05 : 1.0)
-                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: viewModel.analysisType)
-                }
+                // Actor type
+                analysisTypeChip(
+                    icon: "👤",
+                    label: "Actor",
+                    isSelected: viewModel.analysisType == "actor",
+                    action: { viewModel.setAnalysisType("actor") }
+                )
+                
+                // Movie type
+                analysisTypeChip(
+                    icon: "🎬",
+                    label: "Movie",
+                    isSelected: viewModel.analysisType == "movie",
+                    action: { viewModel.setAnalysisType("movie") }
+                )
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
+        }
+    }
+    
+    // MARK: - Analysis Type Chip
+    private func analysisTypeChip(icon: String, label: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(icon)
+                    .font(.system(size: 20))
+                
+                Text(label)
+                    .font(.system(size: 15, weight: isSelected ? .bold : .semibold))
+                    .foregroundColor(isSelected ? .white : .white.opacity(0.8))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(
+                        isSelected ?
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(0.9),
+                                Color.cyan.opacity(0.9)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ) :
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.06),
+                                Color.white.opacity(0.03)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18)
+                            .stroke(
+                                isSelected ?
+                                Color.white.opacity(0.5) :
+                                Color.white.opacity(0.16),
+                                lineWidth: isSelected ? 1.4 : 1.0
+                            )
+                    )
+            )
         }
     }
 
     // MARK: - Image Section
     private var imageSection: some View {
         VStack(spacing: 16) {
-            if let image = viewModel.selectedImage {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .frame(maxHeight: 240)
-                    .clipped()
-                    .cornerRadius(20)
-            } else {
-                emptyImageState
+            // Image container with scanner overlay
+            GeometryReader { geometry in
+                ZStack {
+                    if let image = viewModel.selectedImage {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geometry.size.width, height: 260)
+                            .clipped()
+                            .cornerRadius(22)
+                        
+                        // Vision Scanner Overlay with face detection
+                        VisionScannerOverlay(
+                            isActive: viewModel.isLoading,
+                            detectedSubjects: viewModel.detectedSubjects,
+                            faceBounds: viewModel.faceBounds,
+                            analysisType: viewModel.analysisType,
+                            containerSize: CGSize(width: geometry.size.width, height: 260)
+                        )
+                        .frame(width: geometry.size.width, height: 260)
+                        .cornerRadius(22)
+                    } else {
+                        emptyImageState
+                            .frame(width: geometry.size.width, height: 260)
+                    }
+                }
             }
+            .frame(height: 260)
 
             imagePickerButton
 
@@ -184,9 +277,26 @@ struct VisionView: View {
             }
         }
         .padding()
-        .background(.ultraThinMaterial)
-        .cornerRadius(14)
-        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 22)
+                .fill(Color.white.opacity(0.05))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22)
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    Color.cyan.opacity(0.2),
+                                    Color.purple.opacity(0.2)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.2
+                        )
+                )
+        )
+        .cornerRadius(22)
+        .padding(.horizontal, 20)
     }
 
     private var emptyImageState: some View {
@@ -287,329 +397,294 @@ struct VisionView: View {
                 viewModel.analyzeImage(image, analysisType: viewModel.analysisType)
             }
         }) {
-            HStack {
+            HStack(spacing: 10) {
                 if viewModel.isLoading {
-                    ProgressView().tint(.white)
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .scaleEffect(0.9)
+                    
                     Text("Analyzing...")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(size: 16, weight: .bold))
                         .foregroundColor(.white)
                 } else {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 18, weight: .bold))
+                    Image(systemName: "sparkles.rectangle.stack")
+                        .font(.system(size: 20, weight: .bold))
                         .foregroundColor(.white)
-                    Text("Analyze Image")
+                    
+                    Text("Analyze Image with MOVIQ AI")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(.white)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 50)
-            .padding(.horizontal)
-            .padding(.vertical, 10)
+            .frame(height: 56)
         }
         .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.primaryPurple.opacity(0.8),
-                            Color.purple.opacity(0.6)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.4),
-                                    Color.white.opacity(0.2)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1.5
-                        )
-                )
-                .shadow(color: Color.primaryPurple.opacity(0.5), radius: 12, x: 0, y: 6)
+            RoundedRectangle(cornerRadius: 18)
+                .fill(Color(red: 0.42, green: 0.30, blue: 0.90))
+                .shadow(color: Color(red: 0.42, green: 0.30, blue: 0.90).opacity(0.5), radius: 18, x: 0, y: 8)
         )
         .disabled(viewModel.isLoading || viewModel.selectedImage == nil)
         .opacity(viewModel.isLoading || viewModel.selectedImage == nil ? 0.6 : 1.0)
-        .padding(.horizontal)
         .scaleEffect(viewModel.isLoading ? 0.98 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: viewModel.isLoading)
     }
 
     // MARK: - Results
     private var analysisResults: some View {
-        Group {
-            if viewModel.confidence > 0 {
-                VStack(alignment: .leading, spacing: 16) {
-                    confidenceSection
-                    detectedItemsSection
-                    suggestedMoviesSection
+        VStack(alignment: .leading, spacing: 18) {
+            // Header
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color.cyan.opacity(0.2))
+                        .frame(width: 32, height: 32)
+                    
+                    Image(systemName: "chart.bar.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(.cyan)
                 }
-                .padding()
-                .background(.ultraThinMaterial)
-                .cornerRadius(14)
-                .padding()
+                
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Vision AI Analysis")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    if !viewModel.mood.isEmpty {
+                        Text("Mood: \(viewModel.mood)")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.white.opacity(0.75))
+                    }
+                }
+            }
+            
+            // Confidence bar
+            if viewModel.confidence > 0 {
+                VStack(spacing: 8) {
+                    HStack {
+                        Text("Confidence")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.8))
+                        
+                        Spacer()
+                        
+                        Text(String(format: "%.0f%%", viewModel.confidence * 100))
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(.cyan)
+                    }
+                    
+                    GeometryReader { geometry in
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(Color.white.opacity(0.08))
+                                .frame(height: 10)
+                            
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(confidenceColor(for: viewModel.confidence))
+                                .frame(width: geometry.size.width * CGFloat(viewModel.confidence), height: 10)
+                        }
+                    }
+                    .frame(height: 10)
+                }
+            }
+            
+            // Detected items
+            detectedItemsSection
+            
+            // Analysis text if available
+            if !viewModel.analysisText.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Analysis")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.8))
+                    
+                    Text(viewModel.analysisText)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineSpacing(4)
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color.white.opacity(0.04))
+                        )
+                }
             }
         }
+        .padding(20)
+        .background(
+            LinearGradient(
+                gradient: Gradient(colors: [
+                    Color(red: 0.11, green: 0.02, blue: 0.13).opacity(0.2),
+                    Color(red: 0.11, green: 0.02, blue: 0.13).opacity(0.4)
+                ]),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+        )
+        .cornerRadius(22)
+        .padding(.horizontal, 20)
     }
-
-    private var confidenceSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: "chart.bar.fill")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(.white)
-
-                Text("Analysis Results")
-                    .font(.system(size: 20, weight: .black))
-                    .foregroundColor(.white)
-            }
-
-            HStack {
-                Text("Confidence")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.8))
-
-                Spacer()
-
-                Text(String(format: "%.0f%%", viewModel.confidence * 100))
-                    .font(.system(size: 24, weight: .black))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.primaryPurple, .purple],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-            }
+    
+    private func confidenceColor(for confidence: Double) -> Color {
+        switch confidence {
+        case 0.8...1.0:
+            return Color(red: 0.06, green: 0.84, blue: 0.52)
+        case 0.5..<0.8:
+            return Color(red: 1.0, green: 0.84, blue: 0.0)
+        default:
+            return Color(red: 1.0, green: 0.09, blue: 0.27)
         }
     }
 
     private var detectedItemsSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(.white)
-
+        VStack(alignment: .leading, spacing: 10) {
+            if !viewModel.detectedItems.isEmpty {
                 Text("Detected Items")
-                    .font(.system(size: 20, weight: .black))
-                    .foregroundColor(.white)
-            }
-
-            // Mise en valeur des éléments détectés - c'est l'élément le plus important
-            ForEach(viewModel.detectedItems, id: \.self) { item in
-                HStack(spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundColor(.white)
-                    
-                    Text(item)
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.white, .white.opacity(0.95)],
-                                startPoint: .leading,
-                                endPoint: .trailing
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.8))
+                
+                // Display detected items as chips
+                FlowLayout(spacing: 10) {
+                    ForEach(viewModel.detectedItems, id: \.self) { item in
+                        Text(item)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(Color(red: 0.70, green: 0.62, blue: 1.0))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(0.2))
                             )
-                        )
-                        .lineLimit(2)
-                    
-                    Spacer()
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.25),
-                                    Color.white.opacity(0.18)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
+                
+                // Validation button
+                if viewModel.analysisType == "actor" && !viewModel.detectedItems.isEmpty {
+                    Button(action: {
+                        viewModel.showValidationPrompt = true
+                    }) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 20, weight: .bold))
+                            
+                            Text("Validate and Save")
+                                .font(.system(size: 15, weight: .bold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(
                             RoundedRectangle(cornerRadius: 16)
-                                .stroke(
+                                .fill(
                                     LinearGradient(
                                         colors: [
-                                            Color.white.opacity(0.5),
-                                            Color.white.opacity(0.3)
+                                            Color(red: 0.06, green: 0.84, blue: 0.52),
+                                            Color(red: 0.1, green: 0.75, blue: 0.45)
                                         ],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 1.5
+                                    )
                                 )
                         )
-                )
-                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
-            }
-
-            // Validation button
-            if (viewModel.analysisType == "actor" || viewModel.analysisType == "movie") &&
-                !viewModel.detectedItems.isEmpty &&
-                viewModel.confidence > 0.6 {
-
-                Button(action: {
-                    viewModel.showValidationPrompt = true
-                }) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 20, weight: .bold))
-                        Text("Validate and Save")
-                            .font(.system(size: 15, weight: .bold))
                     }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 0.06, green: 0.84, blue: 0.52),
-                                        Color(red: 0.1, green: 0.75, blue: 0.45)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [
-                                                Color.white.opacity(0.4),
-                                                Color.white.opacity(0.2)
-                                            ],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 1.5
-                                    )
-                            )
-                            .shadow(color: Color(red: 0.06, green: 0.84, blue: 0.52).opacity(0.5), radius: 12, x: 0, y: 6)
-                    )
+                    .padding(.top, 8)
                 }
-                .padding(.top, 12)
-                .transition(.scale.combined(with: .opacity))
             }
         }
     }
 
+    // MARK: - Loading Movies Section
+    private var loadingMoviesSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color.red.opacity(0.2))
+                        .frame(width: 32, height: 32)
+                    
+                    Image(systemName: "film.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(Color(red: 1.0, green: 0.32, blue: 0.32))
+                }
+                
+                Text("Suggested Movies")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundColor(.white)
+            }
+            .padding(.horizontal, 20)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 16) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        EnhancedMovieCardPlaceholder()
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+    }
+    
+    // MARK: - Suggested Movies Section
     private var suggestedMoviesSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image(systemName: "film.fill")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(.white)
-
+                ZStack {
+                    Circle()
+                        .fill(Color.red.opacity(0.2))
+                        .frame(width: 32, height: 32)
+                    
+                    Image(systemName: "film.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(Color(red: 1.0, green: 0.32, blue: 0.32))
+                }
+                
                 Text("Suggested Movies")
-                    .font(.system(size: 20, weight: .black))
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundColor(.white)
                 
                 if !viewModel.suggestedMovies.isEmpty {
                     Text("• \(viewModel.suggestedMovies.count)")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.primaryPurple, .purple],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
+                        .foregroundColor(.white.opacity(0.7))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(Color.white.opacity(0.1))
+                                .fill(Color.white.opacity(0.08))
                         )
                 }
             }
-
-            if viewModel.isLoadingMovies {
-                loadingMoviesAnimation
-            } else if viewModel.suggestedMovies.isEmpty {
-                emptyMoviesState
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(viewModel.suggestedMovies, id: \.id) { movie in
-                            NavigationLink(destination: MovieDetailView(movie: movie)) {
-                                VisionMovieCard(movie: movie)
-                            }
-                            .buttonStyle(PlainButtonStyle())
+            .padding(.horizontal, 20)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 16) {
+                    ForEach(viewModel.suggestedMovies, id: \.id) { movie in
+                        NavigationLink(destination: MovieDetailView(movie: movie)) {
+                            VisionMovieCard(movie: movie)
                         }
+                        .buttonStyle(PlainButtonStyle())
                     }
                 }
+                .padding(.horizontal, 20)
             }
         }
-    }
-
-    private var loadingMoviesAnimation: some View {
-        LoadingMoviesView()
-    }
-
-    private var emptyMoviesState: some View {
-        HStack {
-            Spacer()
-            VStack(spacing: 8) {
-                Image(systemName: "film.fill")
-                    .font(.system(size: 36, weight: .bold))
-                    .foregroundColor(.white.opacity(0.6))
-                Text("No movies found")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.8))
-            }
-            Spacer()
-        }
-        .frame(height: 60)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white.opacity(0.05))
-        )
     }
 
     // MARK: - Info Messages
     private var infoSection: some View {
         Group {
             if let info = viewModel.infoMessage {
-                HStack(spacing: 12) {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.primaryPurple, .purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    
-                    Text(info)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.leading)
-                }
-                .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(Color.primaryPurple.opacity(0.12))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(Color.primaryPurple.opacity(0.3), lineWidth: 1.5)
-                        )
+                InfoBanner(
+                    icon: "info.circle.fill",
+                    iconTint: Color.cyan,
+                    backgroundColor: Color.cyan.opacity(0.12),
+                    text: info
                 )
-                .padding(.horizontal, 20)
             }
         }
     }
@@ -618,206 +693,122 @@ struct VisionView: View {
     private var errorSection: some View {
         Group {
             if let error = viewModel.errorMessage {
-                HStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.orange, .yellow],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    
-                    Text(error)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.leading)
-                }
-                .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(Color.orange.opacity(0.12))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(Color.orange.opacity(0.3), lineWidth: 1.5)
-                        )
+                InfoBanner(
+                    icon: "exclamationmark.triangle.fill",
+                    iconTint: Color(red: 1.0, green: 0.09, blue: 0.27),
+                    backgroundColor: Color(red: 1.0, green: 0.09, blue: 0.27).opacity(0.12),
+                    text: error
                 )
-                .padding(.horizontal, 20)
             }
         }
     }
 
     // MARK: - Validation Modal
     private var validationModal: some View {
-        Group {
-            if viewModel.showValidationPrompt {
+        ZStack {
+            Color.black.opacity(0.5)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    viewModel.showValidationPrompt = false
+                }
+            
+            VStack(spacing: 20) {
+                // Icon
                 ZStack {
-                    Color.black.opacity(0.4)
-                        .ignoresSafeArea()
-                    
-                    VStack(spacing: 20) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 52, weight: .bold))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [.primaryPurple, .purple],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        
-                        Text("Validate Detection")
-                            .font(.system(size: 22, weight: .black))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [.white, .white.opacity(0.95)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                        
-                        if let actorName = viewModel.detectedActorName {
-                            VStack(spacing: 8) {
-                                Text("Is this detection correct?")
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundColor(.white.opacity(0.7))
-                                    .multilineTextAlignment(.center)
-                                
-                                Text(actorName)
-                                    .font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(
-                                        LinearGradient(
-                                            colors: [.primaryPurple, .purple],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .multilineTextAlignment(.center)
-                            }
-                        }
-                        
-                        HStack(spacing: 14) {
-                            Button(action: {
-                                viewModel.showValidationPrompt = false
-                            }) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 18, weight: .bold))
-                                    Text("Cancel")
-                                        .font(.system(size: 15, weight: .bold))
-                                }
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 52)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .fill(Color.white.opacity(0.15))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 16)
-                                                .stroke(Color.white.opacity(0.3), lineWidth: 1.5)
-                                        )
-                                )
-                            }
-                            
-                            Button(action: {
-                                if let actorName = viewModel.detectedActorName {
-                                    viewModel.validateFilmDetection(actorName: actorName)
-                                }
-                            }) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .font(.system(size: 18, weight: .bold))
-                                    Text("Validate")
-                                        .font(.system(size: 15, weight: .bold))
-                                }
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 52)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .fill(
-                                            LinearGradient(
-                                                colors: [
-                                                    Color(red: 0.06, green: 0.84, blue: 0.52),
-                                                    Color(red: 0.1, green: 0.75, blue: 0.45)
-                                                ],
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            )
-                                        )
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 16)
-                                                .stroke(Color.white.opacity(0.3), lineWidth: 1.5)
-                                        )
-                                        .shadow(color: Color(red: 0.06, green: 0.84, blue: 0.52).opacity(0.5), radius: 8, x: 0, y: 4)
-                                )
-                            }
-                        }
-                    }
-                    .padding(28)
-                    .background(.ultraThinMaterial)
-                    .cornerRadius(24)
-                    .padding()
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Loading Movies View Component
-struct LoadingMoviesView: View {
-    @State private var isAnimating = false
-    
-    var body: some View {
-        HStack(spacing: 16) {
-            Spacer()
-            
-            Image(systemName: "film.fill")
-                .font(.system(size: 44, weight: .bold))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [.primaryPurple, .purple],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .rotationEffect(.degrees(isAnimating ? 360 : 0))
-                .animation(
-                    Animation.linear(duration: 2.0)
-                        .repeatForever(autoreverses: false),
-                    value: isAnimating
-                )
-            
-            HStack(spacing: 8) {
-                ForEach(0..<3) { index in
                     Circle()
-                        .fill(Color.primaryPurple)
-                        .frame(width: 10, height: 10)
-                        .scaleEffect(isAnimating ? 1.2 : 0.8)
-                        .opacity(isAnimating ? 1.0 : 0.5)
-                        .animation(
-                            Animation.easeInOut(duration: 0.6)
-                                .repeatForever()
-                                .delay(Double(index) * 0.2),
-                            value: isAnimating
-                        )
+                        .fill(Color.cyan.opacity(0.16))
+                        .frame(width: 64, height: 64)
+                    
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundColor(.cyan)
                 }
+                
+                // Title
+                Text("Validate Detection")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(.white)
+                
+                // Content
+                if let actorName = viewModel.detectedActorName {
+                    VStack(spacing: 8) {
+                        Text("Is this detection correct?")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(.white.opacity(0.85))
+                            .multilineTextAlignment(.center)
+                        
+                        Text(actorName)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(.white.opacity(0.85))
+                            .multilineTextAlignment(.center)
+                            .padding(.top, 4)
+                    }
+                }
+                
+                // Buttons
+                HStack(spacing: 12) {
+                    Button(action: {
+                        viewModel.showValidationPrompt = false
+                    }) {
+                        Text("Cancel")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .fill(Color.white.opacity(0.15))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .stroke(Color.white.opacity(0.3), lineWidth: 1.5)
+                                    )
+                            )
+                    }
+                    
+                    Button(action: {
+                        if let actorName = viewModel.detectedActorName {
+                            viewModel.validateFilmDetection(actorName: actorName)
+                        }
+                    }) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 18, weight: .bold))
+                            
+                            Text("Validate")
+                                .font(.system(size: 15, weight: .bold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            Color(red: 0.06, green: 0.84, blue: 0.52),
+                                            Color(red: 0.1, green: 0.75, blue: 0.45)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .shadow(color: Color(red: 0.06, green: 0.84, blue: 0.52).opacity(0.5), radius: 8, x: 0, y: 4)
+                        )
+                    }
+                }
+                .padding(.top, 8)
             }
-            
-            Text("Loading movies...")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.white)
-            
-            Spacer()
-        }
-        .frame(height: 80)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white.opacity(0.1))
-        )
-        .onAppear {
-            isAnimating = true
+            .padding(28)
+            .background(
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(Color(red: 0.10, green: 0.10, blue: 0.18).opacity(0.96))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 24)
+                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+            )
+            .padding(.horizontal, 40)
+            .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
         }
     }
 }

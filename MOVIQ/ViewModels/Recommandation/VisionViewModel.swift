@@ -22,6 +22,7 @@ class VisionViewModel: ObservableObject {
     @Published var detectedActorName: String?
     @Published var detectedSubjects: [FilmSubject] = []
     @Published var showValidationPrompt = false
+    @Published var faceBounds: FaceBounds? = nil
     
     private let recommendationService = RecommendationService.shared
     private let geminiService = GeminiService.shared
@@ -47,11 +48,27 @@ class VisionViewModel: ObservableObject {
                         self.confidence = result.confidence ?? 0.0
                         self.detectedSubjects = result.subjects
                         
+                        // Extract face bounds ONLY for "actor" analysis type
+                        // For "movie", we detect a poster, not a face
+                        if analysisType == "actor" {
+                            // Look for an "actor" subject with bounding_box
+                            if let actorSubject = result.subjects.first(where: { $0.type == "actor" && $0.bounding_box != nil }) {
+                                self.faceBounds = actorSubject.faceBounds
+                                print("✅ Face bounds detected: \(String(describing: self.faceBounds))")
+                            } else {
+                                self.faceBounds = nil
+                                print("⚠️ No actor with bounding box found. Subjects: \(result.subjects.count)")
+                            }
+                        } else {
+                            // For "movie", no face bounds
+                            self.faceBounds = nil
+                        }
+                        
                         // Poster detection
                         if let posterSubject = result.subjects.first(where: { $0.type == "poster" }),
                            let metadata = posterSubject.metadata,
-                           let titleValue = metadata["possible_movie_title"],
-                           case .string(let movieTitle) = titleValue {
+                           let titleAnyCodable = metadata["possible_movie_title"],
+                           case .string(let movieTitle) = titleAnyCodable {
                             
                             // Si l'utilisateur a sélectionné "actor" mais qu'un poster est détecté
                             if analysisType == "actor" {
@@ -397,24 +414,37 @@ class VisionViewModel: ObservableObject {
         detectedActorName = nil
         detectedSubjects.removeAll()
         showValidationPrompt = false
+        faceBounds = nil
     }
     
     // MARK: - Set Analysis Type
     func setAnalysisType(_ type: String) {
-        // Si le type change, supprimer l'image et réinitialiser les états
-        if analysisType != type {
-            selectedImage = nil
-            suggestedMovies.removeAll()
-            detectedItems.removeAll()
-            detectedActorName = nil
-            analysisText = ""
-            errorMessage = nil
-            infoMessage = nil
-            confidence = 0.0
-            detectedSubjects.removeAll()
-            analysisResult = nil
-        }
+        // Si le type change, supprimer l'image et réinitialiser les résultats
+        guard analysisType != type else { return }
+        
+        print("VisionViewModel: setAnalysisType called - current: \(analysisType), new: \(type)")
+        
+        // Supprimer l'image sélectionnée AVANT de changer le type
+        selectedImage = nil
+        
+        // Réinitialiser tous les résultats
+        suggestedMovies.removeAll()
+        detectedItems.removeAll()
+        detectedActorName = nil
+        analysisText = ""
+        errorMessage = nil
+        infoMessage = nil
+        confidence = 0.0
+        detectedSubjects.removeAll()
+        analysisResult = nil
+        faceBounds = nil
+        isLoading = false
+        isLoadingMovies = false
+        
+        // Changer le type APRÈS avoir réinitialisé
         analysisType = type
+        
+        print("VisionViewModel: Analysis type changed to: \(type)")
     }
 }
 

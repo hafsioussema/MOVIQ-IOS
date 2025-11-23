@@ -77,7 +77,7 @@ struct RecommandationHomeView: View {
             viewModel.getUserProfile()
             viewModel.getUserTasteProfile()
             viewModel.getViewingStatistics()
-            viewModel.getTrendingMovies(timeframe: "week", limit: 5)
+            viewModel.getTrendingMovies(timeframe: "week", limit: 20)
             loadDailyTrailers()
             withAnimation(.easeOut(duration: 0.5)) {
                 isAppeared = true
