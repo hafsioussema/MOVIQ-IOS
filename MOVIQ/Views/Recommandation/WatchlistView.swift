@@ -180,9 +180,9 @@ struct WatchlistCard: View {
         .padding()
         .background(Color.white.opacity(0.05))
         .cornerRadius(12)
-        .alert("Supprimer la playlist", isPresented: $showDeleteAlert) {
-            Button("Annuler", role: .cancel) { }
-            Button("Supprimer", role: .destructive) {
+        .alert("Delete playlist", isPresented: $showDeleteAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
                 Task {
                     await viewModel.deleteWatchlist(watchlistId: watchlist.id)
                 }

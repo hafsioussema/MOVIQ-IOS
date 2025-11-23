@@ -12,13 +12,13 @@ struct MovieRouletteView: View {
     @State private var showSurpriseBox = false
     @State private var lastSurpriseBoxShown = 0
     
-    // État pour savoir si on vient de swiper (pour afficher l'animation IA)
+    // State to track if we just swiped (to display AI animation)
     @State private var isSwiping = false
     @State private var lastSwipeAction: SwipeAction? = nil
     
     // MARK: - View Components
     
-    /// Fond cinéma premium, sombre, avec léger halo de projecteur
+    /// Premium cinema background, dark, with subtle projector halo
     private var backgroundView: some View {
         ZStack {
             LinearGradient(
@@ -46,16 +46,16 @@ struct MovieRouletteView: View {
         }
     }
     
-    /// Bandeau IA comme sur Android (cinéma), version iOS
+    /// AI banner like on Android (cinema), iOS version
     private var aiHeader: some View {
         let hasInsights = viewModel.preferenceInsights != nil
         let label: String = {
             if hasInsights && viewModel.totalSwipes >= 10 {
-                return "Profil cinéphile personnalisé activé"
+                return "Personalized cinephile profile activated"
             } else if viewModel.totalSwipes >= 5 {
-                return "MOVIQ apprend votre style de films"
+                return "MOVIQ is learning your movie style"
             } else {
-                return "Commencez à swiper pour entraîner MOVIQ"
+                return "Start swiping to train MOVIQ"
             }
         }()
         
@@ -80,7 +80,7 @@ struct MovieRouletteView: View {
             }
             
             VStack(alignment: .leading, spacing: 2) {
-                Text("MOVIQ · Assistant cinéma IA")
+                Text("MOVIQ · Cinema AI Assistant")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(.white)
                 
@@ -140,15 +140,15 @@ struct MovieRouletteView: View {
         }
     }
     
-    /// Progress bar cinéma (or + violet)
+    /// Cinema progress bar (gold + purple)
     private var progressBarView: some View {
         VStack(spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Profil cinéma en construction")
+                    Text("Cinema profile in progress")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(.white.opacity(0.95))
-                    Text("Plus vous swypez, plus les recommandations s’affinent.")
+                    Text("The more you swipe, the better the recommendations.")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -217,17 +217,17 @@ struct MovieRouletteView: View {
     private var cardsZone: some View {
         ZStack {
             if isSwiping {
-                // Afficher l'animation IA après un swipe
+                // Display AI animation after a swipe
                 AILoadingAnimation(swipeAction: lastSwipeAction)
                     .onChange(of: viewModel.isLoading) { isLoading in
-                        // Réinitialiser quand le chargement est terminé
+                        // Reset when loading is complete
                         if !isLoading && viewModel.currentMovie != nil {
                             isSwiping = false
                             lastSwipeAction = nil
                         }
                     }
                     .onChange(of: viewModel.currentMovie?.id) { _ in
-                        // Réinitialiser quand un nouveau film est chargé
+                        // Reset when a new movie is loaded
                         if viewModel.currentMovie != nil {
                             isSwiping = false
                             lastSwipeAction = nil
@@ -254,7 +254,7 @@ struct MovieRouletteView: View {
                 .tint(Color(hex: "FFD700"))
                 .scaleEffect(1.2)
             
-            Text("MOVIQ analyse les films pour vous...")
+            Text("MOVIQ is analyzing movies for you...")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundColor(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -275,7 +275,7 @@ struct MovieRouletteView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             
-            Text("MOVIQ n'a plus de suggestions basées sur vos filtres actuels.\nEssayez plus tard ou modifiez vos critères.")
+            Text("MOVIQ has no more suggestions based on your current filters.\nTry again later or modify your criteria.")
                 .font(.system(size: 13))
                 .foregroundColor(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -284,13 +284,13 @@ struct MovieRouletteView: View {
             HStack(spacing: 12) {
             Button(action: {
                 Task {
-                    // Réinitialiser les swipes dans la base de données
+                    // Reset swipes in database
                     await viewModel.resetSwipes()
-                    // Fermer la roulette
+                    // Close the roulette
                     dismiss()
                 }
             }) {
-                Text("Retour")
+                Text("Back")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -307,7 +307,7 @@ struct MovieRouletteView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 14, weight: .semibold))
-                        Text("Réinitialiser")
+                        Text("Reset")
                             .font(.system(size: 16, weight: .semibold))
                     }
                     .foregroundColor(.white)
@@ -1086,7 +1086,7 @@ struct CinemaSummarySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Fermer") {
+                    Button("Close") {
                         dismiss()
                     }
                     .foregroundColor(.white)
@@ -1314,7 +1314,7 @@ struct CinemaPreferenceSheet: View {
                                 .font(.system(size: 20, weight: .bold))
                                 .foregroundColor(.white)
                             
-                            Text("Swipez au moins 10 films pour générer votre profil de préférences cinéma avec l’IA.")
+                            Text("Swipe at least 10 movies to generate your cinema preference profile with AI.")
                                 .font(.system(size: 14))
                                 .foregroundColor(.white.opacity(0.75))
                                 .multilineTextAlignment(.center)
@@ -1382,7 +1382,7 @@ struct CinemaPreferenceSheet: View {
                             
                             // Genres préférés
                             if !insights.preferredGenres.isEmpty {
-                                CinemaSectionCard(title: "Genres préférés", emoji: "🎬") {
+                                CinemaSectionCard(title: "Favorite Genres", emoji: "🎬") {
                                     FlexibleChipGrid(items: insights.preferredGenres)
                                 }
                             }
@@ -1418,16 +1418,16 @@ struct CinemaPreferenceSheet: View {
                                 }
                             }
                             
-                            // Époques préférées si dispo
+                            // Preferred eras if available
                             if !insights.preferredEra.isEmpty {
-                                CinemaSectionCard(title: "Époques préférées", emoji: "📅") {
+                                CinemaSectionCard(title: "Preferred Eras", emoji: "📅") {
                                     FlexibleChipGrid(items: insights.preferredEra)
                                 }
                             }
                             
-                            // Suggestions IA
+                            // AI Suggestions
                             if !insights.recommendations.isEmpty {
-                                CinemaSectionCard(title: "Suggestions IA", emoji: "💡") {
+                                CinemaSectionCard(title: "AI Suggestions", emoji: "💡") {
                                     VStack(alignment: .leading, spacing: 8) {
                                         ForEach(insights.recommendations.indices, id: \.self) { index in
                                             Text("• \(insights.recommendations[index])")
@@ -1447,7 +1447,7 @@ struct CinemaPreferenceSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Fermer") {
+                    Button("Close") {
                         dismiss()
                     }
                     .foregroundColor(.white)
@@ -1775,7 +1775,7 @@ struct PreferenceInsightsView: View {
                                 .font(.system(size: 20, weight: .bold))
                                 .foregroundColor(.white)
                             
-                            Text("Swipez au moins 10 films pour générer votre profil de préférences avec l'IA.")
+                            Text("Swipe at least 10 movies to generate your preference profile with AI.")
                                 .font(.system(size: 14))
                                 .foregroundColor(.white.opacity(0.7))
                                 .multilineTextAlignment(.center)

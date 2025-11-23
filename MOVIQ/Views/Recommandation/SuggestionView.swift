@@ -87,7 +87,7 @@ struct SuggestionView: View {
                 HStack(spacing: 8) {
                     ForEach(viewModel.moods, id: \.self) { mood in
                         MoodButton(
-                            title: mood == "all" ? "Tous" : mood.capitalized,
+                            title: mood == "all" ? "All" : mood.capitalized,
                             isSelected: viewModel.selectedMood == mood,
                             action: { viewModel.selectedMood = mood }
                         )
@@ -249,7 +249,7 @@ struct SuggestionView: View {
             // History Section
             if !viewModel.historyOfSuggestions.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Suggestion history")
+                    Text("Suggestion History")
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundColor(.white)

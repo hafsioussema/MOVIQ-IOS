@@ -713,7 +713,7 @@ extension VisionView {
                 }
             
             VStack(spacing: 20) {
-                // Icon
+                // Image container with fixed height
                 ZStack {
                     Circle()
                         .fill(Color.cyan.opacity(0.16))
