@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		4261042B2ED0AE0500120B16 /* YouTubePlayerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4261042A2ED0AE0500120B16 /* YouTubePlayerKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		FAFDEF922EB7D52C008804D2 /* MOVIQ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MOVIQ.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -36,6 +40,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4261042B2ED0AE0500120B16 /* YouTubePlayerKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +83,7 @@
 			);
 			name = MOVIQ;
 			packageProductDependencies = (
+				4261042A2ED0AE0500120B16 /* YouTubePlayerKit */,
 			);
 			productName = MOVIQ;
 			productReference = FAFDEF922EB7D52C008804D2 /* MOVIQ.app */;
@@ -107,6 +113,9 @@
 			);
 			mainGroup = FAFDEF892EB7D52C008804D2;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				426104292ED0AE0500120B16 /* XCRemoteSwiftPackageReference "YouTubePlayerKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = FAFDEF932EB7D52C008804D2 /* Products */;
 			projectDirPath = "";
@@ -339,6 +348,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		426104292ED0AE0500120B16 /* XCRemoteSwiftPackageReference "YouTubePlayerKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SvenTiigi/YouTubePlayerKit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.4;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4261042A2ED0AE0500120B16 /* YouTubePlayerKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 426104292ED0AE0500120B16 /* XCRemoteSwiftPackageReference "YouTubePlayerKit" */;
+			productName = YouTubePlayerKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = FAFDEF8A2EB7D52C008804D2 /* Project object */;
 }
