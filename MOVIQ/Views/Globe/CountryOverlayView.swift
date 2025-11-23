@@ -4,19 +4,21 @@ struct CountryOverlayView: View {
     let country: String
     @Binding var isPresented: Bool
     var onMovieSelected: (Movie) -> Void
+    var onDismiss: (() -> Void)? = nil
     
     @StateObject private var viewModel = CountryMoviesViewModel()
     @State private var offset: CGFloat = UIScreen.main.bounds.height
     
     var body: some View {
         ZStack {
-            // Blur background
-            Color.black.opacity(0.3)
+            // Blur background - More transparent to see globe animation
+            Color.black.opacity(0.2)
                 .ignoresSafeArea()
                 .onTapGesture {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                         isPresented = false
                     }
+                    onDismiss?()
                 }
             
             // Content overlay
@@ -30,9 +32,13 @@ struct CountryOverlayView: View {
                 // Header
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            Text(getCountryFlag(country))
+                                .font(.system(size: 24))
                         Text(country)
                             .font(.title2.bold())
                             .foregroundColor(.white)
+                        }
                         
                         if viewModel.isLoading {
                             Text("Loading movies...")
@@ -51,14 +57,88 @@ struct CountryOverlayView: View {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                             isPresented = false
                         }
+                        onDismiss?()
                     }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
+                        Image(systemName: "xmark")
+                            .font(.title3)
                             .foregroundColor(.white.opacity(0.7))
+                            .frame(width: 32, height: 32)
+                            .background(Color.white.opacity(0.1))
+                            .clipShape(Circle())
                     }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
+                
+                // Top Movie Highlight (if available) - Like Android
+                if !viewModel.isLoading && !viewModel.movies.isEmpty {
+                    let topMovie = viewModel.movies.first!
+                    Button(action: {
+                        onMovieSelected(topMovie)
+                    }) {
+                        HStack(spacing: 12) {
+                            // Poster
+                            AsyncImage(url: URL(string: topMovie.posterUrl ?? "")) { image in
+                                image
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fill)
+                            } placeholder: {
+                                Rectangle()
+                                    .fill(Color.gray.opacity(0.3))
+                                    .overlay(
+                                        Image(systemName: "film")
+                                            .foregroundColor(.white.opacity(0.5))
+                                    )
+                            }
+                            .frame(width: 80, height: 120)
+                            .cornerRadius(12)
+                            
+                            // Info
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 4) {
+                                    Text("⭐ TOP FILM")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundColor(Color(hex: "FFD700"))
+                                }
+                                
+                                Text(topMovie.title)
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(2)
+                                
+                                HStack(spacing: 8) {
+                                    HStack(spacing: 4) {
+                                        Text("⭐")
+                                            .font(.system(size: 14))
+                                        Text(String(format: "%.1f", topMovie.rating))
+                                            .font(.system(size: 14))
+                                            .foregroundColor(.white)
+                                    }
+                                    
+                                    if let releaseDate = topMovie.releaseDate {
+                                        Text("• \(releaseDate)")
+                                            .font(.system(size: 12))
+                                            .foregroundColor(.white.opacity(0.7))
+                                    }
+                                }
+                            }
+                            
+                            Spacer()
+                        }
+                        .padding(16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "#FFD700").opacity(0.2))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Color(hex: "#FFD700").opacity(0.3), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                }
                 
                 // Movies list
                 if viewModel.isLoading {
@@ -78,9 +158,12 @@ struct CountryOverlayView: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 16) {
-                            ForEach(viewModel.movies) { movie in
+                            // Skip first movie if it's shown as Top Film
+                            ForEach(Array(viewModel.movies.enumerated()), id: \.element.id) { index, movie in
+                                if index > 0 {
                                 MovieRowView(movie: movie) {
                                     onMovieSelected(movie)
+                                    }
                                 }
                             }
                         }
@@ -96,21 +179,31 @@ struct CountryOverlayView: View {
             .frame(height: UIScreen.main.bounds.height * 0.7)
             .background(
                 ZStack {
-                    // Blur effect
+                    // Blur effect - More transparent
                     VisualEffectView(effect: UIBlurEffect(style: .dark))
+                        .opacity(0.7)
                     
-                    // Gradient overlay
+                    // Gradient overlay - More transparent to see globe
                     LinearGradient(
                         colors: [
-                            Color.black.opacity(0.8),
-                            Color.black.opacity(0.9)
+                            Color.black.opacity(0.6),
+                            Color.black.opacity(0.75)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 }
             )
-            .cornerRadius(20, corners: [.topLeft, .topRight])
+            .clipShape(
+                UnevenRoundedRectangle(
+                    cornerRadii: .init(
+                        topLeading: 20,
+                        bottomLeading: 0,
+                        bottomTrailing: 0,
+                        topTrailing: 20
+                    )
+                )
+            )
             .offset(y: offset)
         }
         .onAppear {
@@ -126,6 +219,58 @@ struct CountryOverlayView: View {
                 }
             }
         }
+    }
+    
+    private func getCountryFlag(_ country: String) -> String {
+        let flagMap: [String: String] = [
+            "United States": "🇺🇸",
+            "USA": "🇺🇸",
+            "France": "🇫🇷",
+            "United Kingdom": "🇬🇧",
+            "UK": "🇬🇧",
+            "Germany": "🇩🇪",
+            "Italy": "🇮🇹",
+            "Spain": "🇪🇸",
+            "Japan": "🇯🇵",
+            "South Korea": "🇰🇷",
+            "China": "🇨🇳",
+            "India": "🇮🇳",
+            "Canada": "🇨🇦",
+            "Australia": "🇦🇺",
+            "Brazil": "🇧🇷",
+            "Mexico": "🇲🇽",
+            "Russia": "🇷🇺",
+            "South Africa": "🇿🇦",
+            "Nigeria": "🇳🇬",
+            "Egypt": "🇪🇬",
+            "Turkey": "🇹🇷",
+            "Poland": "🇵🇱",
+            "Netherlands": "🇳🇱",
+            "Belgium": "🇧🇪",
+            "Sweden": "🇸🇪",
+            "Norway": "🇳🇴",
+            "Denmark": "🇩🇰",
+            "Finland": "🇫🇮",
+            "Greece": "🇬🇷",
+            "Portugal": "🇵🇹",
+            "Argentina": "🇦🇷",
+            "Chile": "🇨🇱",
+            "Colombia": "🇨🇴",
+            "Thailand": "🇹🇭",
+            "Indonesia": "🇮🇩",
+            "Philippines": "🇵🇭",
+            "Vietnam": "🇻🇳",
+            "Singapore": "🇸🇬",
+            "New Zealand": "🇳🇿",
+            "Ireland": "🇮🇪",
+            "Switzerland": "🇨🇭",
+            "Austria": "🇦🇹",
+            "Israel": "🇮🇱",
+            "Morocco": "🇲🇦",
+            "Algeria": "🇩🇿",
+            "Tunisia": "🇹🇳"
+        ]
+        return flagMap[country] ?? "🌍"
     }
 }
 
