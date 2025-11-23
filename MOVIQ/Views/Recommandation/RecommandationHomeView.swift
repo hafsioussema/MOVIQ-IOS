@@ -285,6 +285,17 @@ struct RecommandationHomeView: View {
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
                         
+                        NavigationLink(destination: GlobeView()) {
+                            IconFeatureCard(
+                                systemIcon: "globe",
+                                title: "Globe",
+                                subtitle: "Explore by country",
+                                gradient: [Color(hex: "00CED1"), Color(hex: "1E90FF")],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
+                        
                         NavigationLink(destination: RouletteEntryView()) {
                             IconFeatureCard(
                                 systemIcon: "die.face.5.fill",
