@@ -1,24 +1,24 @@
 {
-  "originHash" : "2689f9e2586b55228eed3965e4be842c098dfc484978323bb9dc0de25d79665c",
-  "pins" : [
+  "originHash": "838cedc1ff704f14426befc05257203bf3aaf397162004377a05b8e903ad2a57",
+  "pins": [
     {
-      "identity" : "lottie-spm",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/airbnb/lottie-spm",
-      "state" : {
-        "revision" : "04f2fd18cc9404a0a0917265a449002674f24ec9",
-        "version" : "4.5.2"
-  "originHash" : "838cedc1ff704f14426befc05257203bf3aaf397162004377a05b8e903ad2a57",
-  "pins" : [
+      "identity": "lottie-spm",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/airbnb/lottie-spm",
+      "state": {
+        "revision": "04f2fd18cc9404a0a0917265a449002674f24ec9",
+        "version": "4.5.2"
+      }
+    },
     {
-      "identity" : "youtubeplayerkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SvenTiigi/YouTubePlayerKit.git",
-      "state" : {
-        "revision" : "0f9a98c58462686afc7d3a1355baf21f07e5d330",
-        "version" : "2.0.4"
+      "identity": "youtubeplayerkit",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/SvenTiigi/YouTubePlayerKit.git",
+      "state": {
+        "revision": "0f9a98c58462686afc7d3a1355baf21f07e5d330",
+        "version": "2.0.4"
       }
     }
   ],
-  "version" : 3
+  "version": 3
 }
