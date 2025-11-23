@@ -3,7 +3,7 @@ import SwiftUI
 struct CountryOverlayView: View {
     let country: String
     @Binding var isPresented: Bool
-    var onMovieSelected: (String) -> Void
+    var onMovieSelected: (Movie) -> Void
     
     @StateObject private var viewModel = CountryMoviesViewModel()
     @State private var offset: CGFloat = UIScreen.main.bounds.height
@@ -80,7 +80,7 @@ struct CountryOverlayView: View {
                         LazyVStack(spacing: 16) {
                             ForEach(viewModel.movies) { movie in
                                 MovieRowView(movie: movie) {
-                                    onMovieSelected(movie.id)
+                                    onMovieSelected(movie)
                                 }
                             }
                         }

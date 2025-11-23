@@ -5,6 +5,8 @@ struct GlobeView: View {
     @StateObject private var viewModel = GlobeViewModel()
     @State private var selectedCountry: String? = nil
     @State private var showCountryOverlay = false
+    @State private var selectedMovie: Movie? = nil
+    @State private var showMovieDetail = false
     
     // Countries with interactive points (major film-producing countries)
     private let interactiveCountries: [String: (latitude: Double, longitude: Double)] = [
@@ -132,13 +134,26 @@ struct GlobeView: View {
                 CountryOverlayView(
                     country: country,
                     isPresented: $showCountryOverlay,
-                    onMovieSelected: { movieId in
+                    onMovieSelected: { movie in
+                        // Close overlay first
+                        showCountryOverlay = false
+                        selectedCountry = nil
+                        
                         // Navigate to movie detail
-                        print("Selected movie: \(movieId)")
+                        selectedMovie = movie
+                        showMovieDetail = true
                     }
                 )
                 .transition(.move(edge: .bottom))
                 .zIndex(1)
+            }
+            
+            // Navigation to Movie Detail
+            NavigationLink(
+                destination: selectedMovie.map { MovieDetailView(movie: $0) },
+                isActive: $showMovieDetail
+            ) {
+                EmptyView()
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -368,13 +383,24 @@ struct SceneKitGlobeView: UIViewRepresentable {
     
     private func createCountryMarker(country: String, latitude: Double, longitude: Double) -> SCNNode {
         // Convert lat/long to 3D coordinates on sphere
-        let latRad = latitude * .pi / 180
-        let lonRad = longitude * .pi / 180
+        // Standard spherical coordinate conversion
+        // SceneKit: X = right (East), Y = up (North), Z = forward
+        let latRad = latitude * .pi / 180.0
+        let lonRad = longitude * .pi / 180.0
         let radius: Float = 1.015
         
-        let x = radius * Float(cos(latRad) * cos(lonRad))
-        let y = radius * Float(sin(latRad))
-        let z = radius * Float(cos(latRad) * sin(lonRad))
+        // Convert using colatitude formula (like Android) but adapted for SceneKit
+        // SceneKit coordinate system: X = right, Y = up, Z = forward
+        let phi = (90.0 - latitude) * .pi / 180.0  // colatitude (0 at North, π at South)
+        let theta = longitude * .pi / 180.0  // longitude
+        
+        // For SceneKit with North at +Y:
+        // x = sin(phi) * sin(theta)  [East-West, East = positive]
+        // y = cos(phi)                [North-South, North = positive]
+        // z = sin(phi) * cos(theta)  [Depth]
+        let x = radius * Float(sin(phi) * sin(theta))
+        let y = radius * Float(cos(phi))
+        let z = radius * Float(sin(phi) * cos(theta))
         
         // Create a blue circular marker (like in the screenshot)
         let markerGeometry = SCNSphere(radius: 0.04)
