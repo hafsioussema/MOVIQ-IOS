@@ -1,19 +1,13 @@
 import SwiftUI
+import WebKit
+import AVFoundation
 
 struct CommunityHubView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // Background gradient
-                LinearGradient(
-                    colors: [
-                        Color(hex: "#1C0B2E"),
-                        Color(hex: "#0A0514")
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+                VideoBackgroundView(videoName: "background_video")
+                    .ignoresSafeArea()
                 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 24) {
@@ -106,7 +100,7 @@ struct CommunityHubView: View {
                             
                             // Row 3: Recap Videos and Quote Detector
                             HStack(spacing: 16) {
-                                NavigationLink(destination: RecapVideosView()) {
+                                NavigationLink(destination: SeriesRecapView()) {
                                     CommunityHubCard(
                                         icon: "play.rectangle.fill",
                                         title: "Series Recaps",
@@ -136,6 +130,116 @@ struct CommunityHubView: View {
                 }
             }
             .navigationBarHidden(true)
+        }
+    }
+
+    private func adjustedVideoURL(for quote: SceneQuote) -> String {
+        var url = quote.videoUrl
+
+        let isWinner = quote.isWinner
+
+        func setAutoplay(in url: String, enabled: Bool) -> String {
+            let enableValue = enabled ? "true" : "false"
+            if url.contains("autoplay=") {
+                return url.replacingOccurrences(of: "autoplay=true", with: "autoplay=false")
+                    .replacingOccurrences(of: "autoplay=false", with: "autoplay=\(enableValue)")
+            } else if url.contains("?") {
+                return url + "&autoplay=\(enableValue)"
+            } else {
+                return url + "?autoplay=\(enableValue)"
+            }
+        }
+
+        if url.contains("yarn.co") {
+            url = setAutoplay(in: url, enabled: isWinner)
+        } else if url.contains("youtube.com") || url.contains("youtu.be") {
+            let autoParam = isWinner ? "1" : "0"
+            if url.contains("autoplay=") {
+                url = url.replacingOccurrences(of: "autoplay=1", with: "autoplay=0")
+                url = url.replacingOccurrences(of: "autoplay=0", with: "autoplay=\(autoParam)")
+            } else if url.contains("?") {
+                url += "&autoplay=\(autoParam)"
+            } else {
+                url += "?autoplay=\(autoParam)"
+            }
+        }
+
+        return url
+    }
+}
+
+struct RecordingIndicatorView: View {
+    @State private var phase: CGFloat = 0
+    
+    var body: some View {
+        HStack {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color.red)
+                    .frame(width: 8, height: 8)
+                Text("Recording…")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.white)
+            }
+            Spacer()
+            HStack(spacing: 4) {
+                ForEach(0..<3) { index in
+                    Capsule()
+                        .fill(Color(hex: "#A259FF"))
+                        .frame(width: 3, height: 12 + CGFloat(index) * 4 + 6 * abs(sin(phase + CGFloat(index))))
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 6)
+        .background(Color.white.opacity(0.12))
+        .cornerRadius(14)
+        .onAppear {
+            withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: true)) {
+                phase = .pi * 2
+            }
+        }
+    }
+}
+
+struct QuoteLoadingView: View {
+    @State private var phase: CGFloat = 0
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(Color.white.opacity(0.08))
+                    .frame(width: 260, height: 150)
+                HStack(spacing: 10) {
+                    ForEach(0..<3) { index in
+                        let alpha = 0.4 + 0.4 * abs(sin(phase + CGFloat(index)))
+                        VStack(alignment: .leading, spacing: 8) {
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(Color.white.opacity(alpha))
+                                .frame(height: 70)
+                            RoundedRectangle(cornerRadius: 50)
+                                .fill(Color.white.opacity(alpha * 0.9))
+                                .frame(height: 10)
+                            RoundedRectangle(cornerRadius: 50)
+                                .fill(Color.white.opacity(alpha * 0.8))
+                                .frame(height: 6)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            Text("Finding the perfect scene…")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(.white)
+            Text("Rolling through movies, series and iconic quotes")
+                .font(.system(size: 13))
+                .foregroundColor(.white.opacity(0.75))
+        }
+        .onAppear {
+            withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) {
+                phase = .pi * 2
+            }
         }
     }
 }
@@ -269,15 +373,12 @@ struct AIAssistantView: View {
 
 struct NewsReviewsView: View {
     @StateObject private var viewModel = CommunityNewsViewModel()
+    @StateObject private var videoReviewsViewModel = VideoReviewsViewModel()
     
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
                 tabBar
@@ -336,7 +437,7 @@ struct NewsReviewsView: View {
         case .news:
             newsContent
         case .videoReviews:
-            videoReviewsPlaceholder
+            videoReviewsContent
         }
     }
     
@@ -383,13 +484,73 @@ struct NewsReviewsView: View {
         }
     }
     
-    private var videoReviewsPlaceholder: some View {
-        VStack {
-            Spacer()
-            Text("Video Reviews coming soon")
-                .foregroundColor(.white.opacity(0.7))
-                .frame(maxWidth: .infinity, alignment: .center)
-            Spacer()
+    private var videoReviewsContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TextField("Search movie title...", text: $videoReviewsViewModel.movieName)
+                .foregroundColor(.white)
+                .padding()
+                .background(Color.white.opacity(0.12))
+                .cornerRadius(16)
+                .submitLabel(.search)
+                .onSubmit {
+                    Task { await videoReviewsViewModel.search() }
+                }
+            
+            Button {
+                Task { await videoReviewsViewModel.search() }
+            } label: {
+                Text("Search Reviews")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        LinearGradient(
+                            colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(16)
+            }
+            
+            Group {
+                if videoReviewsViewModel.isLoading {
+                    VStack {
+                        Spacer()
+                        ProgressView().tint(.white)
+                        Spacer()
+                    }
+                } else if let error = videoReviewsViewModel.errorMessage {
+                    VStack(spacing: 12) {
+                        Spacer()
+                        Text(error)
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                        Button("Retry") {
+                            Task { await videoReviewsViewModel.search() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Spacer()
+                    }
+                } else if videoReviewsViewModel.videos.isEmpty {
+                    Spacer()
+                    Text("Search for a movie to see curated video reviews.")
+                        .foregroundColor(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    Spacer()
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: 16) {
+                            ForEach(videoReviewsViewModel.videos) { video in
+                                YouTubeVideoCardView(video: video)
+                            }
+                        }
+                        .padding(.bottom, 40)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
     }
     
@@ -488,25 +649,279 @@ struct RecapVideosView: View {
 }
 
 struct QuoteDetectorView: View {
+    @StateObject private var viewModel = QuoteDetectorViewModel()
+    @State private var isRecording = false
+    @State private var audioRecorder: AVAudioRecorder?
+    @State private var audioURL: URL?
+    
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
             
-            VStack {
-                Text("Quote Detector")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(.white)
-                Text("Coming Soon")
-                    .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.6))
+            VStack(alignment: .leading, spacing: 16) {
+                searchBar
+                if isRecording {
+                    RecordingIndicatorView()
+                }
+                content
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+        }
+        .navigationTitle("Quote Finder")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+    
+    private var searchBar: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .foregroundColor(.white.opacity(0.7))
+            
+            TextField("Search for a movie quote...", text: $viewModel.query)
+                .foregroundColor(.white)
+                .submitLabel(.search)
+                .onSubmit {
+                    viewModel.search()
+                }
+            
+            HStack(spacing: 8) {
+                Button(action: {
+                    viewModel.search()
+                }) {
+                    Image(systemName: "paperplane.fill")
+                        .foregroundColor(.white)
+                        .padding(8)
+                        .background(Circle().fill(Color.white.opacity(0.2)))
+                }
+
+                Button(action: toggleRecording) {
+                    Image(systemName: isRecording ? "stop.fill" : "mic.fill")
+                        .foregroundColor(isRecording ? Color(hex: "#22C55E") : .white)
+                        .padding(8)
+                        .background(
+                            Circle().fill(
+                                LinearGradient(
+                                    colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ).opacity(0.85)
+                            )
+                        )
+                }
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.12))
+        )
+    }
+
+    private func toggleRecording() {
+        let session = AVAudioSession.sharedInstance()
+        session.requestRecordPermission { granted in
+            DispatchQueue.main.async {
+                guard granted else { return }
+                if isRecording {
+                    stopRecordingAndSearch()
+                } else {
+                    startRecording()
+                }
+            }
+        }
+    }
+
+    private func startRecording() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try session.setActive(true)
+            
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("quote_input_\(UUID().uuidString).m4a")
+            let settings: [String: Any] = [
+                AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+                AVSampleRateKey: 44100,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+            ]
+            
+            let recorder = try AVAudioRecorder(url: url, settings: settings)
+            recorder.record()
+            audioRecorder = recorder
+            audioURL = url
+            isRecording = true
+        } catch {
+            print("Recording error: \(error)")
+            isRecording = false
+        }
+    }
+
+    private func stopRecordingAndSearch() {
+        audioRecorder?.stop()
+        isRecording = false
+        if let url = audioURL {
+            viewModel.searchWithAudio(fileURL: url)
+        }
+    }
+    
+    @ViewBuilder
+    private var content: some View {
+        if viewModel.isLoading {
+            Spacer()
+            QuoteLoadingView()
+            Spacer()
+        } else if let error = viewModel.error {
+            Spacer()
+            VStack(spacing: 12) {
+                Text(error)
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                Button("Retry") {
+                    viewModel.search()
+                }
+            }
+            Spacer()
+        } else if viewModel.results.isEmpty {
+            Spacer()
+            Text("Start by searching for a quote from a scene.")
+                .foregroundColor(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Spacer()
+        } else {
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 16) {
+                    if let winner = viewModel.results.first {
+                        resultCard(winner)
+
+                        if viewModel.results.count > 1 {
+                            Text("This quote was also found in…")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.white.opacity(0.8))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 8)
+
+                            ForEach(viewModel.results.dropFirst()) { quote in
+                                resultCard(quote)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 40)
+            }
+        }
+    }
+
+    private func adjustedVideoURL(for quote: SceneQuote) -> String {
+        var url = quote.videoUrl
+        let isWinner = quote.isWinner
+
+        func setAutoplay(in url: String, enabled: Bool) -> String {
+            let enableValue = enabled ? "true" : "false"
+            if url.contains("autoplay=") {
+                return url
+                    .replacingOccurrences(of: "autoplay=true", with: "autoplay=false")
+                    .replacingOccurrences(of: "autoplay=false", with: "autoplay=\(enableValue)")
+            } else if url.contains("?") {
+                return url + "&autoplay=\(enableValue)"
+            } else {
+                return url + "?autoplay=\(enableValue)"
+            }
+        }
+
+        if url.contains("yarn.co") {
+            url = setAutoplay(in: url, enabled: isWinner)
+        } else if url.contains("youtube.com") || url.contains("youtu.be") {
+            let autoParam = isWinner ? "1" : "0"
+            if url.contains("autoplay=") {
+                url = url.replacingOccurrences(of: "autoplay=1", with: "autoplay=0")
+                url = url.replacingOccurrences(of: "autoplay=0", with: "autoplay=\(autoParam)")
+            } else if url.contains("?") {
+                url += "&autoplay=\(autoParam)"
+            } else {
+                url += "?autoplay=\(autoParam)"
+            }
+        }
+
+        return url
+    }
+
+    private func resultCard(_ quote: SceneQuote) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let url = URL(string: adjustedVideoURL(for: quote)) {
+                QuoteWebView(url: url)
+                    .frame(height: quote.isWinner ? 220 : 160)
+                    .cornerRadius(16)
+            }
+            
+            Text(quote.title)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.white)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            
+            if !quote.timestamp.isEmpty {
+                Text(quote.timestamp)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.7))
+            }
+
+            if quote.confidence > 0 {
+                Text("AI Confidence: \(Int(quote.confidence))%")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Color(hex: "#22C55E"))
+            }
+
+            if let reasoning = quote.reasoning, !reasoning.isEmpty {
+                Text(reasoning)
+                    .font(.system(size: 14))
+                    .foregroundColor(.white.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 24)
+                .fill(Color.white.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
+    }
+}
+
+struct QuoteWebView: UIViewRepresentable {
+    let url: URL
+    
+    func makeUIView(context: Context) -> WKWebView {
+        let source = "var videos = document.getElementsByTagName('video'); for (var i = 0; i < videos.length; i++) { videos[i].setAttribute('playsinline', ''); videos[i].setAttribute('webkit-playsinline', ''); }"
+        let userScript = WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        let contentController = WKUserContentController()
+        contentController.addUserScript(userScript)
+        
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.userContentController = contentController
+        
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.scrollView.isScrollEnabled = false
+        webView.backgroundColor = .clear
+        webView.isOpaque = false
+        let request = URLRequest(url: url)
+        webView.load(request)
+        return webView
+    }
+    
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        if uiView.url != url {
+            let request = URLRequest(url: url)
+            uiView.load(request)
+        }
     }
 }
 

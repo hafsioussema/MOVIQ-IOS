@@ -108,7 +108,7 @@ struct CommunityFeedView: View {
                             PostCardView(post: post) {
                                 Task { await viewModel.toggleLike(for: post) }
                             } onShareToggle: {
-                                print("Share post: \\(post.id)")
+                                // Share handled internally by PostCardView
                             }
                             .padding(.horizontal, 16)
                         }

@@ -8,12 +8,8 @@ struct CommunityArticleDetailView: View {
     
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
             
             content
         }
