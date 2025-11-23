@@ -12,6 +12,10 @@ struct MovieRouletteView: View {
     @State private var showSurpriseBox = false
     @State private var lastSurpriseBoxShown = 0
     
+    // État pour savoir si on vient de swiper (pour afficher l'animation IA)
+    @State private var isSwiping = false
+    @State private var lastSwipeAction: SwipeAction? = nil
+    
     // MARK: - View Components
     
     /// Fond cinéma premium, sombre, avec léger halo de projecteur
@@ -212,7 +216,24 @@ struct MovieRouletteView: View {
     
     private var cardsZone: some View {
         ZStack {
-            if viewModel.isLoading {
+            if isSwiping {
+                // Afficher l'animation IA après un swipe
+                AILoadingAnimation(swipeAction: lastSwipeAction)
+                    .onChange(of: viewModel.isLoading) { isLoading in
+                        // Réinitialiser quand le chargement est terminé
+                        if !isLoading && viewModel.currentMovie != nil {
+                            isSwiping = false
+                            lastSwipeAction = nil
+                        }
+                    }
+                    .onChange(of: viewModel.currentMovie?.id) { _ in
+                        // Réinitialiser quand un nouveau film est chargé
+                        if viewModel.currentMovie != nil {
+                            isSwiping = false
+                            lastSwipeAction = nil
+                        }
+                    }
+            } else if viewModel.isLoading {
                 loadingView
             } else if let errorMessage = viewModel.errorMessage, viewModel.currentMovie == nil {
                 errorView(errorMessage)
@@ -366,6 +387,18 @@ struct MovieRouletteView: View {
             }
             .onEnded { value in
                 if viewModel.currentMovie?.id == movie.id {
+                    // Déterminer l'action basée sur le swipe
+                    let threshold: CGFloat = 100
+                    if value.translation.width > threshold {
+                        isSwiping = true
+                        lastSwipeAction = .like
+                    } else if value.translation.width < -threshold {
+                        isSwiping = true
+                        lastSwipeAction = .dislike
+                    } else if value.translation.height < -threshold {
+                        isSwiping = true
+                        lastSwipeAction = .saveForLater
+                    }
                     viewModel.handleSwipeEnd(value, movie: movie)
                 } else {
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
@@ -495,6 +528,8 @@ struct MovieRouletteView: View {
                     icon: "xmark",
                     color: Color(hex: "B71C1C").opacity(0.9),
                     action: {
+                        isSwiping = true
+                        lastSwipeAction = .dislike
                         viewModel.swipeMovieWithAnimation(action: .dislike)
                     }
                 )
@@ -514,6 +549,8 @@ struct MovieRouletteView: View {
                     icon: "heart.fill",
                     color: Color(hex: "2E7D32").opacity(0.9),
                     action: {
+                        isSwiping = true
+                        lastSwipeAction = .like
                         viewModel.swipeMovieWithAnimation(action: .like)
                     }
                 )
@@ -1940,6 +1977,174 @@ struct ConfettiAnimation: View {
                 targetY: sin(rad) * speed + 500,
                 rotation: Double.random(in: 0...360)
             )
+        }
+    }
+}
+
+// MARK: - AI Loading Animation
+
+struct AILoadingAnimation: View {
+    let swipeAction: SwipeAction?
+    @State private var showBadge = true
+    @State private var showAIMessage = false
+    @State private var badgeScale: CGFloat = 0.8
+    @State private var badgeAlpha: Double = 0
+    @State private var brainScale: CGFloat = 0.9
+    @State private var brainRotation: Double = -5
+    @State private var dotsCount = 0
+    
+    var body: some View {
+        ZStack {
+            // Badge like/dislike qui disparaît rapidement
+            if showBadge {
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    (swipeAction == .like ? Color(hex: "4CAF50") : Color(hex: "F44336"))
+                                        .opacity(0.3),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 100
+                            )
+                        )
+                        .frame(width: 200, height: 200)
+                    
+                    Text(swipeAction == .like ? "❤️" : "👎")
+                        .font(.system(size: 80))
+                        .scaleEffect(badgeScale)
+                        .opacity(badgeAlpha)
+                }
+                .transition(.scale.combined(with: .opacity))
+            }
+            
+            // Message IA avec animation attractive
+            if showAIMessage {
+                VStack(spacing: 24) {
+                    // Animation de cerveau/IA qui pulse
+                    ZStack {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        Color(hex: "6B4CE5").opacity(0.3),
+                                        Color(hex: "6B4CE5").opacity(0.1),
+                                        Color.clear
+                                    ],
+                                    center: .center,
+                                    startRadius: 0,
+                                    endRadius: 60
+                                )
+                            )
+                            .frame(width: 120, height: 120)
+                            .scaleEffect(brainScale)
+                            .rotationEffect(.degrees(brainRotation))
+                        
+                        Text("🧠")
+                            .font(.system(size: 60))
+                    }
+                    
+                    // Message principal
+                    VStack(spacing: 8) {
+                        Text("IA en train d'analyser\nvotre profil")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(4)
+                        
+                        // Sous-message
+                        Text("Recherche du film parfait...")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(.white.opacity(0.7))
+                            .multilineTextAlignment(.center)
+                        
+                        // Indicateur de chargement animé
+                        Text(String(repeating: ".", count: dotsCount))
+                            .font(.system(size: 24, weight: .bold))
+                            .foregroundColor(Color(hex: "FFC107"))
+                            .frame(height: 30)
+                    }
+                }
+                .padding(.horizontal, 40)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            // Réinitialiser l'animation à chaque nouveau swipe
+            showBadge = true
+            showAIMessage = false
+            badgeScale = 0.8
+            badgeAlpha = 0
+            brainScale = 0.9
+            brainRotation = -5
+            dotsCount = 0
+            
+            // Animation du badge
+            withAnimation(.easeOut(duration: 0.2)) {
+                badgeScale = 1.2
+                badgeAlpha = 1
+            }
+            
+            // Disparaître le badge après 400ms
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                withAnimation(.easeIn(duration: 0.3)) {
+                    showBadge = false
+                }
+                
+                // Afficher le message IA après 200ms
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
+                        showAIMessage = true
+                    }
+                }
+            }
+            
+            // Animation du cerveau
+            withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
+                brainScale = 1.1
+            }
+            
+            withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: true)) {
+                brainRotation = 5
+            }
+            
+            // Animation des points
+            Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+                withAnimation(.linear(duration: 0.3)) {
+                    dotsCount = (dotsCount + 1) % 4
+                }
+            }
+        }
+        .onChange(of: swipeAction) { _ in
+            // Réinitialiser l'animation à chaque nouveau swipe
+            showBadge = true
+            showAIMessage = false
+            badgeScale = 0.8
+            badgeAlpha = 0
+            
+            // Animation du badge
+            withAnimation(.easeOut(duration: 0.2)) {
+                badgeScale = 1.2
+                badgeAlpha = 1
+            }
+            
+            // Disparaître le badge après 400ms
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                withAnimation(.easeIn(duration: 0.3)) {
+                    showBadge = false
+                }
+                
+                // Afficher le message IA après 200ms
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
+                        showAIMessage = true
+                    }
+                }
+            }
         }
     }
 }
