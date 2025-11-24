@@ -82,11 +82,21 @@ struct SoloQuizView: View {
                 .offset(y: -60)
 
             if vm.questions.isEmpty {
-                ProgressView("Loading Questions…")
-                    .foregroundColor(.white)
+                VStack(spacing: 20) {
+
+                    // Lottie animation
+                    LottieView(filename: "The panda eats popcorn")
+                        .frame(width: 400, height: 400)
+                        .opacity(vm.questions.isEmpty ? 1 : 0)       // <-- ADD THIS
+                            .animation(.easeInOut(duration: 0.4), value: vm.questions.isEmpty)
+
+                    
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 quizBody
             }
+
         }
         .alert("Quit Quiz?", isPresented: $vm.showQuitAlert) {
             Button("Cancel", role: .cancel) {}

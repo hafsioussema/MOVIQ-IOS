@@ -104,10 +104,10 @@ struct MiniGamesView: View {
             case .emojiMovie:
                 EmojiMovieGameStartView()
             case .unscramble:
-                Text("Unscramble Coming Soon")
+                UnscrambleTitleGameView()
                     .foregroundColor(.white)
             case .replayScene:
-                Text("Replay Scene Coming Soon")
+                MovieSwipeGameView()
                     .foregroundColor(.white)
             }
         }
