@@ -296,6 +296,17 @@ struct RecommandationHomeView: View {
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
                         
+                        NavigationLink(destination: AIRouletteView()) {
+                            IconFeatureCard(
+                                systemIcon: "circle.fill",
+                                title: "AI Roulette",
+                                subtitle: "Holographic wheel",
+                                gradient: [Color(hex: "00FFFF"), Color(hex: "CC00FF")],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
+                        
                         NavigationLink(destination: RouletteEntryView()) {
                             IconFeatureCard(
                                 systemIcon: "die.face.5.fill",
