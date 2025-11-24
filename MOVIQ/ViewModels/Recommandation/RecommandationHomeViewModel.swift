@@ -250,23 +250,23 @@ class RecommendationViewModel: NSObject, ObservableObject {
                     self?.errorMessage = error.localizedDescription
                     print("❌ Error fetching user profile: \(error.localizedDescription)")
                 }
-            } receiveValue: { [weak self] profile in
+            }             receiveValue: { [weak self] profile in
                 self?.userProfile = profile
                 print("✅ Loaded user profile: \(profile.username)")
                 // Load personalized recommendations
-                self?.getPersonalizedRecommendations()
+                self?.getPersonalizedRecommendations(limit: 20)
             }
             .store(in: &cancellables)
     }
     
     // MARK: - Get Personalized Recommendations
-    func getPersonalizedRecommendations() {
+    func getPersonalizedRecommendations(limit: Int = 20) {
         isPersonalizedLoading = true
         errorMessage = nil
         
         var urlComponents = URLComponents(string: "\(apiBaseURL)/api/recommendations/personalized/advanced")
         var queryItems: [URLQueryItem] = [
-            URLQueryItem(name: "limit", value: "5")
+            URLQueryItem(name: "limit", value: String(limit))
         ]
         
         urlComponents?.queryItems = queryItems
