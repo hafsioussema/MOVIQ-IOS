@@ -212,6 +212,10 @@ struct CountryOverlayView: View {
             }
             viewModel.loadMovies(for: country)
         }
+        .onChange(of: country) { newCountry in
+            // Reload movies when country changes
+            viewModel.loadMovies(for: newCountry)
+        }
         .onChange(of: isPresented) { newValue in
             if !newValue {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
