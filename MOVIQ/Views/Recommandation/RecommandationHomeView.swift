@@ -252,6 +252,17 @@ struct RecommandationHomeView: View {
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
 
+                        NavigationLink(destination: CineTalkView()) {
+                            IconFeatureCard(
+                                systemIcon: "theatermasks.fill",
+                                title: "Ciné-Talk",
+                                subtitle: "Chat with characters",
+                                gradient: [Color(hex: "FF416C"), Color(hex: "FF4B2B")],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
+
                         NavigationLink(destination: VisionView()) {
                             IconFeatureCard(
                                 systemIcon: "camera.viewfinder",

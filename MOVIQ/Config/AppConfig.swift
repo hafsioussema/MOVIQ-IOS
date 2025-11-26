@@ -7,7 +7,7 @@ struct AppConfig {
     static let baseURL: String = {
         #if DEBUG
         // Development: use localhost
-        return "http://localhost:3000"
+        return "http://172.18.6.177:3000"
         #else
         // Production: update with your production URL
         return "https://your-production-api.com"

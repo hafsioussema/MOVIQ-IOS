@@ -220,6 +220,30 @@ struct MovieDetailView: View {
                 }
             }
             
+            NavigationLink(destination: CineTalkView(movieId: movie.id, movieTitle: movie.title)) {
+                VStack(spacing: 8) {
+                    ZStack {
+                        // Gradient background for chat icon
+                        LinearGradient(
+                            gradient: Gradient(colors: [Color(hex: "E50914"), Color(hex: "FF5A5F")]),
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        .frame(width: 40, height: 40)
+                        .clipShape(Circle())
+                        .shadow(color: Color(hex: "E50914").opacity(0.3), radius: 6, x: 0, y: 3)
+                        
+                        Image(systemName: "message.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                    
+                    Text("Chat")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
             Button(action: { /* Share */ }) {
                 VStack(spacing: 8) {
                     Image(systemName: "square.and.arrow.up")
