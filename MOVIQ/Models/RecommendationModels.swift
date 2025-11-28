@@ -710,3 +710,18 @@ struct ActorMovie: Codable, Identifiable {
     let posterUrl: String?
     let rating: Double
 }
+
+// MARK: - Actor Rumor
+struct ActorRumor: Codable, Identifiable {
+    let id: String
+    let actorId: Int
+    let actorName: String
+    let actorProfileUrl: String?
+    let type: String // "upcoming_project", "trending", "recent_release"
+    let title: String
+    let content: String
+    let imageUrl: String?
+    let date: String
+    let source: String
+    let verified: Bool
+}

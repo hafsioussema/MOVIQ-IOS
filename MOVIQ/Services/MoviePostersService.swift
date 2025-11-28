@@ -295,6 +295,16 @@ class RecommendationService {
         )
     }
     
+    // MARK: - Get Actor Rumors
+    /// Get rumors/news for followed actors
+    func getActorRumors(actorIds: [Int]) async throws -> [ActorRumor] {
+        let idsParam = actorIds.map { String($0) }.joined(separator: ",")
+        return try await makeRequest(
+            endpoint: "/recommendations/actor/rumors?actorIds=\(idsParam)",
+            method: "GET"
+        )
+    }
+    
     // MARK: - Get Top Genres
     func getTopGenres(limit: Int = 5) async throws -> [String: Int] {
         struct GenresResponse: Decodable {

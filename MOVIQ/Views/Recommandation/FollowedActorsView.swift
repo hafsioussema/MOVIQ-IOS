@@ -27,6 +27,39 @@ struct FollowedActorsView: View {
                             .foregroundColor(.white.opacity(0.5))
                     }
                 } else {
+                    // Rumors Button
+                    NavigationLink(destination: ActorRumorsView()) {
+                        HStack {
+                            Image(systemName: "newspaper.fill")
+                                .font(.system(size: 24))
+                                .foregroundColor(Color(hex: "4DABF7"))
+                            
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Actor Rumors & News")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundColor(.white)
+                                
+                                Text("Latest updates from your followed actors")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.white.opacity(0.7))
+                            }
+                            
+                            Spacer()
+                            
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14))
+                                .foregroundColor(Color(hex: "4DABF7"))
+                        }
+                        .padding(16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "4DABF7").opacity(0.2))
+                        )
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    
                     // Actors List
                     ScrollView {
                         LazyVStack(spacing: 12) {
@@ -62,6 +95,13 @@ struct FollowedActorsView: View {
                     Button(action: { dismiss() }) {
                         Image(systemName: "chevron.left")
                             .foregroundColor(.white)
+                    }
+                }
+                
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    NavigationLink(destination: ActorRumorsView()) {
+                        Image(systemName: "newspaper.fill")
+                            .foregroundColor(Color(hex: "4DABF7"))
                     }
                 }
             }
