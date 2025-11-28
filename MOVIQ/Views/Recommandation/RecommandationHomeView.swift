@@ -351,7 +351,7 @@ struct RecommandationHomeView: View {
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
                         
-                        NavigationLink(destination: FollowedActorsView()) {
+                        NavigationLink(destination: FollowedActorsAndRumorsView()) {
                             IconFeatureCard(
                                 systemIcon: "person.2.fill",
                                 title: "Followed Actors",

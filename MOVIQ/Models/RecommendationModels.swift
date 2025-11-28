@@ -692,6 +692,74 @@ struct ActorDetails: Codable, Identifiable {
     let topGenres: [String]
     let profileImages: [ProfileImage]
     let recentMovies: [ActorMovie]
+    
+    enum CodingKeys: String, CodingKey {
+        case id, name, biography, birthday, deathday, placeOfBirth
+        case knownForDepartment, profilePath, profileUrl
+        case popularity, gender, alsoKnownAs, totalMovies
+        case averageRating, topGenres, profileImages, recentMovies
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        biography = try container.decodeIfPresent(String.self, forKey: .biography)
+        birthday = try container.decodeIfPresent(String.self, forKey: .birthday)
+        deathday = try container.decodeIfPresent(String.self, forKey: .deathday)
+        placeOfBirth = try container.decodeIfPresent(String.self, forKey: .placeOfBirth)
+        knownForDepartment = try container.decodeIfPresent(String.self, forKey: .knownForDepartment)
+        profilePath = try container.decodeIfPresent(String.self, forKey: .profilePath)
+        profileUrl = try container.decodeIfPresent(String.self, forKey: .profileUrl)
+        
+        // Fields that may not be present in backend response - use defaults
+        popularity = try container.decodeIfPresent(Double.self, forKey: .popularity) ?? 0.0
+        gender = try container.decodeIfPresent(Int.self, forKey: .gender) ?? 0
+        alsoKnownAs = try container.decodeIfPresent([String].self, forKey: .alsoKnownAs) ?? []
+        totalMovies = try container.decodeIfPresent(Int.self, forKey: .totalMovies) ?? 0
+        averageRating = try container.decodeIfPresent(String.self, forKey: .averageRating) ?? "0.0"
+        topGenres = try container.decodeIfPresent([String].self, forKey: .topGenres) ?? []
+        profileImages = try container.decodeIfPresent([ProfileImage].self, forKey: .profileImages) ?? []
+        recentMovies = try container.decodeIfPresent([ActorMovie].self, forKey: .recentMovies) ?? []
+    }
+    
+    init(
+        id: Int,
+        name: String,
+        biography: String? = nil,
+        birthday: String? = nil,
+        deathday: String? = nil,
+        placeOfBirth: String? = nil,
+        knownForDepartment: String? = nil,
+        profilePath: String? = nil,
+        profileUrl: String? = nil,
+        popularity: Double = 0.0,
+        gender: Int = 0,
+        alsoKnownAs: [String] = [],
+        totalMovies: Int = 0,
+        averageRating: String = "0.0",
+        topGenres: [String] = [],
+        profileImages: [ProfileImage] = [],
+        recentMovies: [ActorMovie] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.biography = biography
+        self.birthday = birthday
+        self.deathday = deathday
+        self.placeOfBirth = placeOfBirth
+        self.knownForDepartment = knownForDepartment
+        self.profilePath = profilePath
+        self.profileUrl = profileUrl
+        self.popularity = popularity
+        self.gender = gender
+        self.alsoKnownAs = alsoKnownAs
+        self.totalMovies = totalMovies
+        self.averageRating = averageRating
+        self.topGenres = topGenres
+        self.profileImages = profileImages
+        self.recentMovies = recentMovies
+    }
 }
 
 struct ProfileImage: Codable {

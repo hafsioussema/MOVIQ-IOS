@@ -27,8 +27,8 @@ struct FollowedActorsView: View {
                             .foregroundColor(.white.opacity(0.5))
                     }
                 } else {
-                    // Rumors Button
-                    NavigationLink(destination: ActorRumorsView()) {
+                    // Rumors Button - Navigate to unified view with rumors tab
+                    NavigationLink(destination: FollowedActorsAndRumorsView(initialTab: .rumors)) {
                         HStack {
                             Image(systemName: "newspaper.fill")
                                 .font(.system(size: 24))
@@ -99,7 +99,7 @@ struct FollowedActorsView: View {
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    NavigationLink(destination: ActorRumorsView()) {
+                    NavigationLink(destination: FollowedActorsAndRumorsView(initialTab: .rumors)) {
                         Image(systemName: "newspaper.fill")
                             .foregroundColor(Color(hex: "4DABF7"))
                     }

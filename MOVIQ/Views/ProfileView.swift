@@ -279,7 +279,7 @@ struct ProfileView: View {
                                 .padding(.horizontal)
                             
                             // Followed Actors Link
-                            NavigationLink(destination: FollowedActorsView()) {
+                            NavigationLink(destination: FollowedActorsAndRumorsView()) {
                                 PremiumInfoRow(
                                     icon: "person.2.fill",
                                     label: "Followed Actors",
