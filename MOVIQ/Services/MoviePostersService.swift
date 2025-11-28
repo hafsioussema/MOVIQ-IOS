@@ -274,6 +274,27 @@ class RecommendationService {
         )
     }
     
+    // MARK: - Get Actor Details
+    /// Get detailed information about an actor by TMDB ID
+    func getActorDetails(actorId: Int) async throws -> ActorDetails {
+        return try await makeRequest(
+            endpoint: "/recommendations/actor/\(actorId)",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Search Actor Details
+    /// Search for an actor by name and return detailed information
+    func searchActorDetails(actorName: String) async throws -> ActorDetails {
+        guard let encodedActorName = actorName.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        return try await makeRequest(
+            endpoint: "/recommendations/actor/search/\(encodedActorName)",
+            method: "GET"
+        )
+    }
+    
     // MARK: - Get Top Genres
     func getTopGenres(limit: Int = 5) async throws -> [String: Int] {
         struct GenresResponse: Decodable {

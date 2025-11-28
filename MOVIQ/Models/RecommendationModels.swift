@@ -672,3 +672,41 @@ struct DailyTrailer: Codable, Identifiable {
     
     var id: String { movieId }
 }
+
+// MARK: - Actor Details
+struct ActorDetails: Codable {
+    let id: Int
+    let name: String
+    let biography: String?
+    let birthday: String?
+    let deathday: String?
+    let placeOfBirth: String?
+    let knownForDepartment: String?
+    let profilePath: String?
+    let profileUrl: String?
+    let popularity: Double
+    let gender: Int
+    let alsoKnownAs: [String]
+    let totalMovies: Int
+    let averageRating: String
+    let topGenres: [String]
+    let profileImages: [ProfileImage]
+    let recentMovies: [ActorMovie]
+}
+
+struct ProfileImage: Codable {
+    let url: String?
+    let aspectRatio: Double
+    let height: Int
+    let width: Int
+}
+
+struct ActorMovie: Codable, Identifiable {
+    let id: String
+    let title: String
+    let character: String
+    let releaseDate: String?
+    let posterPath: String?
+    let posterUrl: String?
+    let rating: Double
+}

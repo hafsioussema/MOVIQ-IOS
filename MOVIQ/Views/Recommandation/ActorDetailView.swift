@@ -3,9 +3,11 @@ import SwiftUI
 struct ActorDetailView: View {
     let actor: CastMember
     @Environment(\.dismiss) private var dismiss
-    @State private var isLoading = false
+    @State private var isLoading = true
     @State private var actorDetails: ActorDetails?
     @State private var errorMessage: String?
+    @State private var shimmerOffset: CGFloat = 0
+    @State private var scale: CGFloat = 0.95
     
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -13,239 +15,384 @@ struct ActorDetailView: View {
             Color.black
                 .ignoresSafeArea()
             
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    // Header with profile image
-                    headerSection
-                    
-                    // Content
-                    VStack(alignment: .leading, spacing: 20) {
-                        // Name and character
-                        nameSection
-                        
-                        // Biography/Description
-                        if let biography = actorDetails?.biography, !biography.isEmpty {
-                            biographySection(biography)
-                        } else {
-                            descriptionSection
-                        }
-                        
-                        // Additional Info
-                        if let details = actorDetails {
-                            additionalInfoSection(details)
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.top, 20)
-                    .padding(.bottom, 30)
-                }
-            }
-            .ignoresSafeArea(.all, edges: .top)
-            
-            // Back button - positioned at top
-            VStack {
-                backButton
-                Spacer()
+            if isLoading {
+                LoadingView()
+            } else if errorMessage != nil || actorDetails == nil {
+                ErrorView(
+                    errorMessage: errorMessage ?? "Actor details not available",
+                    actor: actor,
+                    onRetry: loadActorDetails
+                )
+            } else if let details = actorDetails {
+                UltraAttractiveActorProfile(
+                    actor: actor,
+                    details: details,
+                    shimmerOffset: shimmerOffset,
+                    scale: scale,
+                    dismiss: dismiss
+                )
             }
         }
         .navigationBarHidden(true)
         .onAppear {
             loadActorDetails()
+            startAnimations()
         }
     }
-    
-    // MARK: - UI Components
-    
-    private var backButton: some View {
-        Button(action: { dismiss() }) {
-            Image(systemName: "chevron.left")
-                .font(.title2)
-                .foregroundColor(.white)
-                .padding(10)
-                .background(Circle().fill(Color.black.opacity(0.6)))
-        }
-        .padding(.leading, 20)
-        .padding(.top, 50)
-    }
-    
-    private var headerSection: some View {
-        VStack(spacing: 20) {
-            // Profile Image
-            if let profileUrl = actor.profileUrl, let url = URL(string: profileUrl) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 200, height: 200)
-                            .clipShape(Circle())
-                            .overlay(
-                                Circle()
-                                    .stroke(Color.white.opacity(0.3), lineWidth: 3)
-                            )
-                            .shadow(color: .black.opacity(0.5), radius: 20, x: 0, y: 10)
-                    case .empty:
-                        Circle()
-                            .fill(Color(hex: actor.backgroundColor))
-                            .frame(width: 200, height: 200)
-                            .overlay(
-                                Text(actor.initials)
-                                    .font(.system(size: 60, weight: .bold))
-                                    .foregroundColor(.white)
-                            )
-                            .overlay(
-                                Circle()
-                                    .stroke(Color.white.opacity(0.3), lineWidth: 3)
-                            )
-                            .overlay(
-                                ProgressView()
-                                    .tint(.white)
-                            )
-                    default:
-                        Circle()
-                            .fill(Color(hex: actor.backgroundColor))
-                            .frame(width: 200, height: 200)
-                            .overlay(
-                                Text(actor.initials)
-                                    .font(.system(size: 60, weight: .bold))
-                                    .foregroundColor(.white)
-                            )
-                            .overlay(
-                                Circle()
-                                    .stroke(Color.white.opacity(0.3), lineWidth: 3)
-                            )
-                    }
-                }
-            } else {
-                Circle()
-                    .fill(Color(hex: actor.backgroundColor))
-                    .frame(width: 200, height: 200)
-                    .overlay(
-                        Text(actor.initials)
-                            .font(.system(size: 60, weight: .bold))
-                            .foregroundColor(.white)
-                    )
-                    .overlay(
-                        Circle()
-                            .stroke(Color.white.opacity(0.3), lineWidth: 3)
-                    )
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 100)
-        .padding(.bottom, 30)
-        .background(
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    Color(hex: actor.backgroundColor).opacity(0.3),
-                    .black
-                ]),
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
-    }
-    
-    private var nameSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(actor.name)
-                .font(.system(size: 32, weight: .bold))
-                .foregroundColor(.white)
-            
-            Text("as \(actor.character)")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(.white.opacity(0.7))
-        }
-    }
-    
-    private var descriptionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("About")
-                .font(.title3)
-                .fontWeight(.semibold)
-                .foregroundColor(.white)
-            
-            Text("\(actor.name) plays the role of \(actor.character) in this movie. More information about this actor will be available soon.")
-                .foregroundColor(.white.opacity(0.9))
-                .lineSpacing(6)
-        }
-        .padding(.top, 10)
-    }
-    
-    private func biographySection(_ biography: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Biography")
-                .font(.title3)
-                .fontWeight(.semibold)
-                .foregroundColor(.white)
-            
-            Text(biography)
-                .foregroundColor(.white.opacity(0.9))
-                .lineSpacing(6)
-        }
-        .padding(.top, 10)
-    }
-    
-    private func additionalInfoSection(_ details: ActorDetails) -> some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Text("Additional Information")
-                .font(.title3)
-                .fontWeight(.semibold)
-                .foregroundColor(.white)
-            
-            if let birthday = details.birthday {
-                InfoRow(icon: "calendar", title: "Birthday", value: formatDate(birthday))
-            }
-            
-            if let placeOfBirth = details.placeOfBirth, !placeOfBirth.isEmpty {
-                InfoRow(icon: "mappin.circle", title: "Place of Birth", value: placeOfBirth)
-            }
-            
-            if let knownForDepartment = details.knownForDepartment, !knownForDepartment.isEmpty {
-                InfoRow(icon: "film", title: "Known For", value: knownForDepartment)
-            }
-        }
-        .padding(.top, 10)
-    }
-    
-    // MARK: - Helper Methods
     
     private func loadActorDetails() {
         isLoading = true
         errorMessage = nil
         
-        // For now, we'll use a placeholder. In the future, you can add an API call
-        // to fetch full actor details from TMDB or your backend
         Task {
-            // Simulate loading
-            try? await Task.sleep(nanoseconds: 500_000_000)
-            
-            // You can add an API call here to fetch actor details
-            // For example: actorDetails = try await recommendationService.getActorDetails(actorId: actor.id)
-            
-            isLoading = false
+            do {
+                let details = try await RecommendationService.shared.getActorDetails(actorId: actor.id)
+                await MainActor.run {
+                    actorDetails = details
+                    isLoading = false
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = "Failed to load actor details: \(error.localizedDescription)"
+                    isLoading = false
+                }
+            }
         }
     }
     
-    private func formatDate(_ dateString: String) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        
-        if let date = formatter.date(from: dateString) {
-            formatter.dateFormat = "MMMM d, yyyy"
-            return formatter.string(from: date)
+    private func startAnimations() {
+        // Shimmer animation
+        withAnimation(.linear(duration: 2).repeatForever(autoreverses: false)) {
+            shimmerOffset = 1000
         }
         
-        return dateString
+        // Scale animation
+        withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) {
+            scale = 1.0
+        }
     }
 }
 
-// MARK: - Supporting Views
+// MARK: - Ultra Attractive Actor Profile
+
+struct UltraAttractiveActorProfile: View {
+    let actor: CastMember
+    let details: ActorDetails
+    let shimmerOffset: CGFloat
+    let scale: CGFloat
+    let dismiss: DismissAction
+    
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                // Hero Header Section
+                HeroHeaderSection(
+                    actor: actor,
+                    details: details,
+                    shimmerOffset: shimmerOffset,
+                    scale: scale
+                )
+                
+                // Statistics Section
+                StatisticsSection(details: details)
+                
+                // Biography Section
+                if let biography = details.biography, !biography.isEmpty {
+                    BiographySection(biography: biography)
+                }
+                
+                // Personal Information
+                PersonalInfoSection(details: details)
+                
+                // Top Genres
+                if !details.topGenres.isEmpty {
+                    TopGenresSection(genres: details.topGenres)
+                }
+                
+                // Profile Images Gallery
+                if !details.profileImages.isEmpty {
+                    ProfileImagesGallery(images: details.profileImages)
+                }
+                
+                // Recent Movies
+                if !details.recentMovies.isEmpty {
+                    RecentMoviesSection(movies: details.recentMovies)
+                }
+                
+                Spacer(minLength: 100)
+            }
+        }
+        .ignoresSafeArea(.all, edges: .top)
+        .overlay(alignment: .topLeading) {
+            // Back Button
+            Button(action: { dismiss() }) {
+                Image(systemName: "chevron.left")
+                    .font(.title2)
+                    .foregroundColor(.white)
+                    .padding(12)
+                    .background(Circle().fill(Color.black.opacity(0.6)))
+            }
+            .padding(.leading, 20)
+            .padding(.top, 50)
+        }
+    }
+}
+
+// MARK: - Hero Header Section
+
+struct HeroHeaderSection: View {
+    let actor: CastMember
+    let details: ActorDetails
+    let shimmerOffset: CGFloat
+    let scale: CGFloat
+    
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            // Background Image with Blur
+            if let profileUrl = details.profileUrl, let url = URL(string: profileUrl) {
+                AsyncImage(url: url) { phase in
+                    if case .success(let image) = phase {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(height: 400)
+                            .blur(radius: 20)
+                    }
+                }
+            }
+            
+            // Gradient Overlay
+            LinearGradient(
+                gradient: Gradient(colors: [
+                    Color.clear,
+                    Color.black.opacity(0.7),
+                    Color.black
+                ]),
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            
+            // Content
+            VStack(spacing: 20) {
+                Spacer(minLength: 60)
+                
+                // Profile Image with Animation
+                ZStack {
+                    if let profileUrl = details.profileUrl, let url = URL(string: profileUrl) {
+                        AsyncImage(url: url) { phase in
+                            switch phase {
+                            case .success(let image):
+                                image
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 180, height: 180)
+                                    .clipShape(Circle())
+                            case .empty:
+                                ProgressView()
+                                    .tint(.white)
+                            default:
+                                Circle()
+                                    .fill(Color(hex: actor.backgroundColor))
+                                    .frame(width: 180, height: 180)
+                                    .overlay(
+                                        Text(actor.initials)
+                                            .font(.system(size: 64, weight: .bold))
+                                            .foregroundColor(.white)
+                                    )
+                            }
+                        }
+                    } else if let profileUrl = actor.profileUrl, let url = URL(string: profileUrl) {
+                        AsyncImage(url: url) { phase in
+                            switch phase {
+                            case .success(let image):
+                                image
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 180, height: 180)
+                                    .clipShape(Circle())
+                            default:
+                                Circle()
+                                    .fill(Color(hex: actor.backgroundColor))
+                                    .frame(width: 180, height: 180)
+                                    .overlay(
+                                        Text(actor.initials)
+                                            .font(.system(size: 64, weight: .bold))
+                                            .foregroundColor(.white)
+                                    )
+                            }
+                        }
+                    } else {
+                        Circle()
+                            .fill(Color(hex: actor.backgroundColor))
+                            .frame(width: 180, height: 180)
+                            .overlay(
+                                Text(actor.initials)
+                                    .font(.system(size: 64, weight: .bold))
+                                    .foregroundColor(.white)
+                            )
+                    }
+                    
+                    // Shimmer Effect
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color.clear,
+                                    Color.white.opacity(0.3),
+                                    Color.clear
+                                ]),
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: 180, height: 180)
+                        .offset(x: shimmerOffset - 200)
+                }
+                .scaleEffect(scale)
+                .shadow(color: .black.opacity(0.5), radius: 30, x: 0, y: 15)
+                
+                // Name
+                Text(details.name)
+                    .font(.system(size: 36, weight: .bold))
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                
+                // Known For
+                if let knownFor = details.knownForDepartment, !knownFor.isEmpty {
+                    Text(knownFor)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.white.opacity(0.8))
+                }
+                
+                // Character
+                if !actor.character.isEmpty {
+                    Text("as \(actor.character)")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                
+                Spacer(minLength: 20)
+            }
+            .padding(.horizontal, 24)
+        }
+        .frame(height: 400)
+    }
+}
+
+// MARK: - Statistics Section
+
+struct StatisticsSection: View {
+    let details: ActorDetails
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            ActorStatCard(
+                icon: "film",
+                value: "\(details.totalMovies)",
+                label: "Movies"
+            )
+            
+            ActorStatCard(
+                icon: "star.fill",
+                value: details.averageRating,
+                label: "Avg Rating"
+            )
+            
+            ActorStatCard(
+                icon: "chart.line.uptrend.xyaxis",
+                value: String(format: "%.1f", details.popularity),
+                label: "Popularity"
+            )
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
+    }
+}
+
+struct ActorStatCard: View {
+    let icon: String
+    let value: String
+    let label: String
+    
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundColor(.white)
+            
+            Text(value)
+                .font(.system(size: 20, weight: .bold))
+                .foregroundColor(.white)
+            
+            Text(label)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(.white.opacity(0.7))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.1))
+        )
+    }
+}
+
+// MARK: - Biography Section
+
+struct BiographySection: View {
+    let biography: String
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Biography")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(.white)
+            
+            Text(biography)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundColor(.white.opacity(0.9))
+                .lineSpacing(6)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+}
+
+// MARK: - Personal Info Section
+
+struct PersonalInfoSection: View {
+    let details: ActorDetails
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Personal Information")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(.white)
+            
+            if let birthday = details.birthday {
+                InfoRow(icon: "calendar", label: "Birthday", value: formatDate(birthday))
+            }
+            
+            if let deathday = details.deathday {
+                InfoRow(icon: "heart.fill", label: "Death Date", value: formatDate(deathday))
+            }
+            
+            if let placeOfBirth = details.placeOfBirth, !placeOfBirth.isEmpty {
+                InfoRow(icon: "mappin.circle.fill", label: "Place of Birth", value: placeOfBirth)
+            }
+            
+            if !details.alsoKnownAs.isEmpty {
+                InfoRow(icon: "info.circle.fill", label: "Also Known As", value: details.alsoKnownAs.joined(separator: ", "))
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+}
 
 struct InfoRow: View {
     let icon: String
-    let title: String
+    let label: String
     let value: String
     
     var body: some View {
@@ -255,13 +402,12 @@ struct InfoRow: View {
                 .foregroundColor(.white.opacity(0.7))
             
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.subheadline)
+                Text(label)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.white.opacity(0.7))
                 
                 Text(value)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.white)
             }
             
@@ -271,22 +417,251 @@ struct InfoRow: View {
     }
 }
 
-// MARK: - Actor Details Model
+// MARK: - Top Genres Section
 
-struct ActorDetails: Codable {
-    let id: Int
-    let name: String
-    let biography: String?
-    let birthday: String?
-    let placeOfBirth: String?
-    let knownForDepartment: String?
-    let profilePath: String?
+struct TopGenresSection: View {
+    let genres: [String]
     
-    enum CodingKeys: String, CodingKey {
-        case id, name, biography, birthday
-        case placeOfBirth = "place_of_birth"
-        case knownForDepartment = "known_for_department"
-        case profilePath
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Top Genres")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(.white)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(genres, id: \.self) { genre in
+                        GenreChip(genre: genre)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+}
+
+struct GenreChip: View {
+    let genre: String
+    
+    var body: some View {
+        Text(genre)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundColor(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(
+                Capsule()
+                    .fill(Color.white.opacity(0.15))
+            )
+    }
+}
+
+// MARK: - Profile Images Gallery
+
+struct ProfileImagesGallery: View {
+    let images: [ProfileImage]
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Gallery")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(.white)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(Array(images.prefix(10).enumerated()), id: \.offset) { _, image in
+                        if let urlString = image.url, let url = URL(string: urlString) {
+                            AsyncImage(url: url) { phase in
+                                if case .success(let img) = phase {
+                                    img
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 120, height: 180)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+}
+
+// MARK: - Recent Movies Section
+
+struct RecentMoviesSection: View {
+    let movies: [ActorMovie]
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Recent Movies")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(.white)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(movies) { movie in
+                        NavigationLink(destination: MovieDetailView(movie: movie.toMovie())) {
+                            ActorMovieCard(movie: movie)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+}
+
+struct ActorMovieCard: View {
+    let movie: ActorMovie
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
+                AsyncImage(url: url) { phase in
+                    if case .success(let image) = phase {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 140, height: 200)
+                            .clipped()
+                    } else {
+                        Rectangle()
+                            .fill(Color.gray.opacity(0.3))
+                            .frame(width: 140, height: 200)
+                    }
+                }
+            } else {
+                Rectangle()
+                    .fill(Color.gray.opacity(0.3))
+                    .frame(width: 140, height: 200)
+            }
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text(movie.title)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                
+                if !movie.character.isEmpty {
+                    Text(movie.character)
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundColor(.white.opacity(0.7))
+                        .lineLimit(1)
+                }
+                
+                if movie.rating > 0 {
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 12))
+                            .foregroundColor(.yellow)
+                        Text(String(format: "%.1f", movie.rating))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.white)
+                    }
+                }
+            }
+            .padding(12)
+            .frame(width: 140, alignment: .leading)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color.white.opacity(0.1))
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+// MARK: - Loading & Error Views
+
+struct LoadingView: View {
+    var body: some View {
+        VStack {
+            Spacer()
+            ProgressView()
+                .tint(.white)
+                .scaleEffect(1.5)
+            Spacer()
+        }
+    }
+}
+
+struct ErrorView: View {
+    let errorMessage: String
+    let actor: CastMember
+    let onRetry: () -> Void
+    
+    var body: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Text(errorMessage)
+                .font(.system(size: 16))
+                .foregroundColor(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+            
+            Button(action: onRetry) {
+                Text("Retry")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color.white.opacity(0.2))
+                    )
+            }
+            Spacer()
+        }
+    }
+}
+
+// MARK: - Helper Functions
+
+private func formatDate(_ dateString: String) -> String {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    
+    if let date = formatter.date(from: dateString) {
+        formatter.dateFormat = "MMMM d, yyyy"
+        return formatter.string(from: date)
+    }
+    
+    return dateString
+}
+
+
+// MARK: - ActorMovie Extension
+
+extension ActorMovie {
+    func toMovie() -> Movie {
+        return Movie(
+            id: self.id,
+            title: self.title,
+            overview: nil,
+            genres: [],
+            duration: nil,
+            releaseDate: self.releaseDate,
+            posterPath: self.posterPath,
+            backdropPath: nil,
+            rating: self.rating,
+            actors: nil,
+            director: nil,
+            tmdbId: Int(self.id),
+            trailerUrl: nil,
+            cast: nil,
+            budget: nil,
+            revenue: nil,
+            originalLanguage: nil,
+            dominantColor: nil,
+            recommendationReason: nil,
+            relevanceScore: nil
+        )
     }
 }
 
