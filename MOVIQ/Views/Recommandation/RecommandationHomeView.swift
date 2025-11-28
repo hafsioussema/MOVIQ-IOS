@@ -328,6 +328,28 @@ struct RecommandationHomeView: View {
                             )
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
+                        
+                        NavigationLink(destination: CineEarView()) {
+                            IconFeatureCard(
+                                systemIcon: "waveform.circle.fill",
+                                title: "CineEar",
+                                subtitle: "Audio Analysis",
+                                gradient: [Color(hex: "8E2DE2"), Color(hex: "4A00E0")],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
+                        
+                        NavigationLink(destination: AdvancedSearchView()) {
+                            IconFeatureCard(
+                                systemIcon: "magnifyingglass",
+                                title: "Recherche",
+                                subtitle: "Recherche avancée",
+                                gradient: [Color(hex: "6B4CE5"), Color(hex: "9C27B0")],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
                     }
                     .padding(.horizontal, 20)
                     .opacity(isAppeared ? 1 : 0)

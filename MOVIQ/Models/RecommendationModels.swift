@@ -424,6 +424,102 @@ struct RottenTomatoesReview: Codable, Identifiable {
     }
 }
 
+// MARK: - Advanced Search Models
+enum SortBy: String, Codable {
+    case popularity = "popularity"
+    case rating = "rating"
+    case releaseDate = "releaseDate"
+    case title = "title"
+    case duration = "duration"
+}
+
+enum SortOrder: String, Codable {
+    case asc = "asc"
+    case desc = "desc"
+}
+
+enum AvailabilityType: String, Codable {
+    case streaming = "streaming"
+    case rent = "rent"
+    case buy = "buy"
+    case free = "free"
+}
+
+struct AdvancedSearchRequest: Codable, Equatable {
+    let query: String?
+    let genres: [String]?
+    let actors: [String]?
+    let director: String?
+    let yearFrom: Int?
+    let yearTo: Int?
+    let minRating: Double?
+    let maxRating: Double?
+    let minDuration: Int?
+    let maxDuration: Int?
+    let countries: [String]?
+    let languages: [String]?
+    let availability: String?
+    let minRottenTomatoesScore: Int?
+    let sortBy: String?
+    let sortOrder: String?
+    let page: Int?
+    let limit: Int?
+    
+    init(
+        query: String? = nil,
+        genres: [String]? = nil,
+        actors: [String]? = nil,
+        director: String? = nil,
+        yearFrom: Int? = nil,
+        yearTo: Int? = nil,
+        minRating: Double? = nil,
+        maxRating: Double? = nil,
+        minDuration: Int? = nil,
+        maxDuration: Int? = nil,
+        countries: [String]? = nil,
+        languages: [String]? = nil,
+        availability: String? = nil,
+        minRottenTomatoesScore: Int? = nil,
+        sortBy: String? = nil,
+        sortOrder: String? = nil,
+        page: Int? = nil,
+        limit: Int? = nil
+    ) {
+        self.query = query
+        self.genres = genres
+        self.actors = actors
+        self.director = director
+        self.yearFrom = yearFrom
+        self.yearTo = yearTo
+        self.minRating = minRating
+        self.maxRating = maxRating
+        self.minDuration = minDuration
+        self.maxDuration = maxDuration
+        self.countries = countries
+        self.languages = languages
+        self.availability = availability
+        self.minRottenTomatoesScore = minRottenTomatoesScore
+        self.sortBy = sortBy
+        self.sortOrder = sortOrder
+        self.page = page
+        self.limit = limit
+    }
+}
+
+struct AdvancedSearchResponse: Codable {
+    let movies: [Movie]
+    let total: Int
+    let page: Int
+    let totalPages: Int
+}
+
+struct SearchSuggestion: Codable, Identifiable {
+    let id: String
+    let title: String
+    let releaseDate: String?
+    let posterUrl: String?
+}
+
 // MARK: - Rotten Tomatoes Data
 struct RottenTomatoesData: Codable {
     let rottenTomatoesScore: Int

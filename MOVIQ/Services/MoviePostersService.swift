@@ -509,6 +509,39 @@ class RecommendationService {
         return response.success
     }
     
+    // MARK: - Advanced Search
+    func advancedSearch(request: AdvancedSearchRequest) async throws -> AdvancedSearchResponse {
+        guard let jsonData = try? JSONEncoder().encode(request) else {
+            throw APIError.invalidURL
+        }
+        
+        let response: AdvancedSearchResponse = try await makeRequest(
+            endpoint: "/recommendations/search/advanced",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return response
+    }
+    
+    // MARK: - Search Suggestions
+    func getSearchSuggestions(query: String, limit: Int = 10) async throws -> [SearchSuggestion] {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else {
+            return []
+        }
+        
+        guard let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        
+        let suggestions: [SearchSuggestion] = try await makeRequest(
+            endpoint: "/recommendations/search/suggestions?query=\(encodedQuery)&limit=\(limit)",
+            method: "GET"
+        )
+        
+        return suggestions
+    }
+    
     // MARK: - Private Helper Methods
     private func makeRequest<T: Decodable>(
         endpoint: String,
