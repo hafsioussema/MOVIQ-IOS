@@ -674,7 +674,7 @@ struct DailyTrailer: Codable, Identifiable {
 }
 
 // MARK: - Actor Details
-struct ActorDetails: Codable {
+struct ActorDetails: Codable, Identifiable {
     let id: Int
     let name: String
     let biography: String?

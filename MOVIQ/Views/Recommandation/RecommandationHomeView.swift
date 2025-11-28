@@ -350,6 +350,17 @@ struct RecommandationHomeView: View {
                             )
                         }
                         .buttonStyle(EnhancedScaleButtonStyle())
+                        
+                        NavigationLink(destination: FollowedActorsView()) {
+                            IconFeatureCard(
+                                systemIcon: "person.2.fill",
+                                title: "Followed Actors",
+                                subtitle: "Mes acteurs suivis",
+                                gradient: [Color(hex: "4DABF7"), Color(hex: "2196F3")],
+                                height: 140
+                            )
+                        }
+                        .buttonStyle(EnhancedScaleButtonStyle())
                     }
                     .padding(.horizontal, 20)
                     .opacity(isAppeared ? 1 : 0)
