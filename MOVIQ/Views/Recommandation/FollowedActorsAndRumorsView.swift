@@ -11,6 +11,9 @@ struct FollowedActorsAndRumorsView: View {
     @State private var isLoadingRumors = false
     @State private var selectedActor: CastMember?
     @State private var showActorDetail = false
+    @State private var selectedRumor: ActorRumor?
+    @State private var showRumorDetail = false
+    @State private var savedRumorsCount = 0
     @Environment(\.dismiss) var dismiss
     
     init(initialTab: FollowedTab = .actors) {
@@ -30,6 +33,7 @@ struct FollowedActorsAndRumorsView: View {
                         selectedTab: $selectedTab,
                         followedActorsCount: followedActors.count,
                         rumorsCount: rumors.count,
+                        savedRumorsCount: savedRumorsCount,
                         onBackClick: { dismiss() }
                     )
                     
@@ -65,6 +69,10 @@ struct FollowedActorsAndRumorsView: View {
                             } else {
                                 MagicalRumorsFeed(
                                     rumors: rumors,
+                                    onRumorClick: { rumor in
+                                        selectedRumor = rumor
+                                        showRumorDetail = true
+                                    },
                                     onActorClick: { rumor in
                                         selectedActor = CastMember(
                                             id: rumor.actorId,
@@ -103,6 +111,16 @@ struct FollowedActorsAndRumorsView: View {
                     print("⚠️ Backend sync failed, using local cache: \(error)")
                     followedActors = FollowedActorsManager.shared.getFollowedActors()
                 }
+                
+                // Load saved rumors count
+                do {
+                    let saved = try await RecommendationService.shared.getSavedRumors()
+                    await MainActor.run {
+                        savedRumorsCount = saved.count
+                    }
+                } catch {
+                    print("⚠️ Failed to load saved rumors count: \(error)")
+                }
             }
             .onChange(of: selectedTab) { newTab in
                 if newTab == .rumors && rumors.isEmpty && !followedActors.isEmpty {
@@ -112,6 +130,11 @@ struct FollowedActorsAndRumorsView: View {
             .navigationDestination(isPresented: $showActorDetail) {
                 if let actor = selectedActor {
                     ActorDetailView(actor: actor)
+                }
+            }
+            .navigationDestination(isPresented: $showRumorDetail) {
+                if let rumor = selectedRumor {
+                    ActorRumorDetailView(rumor: rumor)
                 }
             }
         }
@@ -176,6 +199,7 @@ struct AnimatedTabsHeader: View {
     @Binding var selectedTab: FollowedTab
     let followedActorsCount: Int
     let rumorsCount: Int
+    let savedRumorsCount: Int
     let onBackClick: () -> Void
     
     var body: some View {
@@ -203,9 +227,38 @@ struct AnimatedTabsHeader: View {
                 
                 Spacer()
                 
-                Circle()
-                    .fill(Color.clear)
-                    .frame(width: 48, height: 48)
+                // Saved Rumors Button (only show in RUMORS tab)
+                if selectedTab == .rumors {
+                    NavigationLink(destination: SavedRumorsView()) {
+                        ZStack {
+                            Circle()
+                                .fill(Color(hex: "4DABF7").opacity(0.2))
+                                .frame(width: 48, height: 48)
+                            
+                            Image(systemName: "bookmark.fill")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(Color(hex: "4DABF7"))
+                            
+                            // Badge with count
+                            if savedRumorsCount > 0 {
+                                ZStack {
+                                    Circle()
+                                        .fill(Color.red)
+                                        .frame(width: 20, height: 20)
+                                    
+                                    Text(savedRumorsCount > 99 ? "99+" : "\(savedRumorsCount)")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundColor(.white)
+                                }
+                                .offset(x: 16, y: -16)
+                            }
+                        }
+                    }
+                } else {
+                    Circle()
+                        .fill(Color.clear)
+                        .frame(width: 48, height: 48)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
@@ -509,6 +562,7 @@ struct MagicalActorCard: View {
 // MARK: - Magical Rumors Feed
 struct MagicalRumorsFeed: View {
     let rumors: [ActorRumor]
+    let onRumorClick: (ActorRumor) -> Void
     let onActorClick: (ActorRumor) -> Void
     
     var body: some View {
@@ -518,6 +572,7 @@ struct MagicalRumorsFeed: View {
                     MagicalRumorCard(
                         rumor: rumor,
                         index: index,
+                        onRumorClick: { onRumorClick(rumor) },
                         onActorClick: { onActorClick(rumor) }
                     )
                 }
@@ -532,9 +587,9 @@ struct MagicalRumorsFeed: View {
 struct MagicalRumorCard: View {
     let rumor: ActorRumor
     let index: Int
+    let onRumorClick: () -> Void
     let onActorClick: () -> Void
     
-    @State private var isExpanded = false
     @State private var isPressed = false
     @State private var animated = false
     
@@ -567,7 +622,11 @@ struct MagicalRumorCard: View {
     var body: some View {
         Button(action: {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                isExpanded.toggle()
+                isPressed = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    isPressed = false
+                    onRumorClick()
+                }
             }
         }) {
             VStack(alignment: .leading, spacing: 16) {
@@ -658,18 +717,24 @@ struct MagicalRumorCard: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(.white)
                 
-                // Content
+                // Content (preview only)
                 Text(rumor.content)
                     .font(.system(size: 15))
                     .foregroundColor(.white.opacity(0.9))
                     .lineSpacing(4)
-                    .lineLimit(isExpanded ? nil : 4)
+                    .lineLimit(4)
                 
                 if rumor.content.count > 150 {
-                    Text(isExpanded ? "Show less" : "Show more")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(typeColors[0])
-                        .padding(.top, 4)
+                    HStack(spacing: 4) {
+                        Text("Read more")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(typeColors[0])
+                        
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(typeColors[0])
+                    }
+                    .padding(.top, 4)
                 }
                 
                 // Image if available

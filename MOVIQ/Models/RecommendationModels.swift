@@ -702,8 +702,12 @@ struct ActorDetails: Codable, Identifiable {
     
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // Required fields - these MUST be in the JSON
         id = try container.decode(Int.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
+        
+        // Optional fields - may or may not be present
         biography = try container.decodeIfPresent(String.self, forKey: .biography)
         birthday = try container.decodeIfPresent(String.self, forKey: .birthday)
         deathday = try container.decodeIfPresent(String.self, forKey: .deathday)
@@ -712,15 +716,55 @@ struct ActorDetails: Codable, Identifiable {
         profilePath = try container.decodeIfPresent(String.self, forKey: .profilePath)
         profileUrl = try container.decodeIfPresent(String.self, forKey: .profileUrl)
         
-        // Fields that may not be present in backend response - use defaults
-        popularity = try container.decodeIfPresent(Double.self, forKey: .popularity) ?? 0.0
-        gender = try container.decodeIfPresent(Int.self, forKey: .gender) ?? 0
-        alsoKnownAs = try container.decodeIfPresent([String].self, forKey: .alsoKnownAs) ?? []
-        totalMovies = try container.decodeIfPresent(Int.self, forKey: .totalMovies) ?? 0
-        averageRating = try container.decodeIfPresent(String.self, forKey: .averageRating) ?? "0.0"
-        topGenres = try container.decodeIfPresent([String].self, forKey: .topGenres) ?? []
-        profileImages = try container.decodeIfPresent([ProfileImage].self, forKey: .profileImages) ?? []
-        recentMovies = try container.decodeIfPresent([ActorMovie].self, forKey: .recentMovies) ?? []
+        // Fields present in backend response - try to decode, fallback to defaults
+        if container.contains(.totalMovies) {
+            totalMovies = try container.decode(Int.self, forKey: .totalMovies)
+        } else {
+            totalMovies = 0
+        }
+        
+        if container.contains(.averageRating) {
+            averageRating = try container.decode(String.self, forKey: .averageRating)
+        } else {
+            averageRating = "0.0"
+        }
+        
+        if container.contains(.topGenres) {
+            topGenres = try container.decode([String].self, forKey: .topGenres)
+        } else {
+            topGenres = []
+        }
+        
+        // Fields NOT in backend response - decode if present, otherwise use defaults
+        if container.contains(.popularity) {
+            popularity = try container.decode(Double.self, forKey: .popularity)
+        } else {
+            popularity = 0.0
+        }
+        
+        if container.contains(.gender) {
+            gender = try container.decode(Int.self, forKey: .gender)
+        } else {
+            gender = 0
+        }
+        
+        if container.contains(.alsoKnownAs) {
+            alsoKnownAs = try container.decode([String].self, forKey: .alsoKnownAs)
+        } else {
+            alsoKnownAs = []
+        }
+        
+        if container.contains(.profileImages) {
+            profileImages = try container.decode([ProfileImage].self, forKey: .profileImages)
+        } else {
+            profileImages = []
+        }
+        
+        if container.contains(.recentMovies) {
+            recentMovies = try container.decode([ActorMovie].self, forKey: .recentMovies)
+        } else {
+            recentMovies = []
+        }
     }
     
     init(
@@ -792,4 +836,51 @@ struct ActorRumor: Codable, Identifiable {
     let date: String
     let source: String
     let verified: Bool
+    
+    enum CodingKeys: String, CodingKey {
+        case id, rumorId, _id
+        case actorId, actorName, actorProfileUrl
+        case type, title, content, imageUrl, date, source, verified
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // Handle id from either 'id', 'rumorId', or '_id' field
+        if let idValue = try? container.decode(String.self, forKey: .id) {
+            id = idValue
+        } else if let rumorId = try? container.decode(String.self, forKey: .rumorId) {
+            id = rumorId
+        } else {
+            // Fallback: try _id (MongoDB format)
+            let mongoId = try container.decode(String.self, forKey: ._id)
+            id = mongoId
+        }
+        
+        actorId = try container.decode(Int.self, forKey: .actorId)
+        actorName = try container.decode(String.self, forKey: .actorName)
+        actorProfileUrl = try container.decodeIfPresent(String.self, forKey: .actorProfileUrl)
+        type = try container.decode(String.self, forKey: .type)
+        title = try container.decode(String.self, forKey: .title)
+        content = try container.decode(String.self, forKey: .content)
+        imageUrl = try container.decodeIfPresent(String.self, forKey: .imageUrl)
+        date = try container.decode(String.self, forKey: .date)
+        source = try container.decodeIfPresent(String.self, forKey: .source) ?? "TMDB"
+        verified = try container.decodeIfPresent(Bool.self, forKey: .verified) ?? true
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(actorId, forKey: .actorId)
+        try container.encode(actorName, forKey: .actorName)
+        try container.encodeIfPresent(actorProfileUrl, forKey: .actorProfileUrl)
+        try container.encode(type, forKey: .type)
+        try container.encode(title, forKey: .title)
+        try container.encode(content, forKey: .content)
+        try container.encodeIfPresent(imageUrl, forKey: .imageUrl)
+        try container.encode(date, forKey: .date)
+        try container.encode(source, forKey: .source)
+        try container.encode(verified, forKey: .verified)
+    }
 }

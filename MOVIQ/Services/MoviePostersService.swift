@@ -305,6 +305,53 @@ class RecommendationService {
         )
     }
     
+    // MARK: - Saved Rumors
+    /// Save a rumor for the current user
+    func saveRumor(_ rumor: ActorRumor) async throws -> Bool {
+        guard let jsonData = try? JSONEncoder().encode(rumor) else {
+            throw APIError.invalidURL
+        }
+        
+        let _: ActorRumor = try await makeRequest(
+            endpoint: "/recommendations/rumors/save",
+            method: "POST",
+            body: jsonData
+        )
+        return true
+    }
+    
+    /// Remove a saved rumor for the current user
+    func removeSavedRumor(rumorId: String) async throws -> Bool {
+        struct DeleteResponse: Decodable {
+            let message: String
+        }
+        let _: DeleteResponse = try await makeRequest(
+            endpoint: "/recommendations/rumors/\(rumorId)",
+            method: "DELETE"
+        )
+        return true
+    }
+    
+    /// Get all saved rumors for the current user
+    func getSavedRumors() async throws -> [ActorRumor] {
+        return try await makeRequest(
+            endpoint: "/recommendations/rumors/saved",
+            method: "GET"
+        )
+    }
+    
+    /// Check if a rumor is saved by the current user
+    func isRumorSaved(rumorId: String) async throws -> Bool {
+        struct SavedResponse: Decodable {
+            let saved: Bool
+        }
+        let response: SavedResponse = try await makeRequest(
+            endpoint: "/recommendations/rumors/\(rumorId)/saved",
+            method: "GET"
+        )
+        return response.saved
+    }
+    
     // MARK: - Get Top Genres
     func getTopGenres(limit: Int = 5) async throws -> [String: Int] {
         struct GenresResponse: Decodable {

@@ -66,6 +66,11 @@ class APIService {
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
                 
+                // Configure decoder to ignore missing keys for custom decodable types
+                if #available(iOS 13.0, *) {
+                    // Use this strategy for better error handling
+                }
+                
                 if let responseString = String(data: data, encoding: .utf8) {
                     print("📥 API Response: \(responseString.isEmpty ? "(empty)" : responseString)")
                 }
@@ -78,8 +83,27 @@ class APIService {
                     }
                     
                     return try decoder.decode(T.self, from: data)
-                } catch let decodingError {
+                } catch let decodingError as DecodingError {
                     print("❌ Decoding Error: \(decodingError)")
+                    print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+                    
+                    // Print detailed decoding error info
+                    switch decodingError {
+                    case .keyNotFound(let key, let context):
+                        print("🔑 Key '\(key.stringValue)' not found at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .typeMismatch(let type, let context):
+                        print("🔴 Type mismatch for type \(type) at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .valueNotFound(let type, let context):
+                        print("🔵 Value not found for type \(type) at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .dataCorrupted(let context):
+                        print("🔴 Data corrupted at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    @unknown default:
+                        print("❓ Unknown decoding error")
+                    }
+                    
+                    throw APIError.decodingError
+                } catch {
+                    print("❌ Decoding Error: \(error)")
                     print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
                     throw APIError.decodingError
                 }
