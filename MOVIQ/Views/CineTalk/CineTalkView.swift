@@ -150,286 +150,20 @@ struct ChatView: View {
     @FocusState private var isTextFieldFocused: Bool
     @StateObject private var voiceManager = VoiceManager()
     @State private var autoPlayVoice = true
+    @State private var gradientOffset: CGFloat = 0
     
     var body: some View {
-        VStack(spacing: 0) {
-            // Enhanced Header with gradient
-            ZStack {
-                LinearGradient(
-                    gradient: Gradient(colors: [Color(hex: "1F1F1F"), Color(hex: "141414")]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                
-                HStack(spacing: 16) {
-                    Button(action: {
-                        voiceManager.stopSpeaking()
-                        voiceManager.stopRecording()
-                        onBack()
-                    }) {
-                        Image(systemName: "chevron.left")
-                            .foregroundColor(.white)
-                            .font(.system(size: 20, weight: .semibold))
-                            .frame(width: 32, height: 32)
-                            .background(Color.white.opacity(0.1))
-                            .clipShape(Circle())
-                    }
-                    
-                    // Character info with better layout
-                    HStack(spacing: 12) {
-                        AsyncImage(url: URL(string: character.avatarUrl)) { image in
-                            image.resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            LinearGradient(
-                                gradient: Gradient(colors: [Color.gray.opacity(0.3), Color.gray.opacity(0.1)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        }
-                        .frame(width: 44, height: 44)
-                        .clipShape(Circle())
-                        .overlay(
-                            Circle()
-                                .stroke(LinearGradient(
-                                    gradient: Gradient(colors: [Color(hex: "E50914"), Color(hex: "FF5A5F")]),
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ), lineWidth: 2)
-                        )
-                        .shadow(color: Color(hex: "E50914").opacity(0.3), radius: 4, x: 0, y: 2)
-                        
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(character.name)
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundColor(.white)
-                            
-                            HStack(spacing: 4) {
-                                Circle()
-                                    .fill(voiceManager.isPlaying ? Color.green : Color.green)
-                                    .frame(width: 8, height: 8)
-                                Text(voiceManager.isPlaying ? "Speaking..." : "Active now")
-                                    .font(.system(size: 12))
-                                    .foregroundColor(.gray)
-                            }
-                        }
-                    }
-                    
-                    Spacer()
-                    
-                    // Voice toggle button
-                    Button(action: {
-                        autoPlayVoice.toggle()
-                        if !autoPlayVoice {
-                            voiceManager.stopSpeaking()
-                        }
-                    }) {
-                        Image(systemName: autoPlayVoice ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                            .foregroundColor(autoPlayVoice ? Color(hex: "E50914") : .gray)
-                            .font(.system(size: 18))
-                            .frame(width: 32, height: 32)
-                            .background(Color.white.opacity(0.1))
-                            .clipShape(Circle())
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 12)
-            }
-            .frame(height: 80)
+        ZStack {
+            animatedBackground
             
-            // Messages with improved scrolling
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 16) {
-                        ForEach(viewModel.messages) { message in
-                            MessageBubble(
-                                message: message,
-                                characterAvatarUrl: character.avatarUrl,
-                                characterName: character.name,
-                                isPlaying: voiceManager.isPlaying && !message.isUser,
-                                onPlayVoice: {
-                                    if !message.isUser {
-                                        voiceManager.speak(message.text)
-                                    }
-                                }
-                            )
-                                .id(message.id)
-                                .transition(.scale.combined(with: .opacity))
-                        }
-                    }
-                    .padding()
-                }
-                .onChange(of: viewModel.messages.count) { _ in
-                    if let lastId = viewModel.messages.last?.id {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            proxy.scrollTo(lastId, anchor: .bottom)
-                        }
-                        
-                        // Auto-play voice for character responses
-                        if let lastMessage = viewModel.messages.last, !lastMessage.isUser, autoPlayVoice {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                                voiceManager.speak(lastMessage.text)
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // Voice recording indicator
-            if voiceManager.isRecording {
-                HStack(spacing: 12) {
-                    Circle()
-                        .fill(Color.red)
-                        .frame(width: 12, height: 12)
-                        .scaleEffect(voiceManager.isRecording ? 1.2 : 1.0)
-                        .animation(Animation.easeInOut(duration: 0.8).repeatForever(), value: voiceManager.isRecording)
-                    
-                    Text(voiceManager.recognizedText.isEmpty ? "Listening..." : voiceManager.recognizedText)
-                        .font(.system(size: 14))
-                        .foregroundColor(.white)
-                        .lineLimit(2)
-                    
-                    Spacer()
-                }
-                .padding()
-                .background(Color(hex: "2B2B2B"))
-                .cornerRadius(12)
-                .padding(.horizontal)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-            
-            // Enhanced Input Area
             VStack(spacing: 0) {
-                Divider()
-                    .background(Color.white.opacity(0.1))
-                
-                HStack(spacing: 12) {
-                    // Microphone button
-                    Button(action: {
-                        if voiceManager.isRecording {
-                            voiceManager.stopRecording()
-                        } else {
-                            voiceManager.startRecording { text in
-                                // Show transcription in text field for review/edit
-                                inputText = text
-                                // Focus on text field to show keyboard if user wants to edit
-                                isTextFieldFocused = true
-                            }
-                        }
-                    }) {
-                        ZStack {
-                            Circle()
-                                .fill(
-                                    voiceManager.isRecording
-                                    ? LinearGradient(
-                                        gradient: Gradient(colors: [Color.red, Color.red.opacity(0.7)]),
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                    : LinearGradient(
-                                        gradient: Gradient(colors: [Color.white.opacity(0.2), Color.white.opacity(0.1)]),
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: 48, height: 48)
-                                .shadow(
-                                    color: voiceManager.isRecording ? Color.red.opacity(0.5) : Color.clear,
-                                    radius: 8,
-                                    x: 0,
-                                    y: 4
-                                )
-                            
-                            Image(systemName: voiceManager.isRecording ? "stop.circle.fill" : "mic.fill")
-                                .foregroundColor(.white)
-                                .font(.system(size: 20, weight: .semibold))
-                                .scaleEffect(voiceManager.isRecording ? 1.1 : 1.0)
-                                .animation(.spring(response: 0.3), value: voiceManager.isRecording)
-                        }
-                    }
-                    
-                    // Text field with enhanced styling
-                    HStack {
-                        TextField("Message...", text: $inputText)
-                            .focused($isTextFieldFocused)
-                            .disabled(voiceManager.isRecording)
-                            .foregroundColor(.white)
-                            .accentColor(Color(hex: "E50914"))
-                        
-                        if !inputText.isEmpty {
-                            Button(action: {
-                                inputText = ""
-                            }) {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.gray)
-                                    .font(.system(size: 16))
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(Color(hex: "2B2B2B"))
-                    .cornerRadius(24)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 24)
-                            .stroke(isTextFieldFocused ? Color(hex: "E50914").opacity(0.5) : Color.clear, lineWidth: 1)
-                    )
-                    
-                    // Enhanced send button
-                    Button(action: {
-                        if !inputText.isEmpty {
-                            viewModel.sendMessage(inputText)
-                            inputText = ""
-                        }
-                    }) {
-                        ZStack {
-                            Circle()
-                                .fill(
-                                    inputText.isEmpty || viewModel.isLoading
-                                    ? LinearGradient(
-                                        gradient: Gradient(colors: [Color.gray.opacity(0.3), Color.gray.opacity(0.2)]),
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                    : LinearGradient(
-                                        gradient: Gradient(colors: [Color(hex: "E50914"), Color(hex: "FF5A5F")]),
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: 48, height: 48)
-                                .shadow(
-                                    color: inputText.isEmpty || viewModel.isLoading ? Color.clear : Color(hex: "E50914").opacity(0.4),
-                                    radius: 8,
-                                    x: 0,
-                                    y: 4
-                                )
-                            
-                            if viewModel.isLoading {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            } else {
-                                Image(systemName: "arrow.up")
-                                    .foregroundColor(.white)
-                                    .font(.system(size: 18, weight: .bold))
-                            }
-                        }
-                    }
-                    .disabled(inputText.isEmpty || viewModel.isLoading)
-                    .animation(.spring(response: 0.3), value: inputText.isEmpty)
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 12)
-                .background(Color(hex: "1F1F1F"))
+                chatHeader
+                messagesView
+                voiceRecordingIndicator
+                inputArea
             }
         }
-        .background(
-            LinearGradient(
-                gradient: Gradient(colors: [Color(hex: "141414"), Color.black]),
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .background(backgroundGradient)
         .alert("Voice Error", isPresented: .constant(voiceManager.errorMessage != nil)) {
             Button("OK") {
                 voiceManager.errorMessage = nil
@@ -438,7 +172,469 @@ struct ChatView: View {
             Text(voiceManager.errorMessage ?? "")
         }
     }
+    
+    // MARK: - Background
+    private var animatedBackground: some View {
+        LinearGradient(
+            gradient: Gradient(colors: [
+                Color(hex: "0F0C29"),
+                Color(hex: "302B63"),
+                Color(hex: "24243e"),
+                Color(hex: "1a1a2e")
+            ]),
+            startPoint: UnitPoint(x: gradientOffset, y: gradientOffset),
+            endPoint: UnitPoint(x: gradientOffset + 1, y: gradientOffset + 1)
+        )
+        .ignoresSafeArea()
+        .onAppear {
+            withAnimation(.linear(duration: 8).repeatForever(autoreverses: true)) {
+                gradientOffset = 1
+            }
+        }
+    }
+    
+    private var backgroundGradient: some View {
+        LinearGradient(
+            gradient: Gradient(colors: [Color(hex: "141414"), Color.black]),
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+    
+    // MARK: - Header
+    private var chatHeader: some View {
+        ZStack {
+            LinearGradient(
+                gradient: Gradient(colors: [
+                    Color(hex: "1F1F1F").opacity(0.95),
+                    Color(hex: "141414").opacity(0.95)
+                ]),
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            
+            HStack(spacing: 16) {
+                backButton
+                characterInfo
+                Spacer()
+                voiceToggleButton
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 12)
+        }
+        .frame(height: 80)
+    }
+    
+    private var backButton: some View {
+        Button(action: {
+            voiceManager.stopSpeaking()
+            voiceManager.stopRecording()
+            onBack()
+        }) {
+            Image(systemName: "chevron.left")
+                .foregroundColor(.white)
+                .font(.system(size: 20, weight: .semibold))
+                .frame(width: 40, height: 40)
+                .background(Color.white.opacity(0.1))
+                .clipShape(Circle())
+                .shadow(color: Color.black.opacity(0.2), radius: 4, x: 0, y: 2)
+        }
+    }
+    
+    private var characterInfo: some View {
+        HStack(spacing: 12) {
+            characterAvatar
+            characterNameView
+        }
+    }
+    
+    private var characterAvatar: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        gradient: Gradient(colors: [
+                            Color(hex: "E50914").opacity(0.3),
+                            Color.clear
+                        ]),
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 25
+                    )
+                )
+                .frame(width: 48, height: 48)
+            
+            AsyncImage(url: URL(string: character.avatarUrl)) { image in
+                image.resizable()
+                    .aspectRatio(contentMode: .fill)
+            } placeholder: {
+                LinearGradient(
+                    gradient: Gradient(colors: [Color.gray.opacity(0.3), Color.gray.opacity(0.1)]),
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+            .frame(width: 48, height: 48)
+            .clipShape(Circle())
+            .overlay(
+                Circle()
+                    .stroke(LinearGradient(
+                        gradient: Gradient(colors: [Color(hex: "E50914"), Color(hex: "FF5A5F")]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ), lineWidth: 2)
+            )
+        }
+        .shadow(color: Color(hex: "E50914").opacity(0.4), radius: 8, x: 0, y: 4)
+    }
+    
+    private var characterNameView: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(character.name)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundColor(.white)
+            
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color.green)
+                    .frame(width: 8, height: 8)
+                    .shadow(color: Color.green.opacity(0.8), radius: 4, x: 0, y: 2)
+                Text(voiceManager.isPlaying ? "Speaking..." : "Active now")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(.gray)
+            }
+        }
+    }
+    
+    private var voiceToggleButton: some View {
+        Button(action: {
+            autoPlayVoice.toggle()
+            if !autoPlayVoice {
+                voiceManager.stopSpeaking()
+            }
+        }) {
+            Image(systemName: autoPlayVoice ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                .foregroundColor(autoPlayVoice ? Color(hex: "E50914") : .gray)
+                .font(.system(size: 18, weight: .semibold))
+                .frame(width: 40, height: 40)
+                .background(
+                    autoPlayVoice ? 
+                    Color(hex: "E50914").opacity(0.2) : 
+                    Color.white.opacity(0.1)
+                )
+                .clipShape(Circle())
+                .shadow(color: autoPlayVoice ? Color(hex: "E50914").opacity(0.3) : Color.clear, radius: 4, x: 0, y: 2)
+        }
+    }
+    
+    // MARK: - Messages
+    private var messagesView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    ForEach(viewModel.messages) { message in
+                        MessageBubble(
+                            message: message,
+                            characterAvatarUrl: character.avatarUrl,
+                            characterName: character.name,
+                            isPlaying: voiceManager.isPlaying && !message.isUser,
+                            onPlayVoice: {
+                                if !message.isUser {
+                                    print("🎤 Speaking message for character: \(character.name), gender: \(character.gender?.description ?? "nil")")
+                                    voiceManager.speak(message.text, gender: character.gender)
+                                }
+                            }
+                        )
+                        .id(message.id)
+                        .transition(
+                            .asymmetric(
+                                insertion: .scale(scale: 0.8).combined(with: .opacity),
+                                removal: .opacity
+                            )
+                        )
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+            }
+            .onChange(of: viewModel.messages.count) { _ in
+                if let lastId = viewModel.messages.last?.id {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
+                        proxy.scrollTo(lastId, anchor: .bottom)
+                    }
+                    
+                        // Auto-play voice for character responses
+                        if let lastMessage = viewModel.messages.last, !lastMessage.isUser, autoPlayVoice {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                print("🎤 Auto-playing message for character: \(character.name), gender: \(character.gender?.description ?? "nil")")
+                                voiceManager.speak(lastMessage.text, gender: character.gender)
+                            }
+                        }
+                }
+            }
+        }
+    }
+    
+    // MARK: - Voice Recording Indicator
+    @ViewBuilder
+    private var voiceRecordingIndicator: some View {
+        if voiceManager.isRecording {
+            VStack(spacing: 8) {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 12, height: 12)
+                        .scaleEffect(voiceManager.isRecording ? 1.3 : 1.0)
+                        .shadow(color: Color.red.opacity(0.8), radius: 6, x: 0, y: 0)
+                        .animation(
+                            Animation.easeInOut(duration: 0.8).repeatForever(autoreverses: true),
+                            value: voiceManager.isRecording
+                        )
+                    
+                    Text(voiceManager.recognizedText.isEmpty ? "Listening..." : voiceManager.recognizedText)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                    
+                    Spacer()
+                }
+                
+                HStack(spacing: 3) {
+                    ForEach(0..<7) { index in
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(
+                                LinearGradient(
+                                    gradient: Gradient(colors: [
+                                        Color.green,
+                                        Color(hex: "00FF88")
+                                    ]),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: 3, height: CGFloat(6 + index * 3))
+                            .opacity(0.7)
+                    }
+                    
+                    Spacer()
+                    
+                    Text(voiceManager.recognizedText.isEmpty ? "Parlez plus fort" : "Microphone actif")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.white.opacity(0.9))
+                }
+            }
+            .padding(12)
+            .background(
+                LinearGradient(
+                    gradient: Gradient(colors: [
+                        Color(hex: "E50914").opacity(0.9),
+                        Color(hex: "FF5A5F").opacity(0.8)
+                    ]),
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .cornerRadius(16)
+            .padding(.horizontal)
+            .shadow(color: Color(hex: "E50914").opacity(0.3), radius: 8, x: 0, y: 4)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+    
+    // MARK: - Input Area
+    private var inputArea: some View {
+        VStack(spacing: 0) {
+            Divider()
+                .background(
+                    LinearGradient(
+                        gradient: Gradient(colors: [
+                            Color.white.opacity(0.1),
+                            Color.clear
+                        ]),
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+            
+            HStack(spacing: 12) {
+                microphoneButton
+                textField
+                sendButton
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 12)
+            .background(
+                LinearGradient(
+                    gradient: Gradient(colors: [
+                        Color(hex: "1F1F1F").opacity(0.95),
+                        Color(hex: "141414").opacity(0.95)
+                    ]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+        }
+    }
+    
+    private var microphoneButton: some View {
+        Button(action: {
+            if voiceManager.isRecording {
+                voiceManager.stopRecording()
+            } else {
+                voiceManager.startRecording { text in
+                    inputText = text
+                    isTextFieldFocused = true
+                }
+            }
+        }) {
+            ZStack {
+                Circle()
+                    .fill(
+                        voiceManager.isRecording
+                        ? RadialGradient(
+                            gradient: Gradient(colors: [
+                                Color(hex: "E50914"),
+                                Color(hex: "FF5A5F")
+                            ]),
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 25
+                        )
+                        : RadialGradient(
+                            gradient: Gradient(colors: [
+                                Color(hex: "2B2B2B"),
+                                Color(hex: "1F1F1F")
+                            ]),
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 25
+                        )
+                    )
+                    .frame(width: 52, height: 52)
+                    .shadow(
+                        color: voiceManager.isRecording ? 
+                            Color(hex: "E50914").opacity(0.6) : 
+                            Color.black.opacity(0.3),
+                        radius: voiceManager.isRecording ? 12 : 6,
+                        x: 0,
+                        y: 4
+                    )
+                
+                Image(systemName: voiceManager.isRecording ? "stop.circle.fill" : "mic.fill")
+                    .foregroundColor(.white)
+                    .font(.system(size: 22, weight: .semibold))
+                    .scaleEffect(voiceManager.isRecording ? 1.1 : 1.0)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: voiceManager.isRecording)
+            }
+        }
+    }
+    
+    private var textField: some View {
+        HStack {
+            TextField("Message...", text: $inputText)
+                .focused($isTextFieldFocused)
+                .disabled(voiceManager.isRecording)
+                .foregroundColor(.white)
+                .accentColor(Color(hex: "E50914"))
+                .font(.system(size: 15))
+            
+            if !inputText.isEmpty {
+                Button(action: {
+                    inputText = ""
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.gray.opacity(0.7))
+                        .font(.system(size: 18))
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color(hex: "2B2B2B").opacity(0.8))
+        .cornerRadius(28)
+        .overlay(textFieldBorder)
+        .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
+    }
+    
+    private var textFieldBorder: some View {
+        RoundedRectangle(cornerRadius: 28)
+            .stroke(
+                isTextFieldFocused ? 
+                    LinearGradient(
+                        gradient: Gradient(colors: [
+                            Color(hex: "E50914").opacity(0.5),
+                            Color(hex: "FF5A5F").opacity(0.3)
+                        ]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ) : 
+                    LinearGradient(
+                        gradient: Gradient(colors: [Color.clear]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                lineWidth: isTextFieldFocused ? 1.5 : 0
+            )
+    }
+    
+    private var sendButton: some View {
+        Button(action: {
+            if !inputText.isEmpty {
+                viewModel.sendMessage(inputText)
+                inputText = ""
+            }
+        }) {
+            ZStack {
+                if inputText.isEmpty || viewModel.isLoading {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                gradient: Gradient(colors: [
+                                    Color(hex: "2B2B2B"),
+                                    Color(hex: "1F1F1F")
+                                ]),
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 25
+                            )
+                        )
+                        .frame(width: 52, height: 52)
+                } else {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(hex: "E50914"),
+                                    Color(hex: "FF5A5F")
+                                ]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 52, height: 52)
+                        .shadow(
+                            color: Color(hex: "E50914").opacity(0.5),
+                            radius: 12,
+                            x: 0,
+                            y: 4
+                        )
+                }
+                
+                if viewModel.isLoading {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else {
+                    Image(systemName: "arrow.up")
+                        .foregroundColor(.white)
+                        .font(.system(size: 20, weight: .bold))
+                }
+            }
+        }
+        .disabled(inputText.isEmpty || viewModel.isLoading)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: inputText.isEmpty)
+    }
 }
+
 
 struct MessageBubble: View {
     let message: CineTalkMessage
@@ -447,24 +643,51 @@ struct MessageBubble: View {
     let isPlaying: Bool
     let onPlayVoice: () -> Void
     @State private var isVisible = false
+    @State private var scale: CGFloat = 0.8
     
     var body: some View {
         HStack(alignment: .bottom, spacing: 10) {
             if !message.isUser {
-                // Character avatar with glow effect
-                AsyncImage(url: URL(string: characterAvatarUrl)) { image in
-                    image.resizable()
-                        .aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    Color.gray.opacity(0.3)
-                }
-                .frame(width: 36, height: 36)
-                .clipShape(Circle())
-                .overlay(
+                // Enhanced Character avatar with glow effect
+                ZStack {
                     Circle()
-                        .stroke(Color(hex: "E50914").opacity(0.3), lineWidth: 1)
-                )
-                .shadow(color: Color(hex: "E50914").opacity(0.2), radius: 4, x: 0, y: 2)
+                        .fill(
+                            RadialGradient(
+                                gradient: Gradient(colors: [
+                                    Color(hex: "E50914").opacity(0.3),
+                                    Color.clear
+                                ]),
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 20
+                            )
+                        )
+                        .frame(width: 40, height: 40)
+                    
+                    AsyncImage(url: URL(string: characterAvatarUrl)) { image in
+                        image.resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } placeholder: {
+                        Color.gray.opacity(0.3)
+                    }
+                    .frame(width: 40, height: 40)
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(
+                                LinearGradient(
+                                    gradient: Gradient(colors: [
+                                        Color(hex: "E50914").opacity(0.5),
+                                        Color(hex: "FF5A5F").opacity(0.3)
+                                    ]),
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1.5
+                            )
+                    )
+                }
+                .shadow(color: Color(hex: "E50914").opacity(0.4), radius: 6, x: 0, y: 3)
             }
             
             VStack(alignment: message.isUser ? .trailing : .leading, spacing: 4) {
@@ -472,47 +695,77 @@ struct MessageBubble: View {
                 if !message.isUser {
                     Text(characterName)
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.gray)
+                        .foregroundColor(.gray.opacity(0.8))
                         .padding(.leading, 4)
                 }
                 
-                // Message bubble with enhanced styling
+                // Ultra Enhanced Message bubble with premium styling
                 HStack(spacing: 8) {
                     Text(message.text)
                         .font(.system(size: 15))
+                        .lineSpacing(4)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
                         .background(
                             message.isUser
                             ? LinearGradient(
-                                gradient: Gradient(colors: [Color(hex: "E50914"), Color(hex: "FF5A5F")]),
+                                gradient: Gradient(colors: [
+                                    Color(hex: "E50914"),
+                                    Color(hex: "FF5A5F")
+                                ]),
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                             : LinearGradient(
-                                gradient: Gradient(colors: [Color(hex: "2B2B2B"), Color(hex: "252525")]),
+                                gradient: Gradient(colors: [
+                                    Color(hex: "2B2B2B"),
+                                    Color(hex: "252525")
+                                ]),
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
                         .foregroundColor(.white)
-                        .cornerRadius(20)
+                        .clipShape(
+                            ChatBubbleShape(
+                                isUser: message.isUser,
+                                cornerRadius: 20,
+                                smallCornerRadius: 4
+                            )
+                        )
                         .shadow(
-                            color: message.isUser ? Color(hex: "E50914").opacity(0.3) : Color.black.opacity(0.2),
-                            radius: message.isUser ? 8 : 4,
+                            color: message.isUser ? 
+                                Color(hex: "E50914").opacity(0.4) : 
+                                Color.black.opacity(0.3),
+                            radius: message.isUser ? 12 : 6,
                             x: 0,
-                            y: 2
+                            y: 4
                         )
                     
-                    // Voice play button for character messages
+                    // Enhanced Voice play button for character messages
                     if !message.isUser {
                         Button(action: onPlayVoice) {
-                            Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                                .foregroundColor(isPlaying ? Color(hex: "E50914") : .gray)
-                                .font(.system(size: 14))
-                                .padding(8)
-                                .background(Color.white.opacity(0.1))
-                                .clipShape(Circle())
+                            ZStack {
+                                Circle()
+                                    .fill(
+                                        isPlaying ?
+                                        Color(hex: "E50914").opacity(0.2) :
+                                        Color.white.opacity(0.1)
+                                    )
+                                    .frame(width: 36, height: 36)
+                                    .shadow(
+                                        color: isPlaying ? 
+                                            Color(hex: "E50914").opacity(0.3) : 
+                                            Color.clear,
+                                        radius: 4,
+                                        x: 0,
+                                        y: 2
+                                    )
+                                
+                                Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
+                                    .foregroundColor(isPlaying ? Color(hex: "E50914") : .gray)
+                                    .font(.system(size: 16, weight: .medium))
+                            }
                         }
                         .buttonStyle(PlainButtonStyle())
                     }
@@ -527,11 +780,52 @@ struct MessageBubble: View {
             }
         }
         .opacity(isVisible ? 1 : 0)
+        .scaleEffect(scale)
         .offset(y: isVisible ? 0 : 20)
         .onAppear {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
                 isVisible = true
+                scale = 1.0
             }
         }
     }
 }
+
+// Custom shape for chat bubbles with different corner radii
+struct ChatBubbleShape: Shape {
+    let isUser: Bool
+    let cornerRadius: CGFloat
+    let smallCornerRadius: CGFloat
+    
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath()
+        
+        if isUser {
+            // User message: rounded on left, small on right
+            path.move(to: CGPoint(x: rect.minX + cornerRadius, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX - smallCornerRadius, y: rect.minY))
+            path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + smallCornerRadius), controlPoint: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - smallCornerRadius))
+            path.addQuadCurve(to: CGPoint(x: rect.maxX - smallCornerRadius, y: rect.maxY), controlPoint: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + cornerRadius, y: rect.maxY))
+            path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - cornerRadius), controlPoint: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + cornerRadius))
+            path.addQuadCurve(to: CGPoint(x: rect.minX + cornerRadius, y: rect.minY), controlPoint: CGPoint(x: rect.minX, y: rect.minY))
+        } else {
+            // Character message: small on left, rounded on right
+            path.move(to: CGPoint(x: rect.minX + smallCornerRadius, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX - cornerRadius, y: rect.minY))
+            path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + cornerRadius), controlPoint: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - cornerRadius))
+            path.addQuadCurve(to: CGPoint(x: rect.maxX - cornerRadius, y: rect.maxY), controlPoint: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + smallCornerRadius, y: rect.maxY))
+            path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - smallCornerRadius), controlPoint: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + smallCornerRadius))
+            path.addQuadCurve(to: CGPoint(x: rect.minX + smallCornerRadius, y: rect.minY), controlPoint: CGPoint(x: rect.minX, y: rect.minY))
+        }
+        
+        path.close()
+        return Path(path.cgPath)
+    }
+}
+

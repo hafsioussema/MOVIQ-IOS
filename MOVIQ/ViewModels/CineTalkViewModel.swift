@@ -10,6 +10,7 @@ struct CineTalkCharacter: Identifiable, Codable {
     let role: String?      // "Actor" or "Director"
     let character: String? // Character name (for actors)
     let movieTitle: String? // For context
+    let gender: Int?       // 0 = not specified, 1 = female, 2 = male (TMDB format)
 }
 
 struct CineTalkMessage: Identifiable, Codable {
@@ -73,9 +74,16 @@ class CineTalkViewModel: ObservableObject {
                 if let data = data {
                     do {
                         let characters = try JSONDecoder().decode([CineTalkCharacter].self, from: data)
+                        print("✅ Decoded \(characters.count) characters")
+                        for char in characters {
+                            print("   - \(char.name): gender=\(char.gender?.description ?? "nil")")
+                        }
                         self?.characters = characters
                     } catch {
-                        print("Error decoding characters: \(error)")
+                        print("❌ Error decoding characters: \(error)")
+                        if let jsonString = String(data: data, encoding: .utf8) {
+                            print("   JSON: \(jsonString.prefix(500))")
+                        }
                     }
                 }
             }
@@ -99,9 +107,16 @@ class CineTalkViewModel: ObservableObject {
                 if let data = data {
                     do {
                         let characters = try JSONDecoder().decode([CineTalkCharacter].self, from: data)
+                        print("✅ Decoded \(characters.count) characters from movie")
+                        for char in characters {
+                            print("   - \(char.name): gender=\(char.gender?.description ?? "nil")")
+                        }
                         self?.characters = characters
                     } catch {
-                        print("Error decoding characters: \(error)")
+                        print("❌ Error decoding characters: \(error)")
+                        if let jsonString = String(data: data, encoding: .utf8) {
+                            print("   JSON: \(jsonString.prefix(500))")
+                        }
                     }
                 }
             }

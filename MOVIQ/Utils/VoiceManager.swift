@@ -154,7 +154,9 @@ class VoiceManager: NSObject, ObservableObject {
     }
     
     // MARK: - Speech Synthesis (Text-to-Speech)
-    func speak(_ text: String, voice: AVSpeechSynthesisVoice? = nil) {
+    func speak(_ text: String, voice: AVSpeechSynthesisVoice? = nil, gender: Int? = nil) {
+        print("🎤 speak() called with gender: \(gender?.description ?? "nil")")
+        
         // Stop any ongoing speech
         if speechSynthesizer.isSpeaking {
             speechSynthesizer.stopSpeaking(at: .immediate)
@@ -165,14 +167,208 @@ class VoiceManager: NSObject, ObservableObject {
         utterance.pitchMultiplier = 1.0
         utterance.volume = 1.0
         
-        // Use French voice if available, or specified voice
+        // Use specified voice, or select based on gender, or default to English
         if let voice = voice {
             utterance.voice = voice
+            print("🔊 Using specified voice: \(voice.name)")
+        } else if let gender = gender, gender != 0 {
+            // Only use gender if it's not 0 (0 = not specified in TMDB)
+            print("🔍 Gender provided: \(gender) (1=female, 2=male)")
+            // Select English voice based on gender (1 = female, 2 = male)
+            if let selectedVoice = getEnglishVoiceForGender(gender: gender) {
+                utterance.voice = selectedVoice
+                print("✅ Using gender-based voice (\(gender == 1 ? "female" : "male")): \(selectedVoice.name) (\(selectedVoice.language))")
+            } else {
+                // If no voice found for gender, use default but log warning
+                print("❌ ERROR: No voice found for gender \(gender)! This should not happen.")
+                // For female, we MUST find a female voice - don't use default male
+                if gender == 1 {
+                    // Try one more time with all available voices
+                    let allVoices = AVSpeechSynthesisVoice.speechVoices()
+                    if let femaleVoice = allVoices.first(where: { $0.gender == .female && $0.language.hasPrefix("en") }) {
+                        utterance.voice = femaleVoice
+                        print("✅ Found female voice in all voices: \(femaleVoice.name)")
+                    } else {
+                        print("❌ CRITICAL: No female voice available on device!")
+                        // Last resort: try to find by name only
+                        let femaleNames = ["samantha", "karen", "susan", "victoria", "kate"]
+                        for name in femaleNames {
+                            if let voice = allVoices.first(where: { 
+                                $0.name.lowercased().contains(name.lowercased()) && $0.language.hasPrefix("en")
+                            }) {
+                                utterance.voice = voice
+                                print("✅ Found female voice by name (last resort): \(voice.name)")
+                                break
+                            }
+                        }
+                        
+                        if utterance.voice == nil {
+                            utterance.voice = AVSpeechSynthesisVoice(language: "en-GB") ?? 
+                                             AVSpeechSynthesisVoice(language: "en-US") ??
+                                             AVSpeechSynthesisVoice(language: "en")
+                        }
+                    }
+                } else {
+                    utterance.voice = AVSpeechSynthesisVoice(language: "en-GB") ?? 
+                                     AVSpeechSynthesisVoice(language: "en-US") ??
+                                     AVSpeechSynthesisVoice(language: "en")
+                }
+            }
         } else {
-            utterance.voice = AVSpeechSynthesisVoice(language: "fr-FR")
+            // Default to English British voice (gender is nil or 0)
+            print("⚠️ No gender provided (nil or 0), using default voice")
+            utterance.voice = AVSpeechSynthesisVoice(language: "en-GB") ?? 
+                             AVSpeechSynthesisVoice(language: "en-US") ??
+                             AVSpeechSynthesisVoice(language: "en")
+            print("🔊 Using default voice: \(utterance.voice?.name ?? "unknown")")
         }
         
+        print("🎙️ Final voice selected: \(utterance.voice?.name ?? "unknown") (\(utterance.voice?.language ?? "unknown")) - gender: \(utterance.voice?.gender.rawValue ?? -1)")
         speechSynthesizer.speak(utterance)
+    }
+    
+    // Get English voice based on gender (1 = female, 2 = male)
+    private func getEnglishVoiceForGender(gender: Int) -> AVSpeechSynthesisVoice? {
+        let availableVoices = AVSpeechSynthesisVoice.speechVoices().filter { voice in
+            voice.language.hasPrefix("en")
+        }
+        
+        print("🎤 Looking for voice for gender: \(gender) (1=female, 2=male)")
+        print("📋 Available English voices count: \(availableVoices.count)")
+        for voice in availableVoices.prefix(10) {
+            print("   - \(voice.name) (\(voice.language)) - gender: \(voice.gender.rawValue)")
+        }
+        
+        if gender == 1 {
+            // Female voice - STRICT: must be female, never return male
+            print("🔍 Searching for FEMALE voice...")
+            
+            // Try by gender property first (most reliable)
+            if let voice = availableVoices.first(where: { 
+                $0.language == "en-GB" && $0.gender == .female 
+            }) {
+                print("✅ Found en-GB female voice by gender: \(voice.name)")
+                return voice
+            }
+            if let voice = availableVoices.first(where: { 
+                $0.language == "en-US" && $0.gender == .female 
+            }) {
+                print("✅ Found en-US female voice by gender: \(voice.name)")
+                return voice
+            }
+            if let voice = availableVoices.first(where: { 
+                $0.gender == .female 
+            }) {
+                print("✅ Found any female voice by gender: \(voice.name)")
+                return voice
+            }
+            
+            // Fallback: try to find by name (common female voice names - expanded list)
+            let femaleVoiceNames = [
+                "samantha", "karen", "susan", "victoria", "kate", "zira", "hazel",
+                "sarah", "emily", "linda", "lisa", "amy", "anna", "helen", "fiona",
+                "moira", "tessa", "veena", "sangeeta", "sin-ji", "yuna", "yuri"
+            ]
+            
+            // Try GB first
+            for name in femaleVoiceNames {
+                if let voice = availableVoices.first(where: { 
+                    $0.language == "en-GB" && $0.name.lowercased().contains(name.lowercased())
+                }) {
+                    print("✅ Found en-GB female voice by name: \(voice.name)")
+                    return voice
+                }
+            }
+            
+            // Then US
+            for name in femaleVoiceNames {
+                if let voice = availableVoices.first(where: { 
+                    $0.language == "en-US" && $0.name.lowercased().contains(name.lowercased())
+                }) {
+                    print("✅ Found en-US female voice by name: \(voice.name)")
+                    return voice
+                }
+            }
+            
+            // Then any English
+            for name in femaleVoiceNames {
+                if let voice = availableVoices.first(where: { 
+                    $0.name.lowercased().contains(name.lowercased())
+                }) {
+                    print("✅ Found female voice by name: \(voice.name)")
+                    return voice
+                }
+            }
+            
+            // Last resort: exclude all known male voices and return first remaining
+            let maleVoiceNames = ["daniel", "alex", "tom", "lee", "oliver", "richard", "mark", "david", "james", "john", "paul", "nick"]
+            if let voice = availableVoices.first(where: { voice in
+                !maleVoiceNames.contains(where: { maleName in
+                    voice.name.lowercased().contains(maleName.lowercased())
+                })
+            }) {
+                print("⚠️ Found voice by exclusion (not male): \(voice.name)")
+                return voice
+            }
+            
+            print("❌ ERROR: No female voice found! This should not happen.")
+            // Return nil to force error rather than using wrong voice
+            return nil
+        } else if gender == 2 {
+            // Male voice
+            print("🔍 Searching for MALE voice...")
+            
+            // Try by gender property first
+            if let voice = availableVoices.first(where: { 
+                $0.language == "en-GB" && $0.gender == .male 
+            }) {
+                print("✅ Found en-GB male voice by gender: \(voice.name)")
+                return voice
+            }
+            if let voice = availableVoices.first(where: { 
+                $0.language == "en-US" && $0.gender == .male 
+            }) {
+                print("✅ Found en-US male voice by gender: \(voice.name)")
+                return voice
+            }
+            if let voice = availableVoices.first(where: { 
+                $0.gender == .male 
+            }) {
+                print("✅ Found any male voice by gender: \(voice.name)")
+                return voice
+            }
+            
+            // Fallback: try to find by name (common male voice names)
+            let maleVoiceNames = ["daniel", "alex", "tom", "lee", "oliver", "richard", "mark", "david", "james", "john", "paul", "nick"]
+            for name in maleVoiceNames {
+                if let voice = availableVoices.first(where: { 
+                    $0.name.lowercased().contains(name.lowercased()) 
+                }) {
+                    print("✅ Found male voice by name: \(voice.name)")
+                    return voice
+                }
+            }
+            
+            // Exclude known female voices
+            let femaleVoiceNames = ["samantha", "karen", "susan", "victoria", "kate", "zira", "hazel", "sarah", "emily", "linda", "lisa", "amy", "anna"]
+            if let voice = availableVoices.first(where: { voice in
+                !femaleVoiceNames.contains(where: { femaleName in
+                    voice.name.lowercased().contains(femaleName.lowercased())
+                })
+            }) {
+                print("✅ Found voice (excluding female): \(voice.name)")
+                return voice
+            }
+            
+            print("⚠️ No male voice found, using default")
+        }
+        
+        // Fallback to any English voice (only if gender is not specified or is 0)
+        let fallback = availableVoices.first ?? AVSpeechSynthesisVoice(language: "en-GB") ?? 
+               AVSpeechSynthesisVoice(language: "en-US") ??
+               AVSpeechSynthesisVoice(language: "en")
+        print("📢 Using fallback voice: \(fallback?.name ?? "unknown")")
+        return fallback
     }
     
     func stopSpeaking() {
