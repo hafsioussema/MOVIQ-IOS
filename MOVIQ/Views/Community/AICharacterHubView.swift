@@ -96,31 +96,76 @@ struct AiCharacterChatRow: View {
     let item: AiCharacterChatListItem
     
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
+            // Character Avatar
+            if let avatarUrl = item.character.fullAvatarUrl,
+               let url = URL(string: avatarUrl) {
+                AsyncImage(url: url) { image in
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Color.gray.opacity(0.3)
+                }
+                .frame(width: 50, height: 50)
+                .clipShape(Circle())
+            } else {
+                Circle()
+                    .fill(Color.gray.opacity(0.3))
+                    .frame(width: 50, height: 50)
+                    .overlay(
+                        Image(systemName: "person.fill")
+                            .foregroundColor(.white.opacity(0.5))
+                    )
+            }
+            
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.character.name)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white)
-                Text(item.character.sourceMedia)
-                    .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.7))
+                HStack {
+                    Text(item.character.name)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                    
+                    Spacer()
+                    
+                    if let dateString = item.lastMessageAt, !dateString.isEmpty {
+                        Text(formatDate(dateString))
+                            .font(.system(size: 12))
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                }
+                
                 if let last = item.lastMessage, !last.isEmpty {
                     Text(last)
-                        .font(.system(size: 13))
-                        .foregroundColor(.white.opacity(0.85))
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.7))
                         .lineLimit(1)
                         .truncationMode(.tail)
+                } else {
+                    Text(item.character.sourceMedia)
+                        .font(.system(size: 13))
+                        .foregroundColor(.white.opacity(0.5))
                 }
-            }
-            Spacer()
-            if let dateString = item.lastMessageAt, !dateString.isEmpty {
-                Text(String(dateString.prefix(16)))
-                    .font(.system(size: 11))
-                    .foregroundColor(.white.opacity(0.6))
             }
         }
         .padding(14)
         .background(Color.white.opacity(0.06))
-        .cornerRadius(20)
+        .cornerRadius(16)
+    }
+    
+    private func formatDate(_ dateString: String) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        
+        if let date = formatter.date(from: dateString) {
+            let relativeFormatter = RelativeDateTimeFormatter()
+            relativeFormatter.unitsStyle = .abbreviated
+            return relativeFormatter.localizedString(for: date, relativeTo: Date())
+        }
+        
+        // Fallback to simple date
+        if dateString.count >= 16 {
+            return String(dateString.prefix(16)).replacingOccurrences(of: "T", with: " ")
+        }
+        return dateString
     }
 }

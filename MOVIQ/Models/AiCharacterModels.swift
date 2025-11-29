@@ -4,13 +4,28 @@ struct AiCharacter: Codable, Identifiable {
     let id: String
     let name: String
     let sourceMedia: String
-    let tmdbId: Int
+    let tmdbId: Int?
+    let avatarUrl: String?
+    let avatarSourceUrl: String?
+    let tvdbCharacterId: Int?
+    let mediaType: String?
     
     enum CodingKeys: String, CodingKey {
         case id = "_id"
         case name
         case sourceMedia = "source_media"
         case tmdbId = "tmdb_id"
+        case avatarUrl = "avatar_url"
+        case avatarSourceUrl = "avatar_source_url"
+        case tvdbCharacterId = "tvdb_character_id"
+        case mediaType = "media_type"
+    }
+    
+    var fullAvatarUrl: String? {
+        if let url = avatarUrl, url.hasPrefix("/") {
+            return APIService.shared.baseURL + url
+        }
+        return avatarUrl ?? avatarSourceUrl
     }
 }
 
@@ -48,10 +63,16 @@ struct CreateAiCharacterRequest: Codable {
     let name: String
     let sourceMedia: String
     let tmdbId: Int
+    let tvdbCharacterId: Int?
+    let avatarSourceUrl: String?
+    let mediaType: String?
     
     enum CodingKeys: String, CodingKey {
         case name
         case sourceMedia = "source_media"
         case tmdbId = "tmdb_id"
+        case tvdbCharacterId = "tvdb_character_id"
+        case avatarSourceUrl = "avatar_source_url"
+        case mediaType = "media_type"
     }
 }

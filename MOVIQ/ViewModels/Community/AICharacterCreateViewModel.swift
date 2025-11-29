@@ -3,21 +3,24 @@ import Foundation
 @MainActor
 class AICharacterCreateViewModel: ObservableObject {
     @Published var movieSearchQuery: String = ""
-    @Published var movieSearchResults: [MovieSearchResult] = []
-    @Published var selectedMovie: MovieSearchResult? = nil
+    @Published var movieSearchResults: [TvdbMediaResult] = []
+    @Published var selectedMovie: TvdbMediaResult? = nil
     @Published var isSearchingMovies: Bool = false
     @Published var showMovieDropdown: Bool = false
-    @Published var characterName: String = ""
+    @Published var characters: [TvdbCharacterResult] = []
+    @Published var selectedCharacter: TvdbCharacterResult? = nil
+    @Published var isLoadingCharacters: Bool = false
+    @Published var showCharacterDropdown: Bool = false
     @Published var isCreating: Bool = false
     @Published var errorMessage: String? = nil
     
     private var searchTask: Task<Void, Never>?
-    private let intelligenceService: PostIntelligenceService
+    private let tvdbService: TvdbService
     private let aiService: AiCharacterService
     
-    init(intelligenceService: PostIntelligenceService = .shared,
+    init(tvdbService: TvdbService = .shared,
          aiService: AiCharacterService = .shared) {
-        self.intelligenceService = intelligenceService
+        self.tvdbService = tvdbService
         self.aiService = aiService
     }
     
@@ -40,11 +43,16 @@ class AICharacterCreateViewModel: ObservableObject {
     }
     
     private func searchMovies(query: String) async {
+        print("🔍 Searching movies with query: '\(query)'")
         isSearchingMovies = true
+        errorMessage = nil
         do {
-            movieSearchResults = try await intelligenceService.searchMovies(query: query)
+            let results = try await tvdbService.search(query: query)
+            movieSearchResults = Array(results.prefix(4))
+            print("✅ Search success. Found \(results.count) results. Showing top \(movieSearchResults.count).")
             showMovieDropdown = !movieSearchResults.isEmpty
         } catch {
+            print("❌ Search failed: \(error.localizedDescription)")
             errorMessage = error.localizedDescription
             movieSearchResults = []
             showMovieDropdown = false
@@ -52,11 +60,17 @@ class AICharacterCreateViewModel: ObservableObject {
         isSearchingMovies = false
     }
     
-    func selectMovie(_ movie: MovieSearchResult) {
+    func selectMovie(_ movie: TvdbMediaResult) {
         selectedMovie = movie
-        movieSearchQuery = movie.title
+        movieSearchQuery = movie.name
         showMovieDropdown = false
         movieSearchResults = []
+        characters = []
+        selectedCharacter = nil
+        showCharacterDropdown = false
+        Task { [weak self] in
+            await self?.loadCharacters(for: movie)
+        }
     }
     
     func clearMovieSelection() {
@@ -64,26 +78,63 @@ class AICharacterCreateViewModel: ObservableObject {
         movieSearchQuery = ""
         showMovieDropdown = false
         movieSearchResults = []
+        characters = []
+        selectedCharacter = nil
+        showCharacterDropdown = false
+    }
+    
+    func selectCharacter(_ character: TvdbCharacterResult) {
+        selectedCharacter = character
+        showCharacterDropdown = false
+    }
+    
+    private func loadCharacters(for media: TvdbMediaResult) async {
+        isLoadingCharacters = true
+        do {
+            var typeParam = "movies"
+            if let type = media.type?.lowercased() {
+                typeParam = type == "series" ? "series" : "movies"
+            }
+            let results = try await tvdbService.getCharacters(type: typeParam, mediaId: media.id)
+            characters = results
+            showCharacterDropdown = !results.isEmpty
+        } catch {
+            errorMessage = error.localizedDescription
+            characters = []
+            showCharacterDropdown = false
+        }
+        isLoadingCharacters = false
     }
     
     var canCreate: Bool {
-        selectedMovie != nil && !characterName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isCreating
+        selectedMovie != nil && selectedCharacter != nil && !isCreating
+    }
+    
+    var heroImageUrl: String? {
+        selectedCharacter?.image ?? selectedMovie?.poster
     }
     
     func createCharacter() async throws -> AiCharacter {
         guard let movie = selectedMovie else {
-            throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Select a movie first"])
+            throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Select a movie or series first"])
         }
-        let name = characterName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else {
-            throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Enter a character name"])
+        guard let character = selectedCharacter else {
+            throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Select a character first"])
         }
+        let name = character.name ?? "Unknown Character"
         
         isCreating = true
         errorMessage = nil
         defer { isCreating = false }
         
-        let request = CreateAiCharacterRequest(name: name, sourceMedia: movie.title, tmdbId: movie.id)
+        let request = CreateAiCharacterRequest(
+            name: name,
+            sourceMedia: movie.name,
+            tmdbId: 0,
+            tvdbCharacterId: character.id,
+            avatarSourceUrl: character.image,
+            mediaType: movie.type
+        )
         do {
             let character = try await aiService.createCharacter(request: request)
             return character

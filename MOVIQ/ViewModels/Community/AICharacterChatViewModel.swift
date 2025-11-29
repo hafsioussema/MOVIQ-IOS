@@ -3,10 +3,13 @@ import Foundation
 @MainActor
 class AICharacterChatViewModel: ObservableObject {
     @Published var messages: [AiCharacterChatMessage] = []
+    @Published var character: AiCharacter?
     @Published var inputText: String = ""
     @Published var isTyping: Bool = false
     @Published var isLoadingHistory: Bool = false
     @Published var errorMessage: String?
+    
+    @Published var currentUser: UserProfile?
     
     private let service: AiCharacterService
     private var characterId: String?
@@ -18,8 +21,17 @@ class AICharacterChatViewModel: ObservableObject {
     func initialize(characterId: String) async {
         if self.characterId == characterId && !messages.isEmpty { return }
         self.characterId = characterId
+        await fetchCurrentUser()
         await loadHistory(characterId: characterId)
         connectSocket(characterId: characterId)
+    }
+    
+    private func fetchCurrentUser() async {
+        do {
+            currentUser = try await AuthService.shared.getUserProfile()
+        } catch {
+            print("Failed to fetch user profile: \(error)")
+        }
     }
     
     private func loadHistory(characterId: String) async {
@@ -28,6 +40,7 @@ class AICharacterChatViewModel: ObservableObject {
         do {
             let history = try await service.getChatWithCharacter(characterId: characterId)
             messages = history.messages
+            character = history.character
         } catch {
             errorMessage = error.localizedDescription
         }
