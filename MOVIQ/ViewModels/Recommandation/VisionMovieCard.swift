@@ -14,43 +14,60 @@ struct VisionMovieCard: View {
                         image
                             .resizable()
                             .scaledToFill()
-                            .frame(width: 90, height: 130)
-                            .cornerRadius(8)
+                            .frame(width: 120, height: 180)
+                            .cornerRadius(12)
                             .clipped()
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                            )
+                            .shadow(color: Color.black.opacity(0.3), radius: 8, x: 0, y: 4)
 
                     case .empty:
                         ProgressView()
-                            .frame(width: 90, height: 130)
+                            .frame(width: 120, height: 180)
                             .background(Color.white.opacity(0.1))
-                            .cornerRadius(8)
+                            .cornerRadius(12)
 
                     default:
-                        Image(systemName: "film")
-                            .frame(width: 90, height: 130)
+                        Image(systemName: "film.fill")
+                            .font(.system(size: 36, weight: .bold))
+                            .foregroundColor(.white.opacity(0.3))
+                            .frame(width: 120, height: 180)
                             .background(Color.white.opacity(0.1))
-                            .cornerRadius(8)
+                            .cornerRadius(12)
                     }
                 }
+            } else {
+                // Fallback if no poster URL
+                Image(systemName: "film.fill")
+                    .font(.system(size: 36, weight: .bold))
+                    .foregroundColor(.white.opacity(0.3))
+                    .frame(width: 120, height: 180)
+                    .background(Color.white.opacity(0.1))
+                    .cornerRadius(12)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .center, spacing: 4) {
                 Text(movie.title)
-                    .font(.caption2)
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .frame(width: 90)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.primaryPurple)
+                    .lineLimit(1)
+                    .frame(width: 120, height: 14, alignment: .center)
 
-                HStack(spacing: 2) {
+                HStack(spacing: 4) {
                     Image(systemName: "star.fill")
-                        .font(.caption2)
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundColor(.yellow)
 
                     Text(String(format: "%.1f", movie.rating))
-                        .font(.caption2)
-                        .foregroundColor(.white.opacity(0.8))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.yellow.opacity(0.9))
                 }
             }
+            .frame(width: 120)
         }
+        .frame(height: 220)
     }
 }
 

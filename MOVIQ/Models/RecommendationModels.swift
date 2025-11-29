@@ -64,7 +64,7 @@ struct Movie: Codable, Identifiable {
     let relevanceScore: Int?
     
     // Propriétés calculées
-    var overview: String { synopsis ?? "Aucune description disponible." }
+    var overview: String { synopsis ?? "No description available." }
     var genres: [String] { genre }
     
     // Initialiseur pour les prévisualisations
@@ -400,4 +400,179 @@ struct AddToWatchlistRequest: Codable {
 struct RemoveFromWatchlistRequest: Codable {
     let movieId: String
     let watchlistId: String
+}
+
+// MARK: - Rotten Tomatoes Review
+struct RottenTomatoesReview: Codable, Identifiable {
+    let id: UUID = UUID()
+    let criticName: String
+    let criticSource: String
+    let rating: String
+    let reviewText: String
+    let url: String?
+    let date: String?
+    let isFresh: Bool?
+    
+    enum CodingKeys: String, CodingKey {
+        case criticName
+        case criticSource
+        case rating
+        case reviewText
+        case url
+        case date
+        case isFresh
+    }
+}
+
+// MARK: - Rotten Tomatoes Data
+struct RottenTomatoesData: Codable {
+    let rottenTomatoesScore: Int
+    let audienceScore: Int
+    let reviews: [RottenTomatoesReview]
+    let url: String
+    let consensus: String?
+    let totalReviewsCount: Int?
+    
+    enum CodingKeys: String, CodingKey {
+        case rottenTomatoesScore
+        case audienceScore
+        case reviews
+        case url
+        case consensus
+        case totalReviewsCount
+    }
+}
+
+// MARK: - Watch Provider
+struct WatchProvider: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let logoPath: String?
+    let link: String?
+    let displayPriority: Int?
+    let price: String?
+    let currency: String?
+    let formattedPrice: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "provider_id"
+        case name = "provider_name"
+        case logoPath = "logo_path"
+        case link
+        case displayPriority = "display_priority"
+        case price
+        case currency
+        case formattedPrice
+    }
+    
+    var logoUrl: String? {
+        guard let logoPath = logoPath else { return nil }
+        return "https://image.tmdb.org/t/p/w300\(logoPath)"
+    }
+    
+    // Get platform-specific link (points to JustWatch which shows prices)
+    var platformLink: String? {
+        return link
+    }
+    
+    // Display price if available
+    var displayPrice: String? {
+        if let formatted = formattedPrice {
+            return formatted
+        }
+        if let price = price, let currency = currency {
+            let symbol = currency == "USD" ? "$" : currency
+            return "\(symbol)\(price)"
+        }
+        return nil
+    }
+    
+    // Deep link URLs for popular platforms
+    var deepLinkUrl: URL? {
+        guard let link = link else { return nil }
+        
+        // Map provider names to app deep links
+        let providerDeepLinks: [String: String] = [
+            "Netflix": "nflx://",
+            "Disney Plus": "disneyplus://",
+            "Amazon Prime Video": "intent://play/",
+            "Hulu": "hulu://",
+            "HBO Max": "hbomax://",
+            "Apple TV Plus": "tv.apple.com",
+            "Paramount Plus": "paramountplus://",
+            "Peacock": "peacocktv://"
+        ]
+        
+        // Try to find deep link for this provider
+        for (providerName, deepLink) in providerDeepLinks {
+            if name.contains(providerName) {
+                return URL(string: deepLink)
+            }
+        }
+        
+        // Fallback to web link
+        return URL(string: link)
+    }
+}
+
+struct WatchProvidersResponse: Codable {
+    let flatrate: [WatchProvider]
+    let rent: [WatchProvider]
+    let buy: [WatchProvider]
+    let link: String?
+    let allRegions: [String: WatchProviderRegion]?
+    
+    enum CodingKeys: String, CodingKey {
+        case flatrate, rent, buy, link, allRegions
+    }
+}
+
+struct WatchProviderRegion: Codable {
+    let link: String?
+    let flatrate: [WatchProvider]?
+    let rent: [WatchProvider]?
+    let buy: [WatchProvider]?
+}
+
+// MARK: - Movie Video/Trailer
+struct MovieVideo: Codable, Identifiable {
+    let id: String
+    let key: String
+    let name: String
+    let site: String
+    let type: String
+    let size: Int?
+    let official: Bool
+    let publishedAt: String?
+    let youtubeUrl: String?
+    let thumbnailUrl: String?
+    
+    var embedUrl: String {
+        return "https://www.youtube.com/embed/\(key)"
+    }
+}
+
+struct MovieVideosResponse: Codable {
+    let videos: [MovieVideo]
+    let trailers: [MovieVideo]
+    let teasers: [MovieVideo]
+    let mainTrailer: MovieVideo?
+}
+
+// MARK: - Daily Trailer
+struct DailyTrailer: Codable, Identifiable {
+    let movieId: String
+    let movieTitle: String
+    let moviePoster: String?
+    let movieBackdrop: String?
+    let movieRating: Double
+    let movieReleaseDate: String?
+    let trailerId: String
+    let trailerKey: String
+    let trailerName: String
+    let trailerThumbnail: String
+    let youtubeUrl: String
+    let publishedAt: String?
+    
+    var id: String { movieId }
 }
