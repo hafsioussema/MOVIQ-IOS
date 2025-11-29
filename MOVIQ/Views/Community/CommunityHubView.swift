@@ -73,13 +73,13 @@ struct CommunityHubView: View {
                                 .buttonStyle(PlainButtonStyle())
                             }
                             
-                            // Row 2: AI Assistant and News
+                            // Row 2: AI Characters and News
                             HStack(spacing: 16) {
-                                NavigationLink(destination: AIAssistantView()) {
+                                NavigationLink(destination: AICharacterHubView()) {
                                     CommunityHubCard(
                                         icon: "sparkles",
-                                        title: "AI Assistant",
-                                        subtitle: "Get recommendations",
+                                        title: "AI Characters",
+                                        subtitle: "Chat with your heroes",
                                         gradientColors: [Color(hex: "#8B5CF6"), Color(hex: "#6D28D9")],
                                         size: .medium
                                     )
