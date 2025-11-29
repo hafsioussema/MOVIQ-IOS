@@ -3,7 +3,7 @@ import Foundation
 class RouletteService {
     static let shared = RouletteService()
     
-    private let baseURL = "http://localhost:3000/api" // TODO: utiliser AppConfig
+    private let baseURL = "\(AppConfig.baseURL)/api"
     private let session = URLSession.shared
     
     private init() {}

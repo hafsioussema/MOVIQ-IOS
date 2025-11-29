@@ -36,6 +36,8 @@
 	<string>MOVIQ uses the microphone to record your quote so we can find matching movie scenes.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>MOVIQ uses speech recognition to chat with movie characters using your voice.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>MOVIQ needs access to your local network to connect to the development server.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

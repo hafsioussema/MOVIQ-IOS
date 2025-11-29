@@ -44,7 +44,7 @@ class CineTalkViewModel: ObservableObject {
     var movieId: String? = nil
     var movieTitle: String? = nil
     
-    private let baseUrl = "http://localhost:3000/api/cine-talk" // Simulator localhost
+    private let baseUrl = "\(AppConfig.baseURL)/api/cine-talk"
     
     init(movieId: String? = nil, movieTitle: String? = nil) {
         self.movieId = movieId

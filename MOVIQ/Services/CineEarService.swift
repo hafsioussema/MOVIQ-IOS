@@ -2,7 +2,7 @@ import Foundation
 
 class CineEarService {
     static let shared = CineEarService()
-    private let baseUrl = "http://localhost:3000/api/cine-ear"
+    private let baseUrl = "\(AppConfig.baseURL)/api/cine-ear"
     
     func analyzeAudio(audioUrl: URL, completion: @escaping (Result<AudioAnalysisResult, Error>) -> Void) {
         guard let url = URL(string: "\(baseUrl)/analyze") else {

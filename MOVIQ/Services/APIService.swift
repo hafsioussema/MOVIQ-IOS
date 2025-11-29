@@ -10,7 +10,7 @@ enum APIError: Error {
 
 class APIService {
     static let shared = APIService()
-    let baseURL = "http://localhost:3000" // Remplacez par l'URL de votre API NestJS
+    let baseURL = AppConfig.baseURL
     
     private init() {}
     

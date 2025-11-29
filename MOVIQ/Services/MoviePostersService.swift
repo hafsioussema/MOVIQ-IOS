@@ -133,7 +133,7 @@ extension MoviePostersService {
 class RecommendationService {
     static let shared = RecommendationService()
     
-    private let baseURL = "http://localhost:3000/api"
+    private let baseURL = "\(AppConfig.baseURL)/api"
     private let session = URLSession.shared
     
     private init() {}

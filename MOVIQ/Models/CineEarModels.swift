@@ -11,8 +11,9 @@ struct AudioAnalysisResult: Codable {
     let audioSignature: AudioSignature
     let psychologicalImpact: String
     let recommendations: Recommendations
-    let blindModeQuestion: String
+    let blindModeQuestion: String?
     let socialMessage: String
+    let transcription: String?
     
     enum CodingKeys: String, CodingKey {
         case success, confidence, type, title, year
@@ -23,6 +24,7 @@ struct AudioAnalysisResult: Codable {
         case recommendations
         case blindModeQuestion = "blind_mode_question"
         case socialMessage = "social_message"
+        case transcription
     }
 }
 

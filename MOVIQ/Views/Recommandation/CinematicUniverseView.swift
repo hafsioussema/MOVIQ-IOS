@@ -30,8 +30,7 @@ struct CinematicUniverseView: View {
             .ignoresSafeArea()
             
             if viewModel.isLoading {
-                ProgressView()
-                    .tint(.white)
+                AnimatedLoadingScreen()
             } else if let errorMessage = viewModel.errorMessage {
                 VStack(spacing: 16) {
                     Text("Erreur")
@@ -44,16 +43,8 @@ struct CinematicUniverseView: View {
                         .multilineTextAlignment(.center)
                 }
                 .padding()
-            } else if let cousins = viewModel.cinematicCousins {
-                // Show cinematic cousins view
-                CinematicCousinsView(
-                    cousins: cousins,
-                    onMovieTap: { movieId in
-                        // TODO: Navigate to movie detail
-                        // You can use NavigationLink or pass a navigation closure
-                    }
-                )
             } else if let universe = viewModel.universe {
+                ZStack {
                 // Main constellation view
                 ConstellationCanvasView(
                     universe: universe,
@@ -72,14 +63,38 @@ struct CinematicUniverseView: View {
                     }
                 )
                 
-                // Controls overlay
+                    // Overlay elements
                 VStack {
-                    HStack {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                // Back button
+                                AnimatedBackButton(onClick: {
+                                    dismiss()
+                                })
+                                .padding(.leading, 16)
+                                .padding(.top, 16)
+                                
+                                // Info header for cousins view with animation (positioned below back button)
+                                if let movieId = movieId, let cousins = viewModel.cinematicCousins {
+                                    CousinsInfoHeader(
+                                        cousins: cousins
+                                    )
+                                    .frame(maxWidth: 300)
+                                    .padding(.leading, 12)
+                                    .padding(.top, 8)
+                                }
+                            }
+                            
                         Spacer()
+                            
+                            // Controls overlay
                         UniverseControlsView(viewModel: viewModel)
-                            .padding()
+                                .padding(.trailing, 16)
+                                .padding(.top, 16)
                     }
+                        
                     Spacer()
+                    }
                 }
                 
                 // Selected node details
@@ -88,25 +103,27 @@ struct CinematicUniverseView: View {
                         node: selectedNode,
                         onDismiss: {
                             viewModel.clearSelection()
+                        },
+                        onNavigateToMovie: { movieId in
+                            // TODO: Navigate to movie detail
+                            // You can use NavigationLink or pass a navigation closure
                         }
                     )
                 }
                 
                 // Filters sheet
                 if viewModel.showFilters {
-                    FiltersSheet(viewModel: viewModel)
+                    FiltersSheet(
+                        viewModel: viewModel,
+                        onDismiss: {
+                            viewModel.toggleFilters()
                 }
+                    )
             }
         }
+                }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button("Fermer") {
-                    dismiss()
-                }
-                .foregroundColor(.white)
-            }
-        }
+        .navigationBarHidden(true)
         .task {
             if let movieId = movieId {
                 // Find cinematic cousins for this movie
@@ -120,6 +137,77 @@ struct CinematicUniverseView: View {
     }
 }
 
+// MARK: - Animated Loading Screen
+struct AnimatedLoadingScreen: View {
+    @State private var rotation: Double = 0
+    @State private var scale: CGFloat = 0.8
+    @State private var alpha: Double = 0.5
+    
+    var body: some View {
+        VStack(spacing: 24) {
+            // Animated galaxy icon
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(alpha),
+                                Color(red: 0.30, green: 0.67, blue: 0.97).opacity(alpha * 0.7),
+                                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(alpha * 0.5)
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 40
+                        )
+                    )
+                    .frame(width: 80, height: 80)
+                    .rotationEffect(.degrees(rotation))
+                    .scaleEffect(scale)
+                
+                Text("🌌")
+                    .font(.system(size: 40))
+                    .opacity(alpha)
+            }
+            
+            // Loading text with pulse
+            Text("Exploration de l'univers...")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(.white.opacity(alpha))
+                .opacity(alpha)
+            
+            // Animated dots
+            HStack(spacing: 8) {
+                ForEach(0..<3) { index in
+                    Circle()
+                        .fill(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(alpha))
+                        .frame(width: 12, height: 12)
+                        .scaleEffect(scale)
+                        .animation(
+                            .easeInOut(duration: 0.6)
+                            .repeatForever(autoreverses: true)
+                            .delay(Double(index) * 0.2),
+                            value: scale
+                        )
+                }
+            }
+        }
+        .onAppear {
+            withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) {
+                rotation = 360
+            }
+            
+            withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
+                scale = 1.2
+            }
+            
+            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                alpha = 1.0
+            }
+        }
+    }
+}
+
+// MARK: - Constellation Canvas View
 struct ConstellationCanvasView: View {
     let universe: CinematicUniverse
     let filteredNodes: [UniverseNode]
@@ -131,6 +219,13 @@ struct ConstellationCanvasView: View {
     let onPanChange: (CGSize) -> Void
     
     @State private var canvasSize: CGSize = .zero
+    @State private var pulseAnimation: CGFloat = 0.9
+    @State private var rotationAnimation: Double = 0
+    @State private var twinkleAnimation: Double = 0.3
+    @State private var glowPulse: Double = 0.4
+    @State private var waveAnimation: Double = 0
+    @State private var nodeAnimationStates: [CGFloat] = []
+    @State private var linkAnimationStates: [CGFloat] = []
     
     var body: some View {
         GeometryReader { geometry in
@@ -139,89 +234,224 @@ struct ConstellationCanvasView: View {
                 let centerX = size.width / 2
                 let centerY = size.height / 2
                 
-                // Draw links first (behind nodes)
-                for link in universe.links {
+                // Draw animated background
+                drawAnimatedBackground(
+                    context: context,
+                    centerX: centerX,
+                    centerY: centerY,
+                    rotation: rotationAnimation,
+                    twinkle: twinkleAnimation,
+                    wave: waveAnimation
+                )
+                
+                // Draw links first (behind nodes) with animation
+                for (index, link) in universe.links.enumerated() {
                     guard let sourceNode = filteredNodes.first(where: { $0.id == link.source }),
-                          let targetNode = filteredNodes.first(where: { $0.id == link.target }) else {
+                          let targetNode = filteredNodes.first(where: { $0.id == link.target }),
+                          index < linkAnimationStates.count else {
                         continue
                     }
                     
+                    let linkProgress = linkAnimationStates[index]
                     let sourceX = centerX + (sourceNode.x * zoomLevel) + panOffset.width
                     let sourceY = centerY + (sourceNode.y * zoomLevel) + panOffset.height
                     let targetX = centerX + (targetNode.x * zoomLevel) + panOffset.width
                     let targetY = centerY + (targetNode.y * zoomLevel) + panOffset.height
                     
-                    var path = Path()
-                    path.move(to: CGPoint(x: sourceX, y: sourceY))
-                    path.addLine(to: CGPoint(x: targetX, y: targetY))
-                    
-                    let linkColor: Color = {
+                    // Animated link color with pulse
+                    let baseColor: Color = {
                         switch link.type {
                         case "rating":
-                            return Color(red: 1.0, green: 0.84, blue: 0.0).opacity(0.3)
+                            return Color(red: 1.0, green: 0.84, blue: 0.0)
                         case "genre":
-                            return Color(red: 0.3, green: 0.67, blue: 0.97).opacity(0.3)
+                            return Color(red: 0.3, green: 0.67, blue: 0.97)
+                        case "cousin":
+                            return Color(red: 0.42, green: 0.30, blue: 0.90)
                         default:
-                            return Color.white.opacity(0.2)
+                            return Color.white
                         }
                     }()
                     
+                    let linkAlpha = (0.3 + (glowPulse - 0.4) * 0.4) * Double(linkProgress)
+                    let linkWidth = max(link.strength * 4 * zoomLevel, 1.5)
+                    
+                    // Draw animated glow trail behind the link
+                    for i in 1...3 {
+                        var path = Path()
+                        path.move(to: CGPoint(x: sourceX, y: sourceY))
+                        path.addLine(to: CGPoint(x: targetX, y: targetY))
+                    
                     context.stroke(
                         path,
-                        with: .color(linkColor),
-                        lineWidth: max(link.strength * 3 * zoomLevel, 1)
+                            with: .color(baseColor.opacity(linkAlpha * 0.3 / Double(i))),
+                            lineWidth: linkWidth * (1.0 + CGFloat(i) * 0.3)
+                        )
+                    }
+                    
+                    // Draw main animated connection line
+                    var mainPath = Path()
+                    mainPath.move(to: CGPoint(x: sourceX, y: sourceY))
+                    mainPath.addLine(to: CGPoint(x: targetX, y: targetY))
+                    
+                    context.stroke(
+                        mainPath,
+                        with: .color(baseColor.opacity(linkAlpha)),
+                        lineWidth: linkWidth
                     )
+                    
+                    // Draw energy particles flowing along the link
+                    if linkProgress > 0.3 {
+                        let flowProgress = min(max((Double(pulseAnimation) - 0.9) / 0.25, 0), 1)
+                        let flowX = sourceX + (targetX - sourceX) * flowProgress
+                        let flowY = sourceY + (targetY - sourceY) * flowProgress
+                        
+                        // Main energy particle
+                        context.fill(
+                            Path(ellipseIn: CGRect(
+                                x: flowX - 6 * zoomLevel,
+                                y: flowY - 6 * zoomLevel,
+                                width: 12 * zoomLevel,
+                                height: 12 * zoomLevel
+                            )),
+                            with: .color(baseColor)
+                        )
+                        
+                        // Glow around particle
+                        context.fill(
+                            Path(ellipseIn: CGRect(
+                                x: flowX - 10 * zoomLevel,
+                                y: flowY - 10 * zoomLevel,
+                                width: 20 * zoomLevel,
+                                height: 20 * zoomLevel
+                            )),
+                            with: .color(baseColor.opacity(0.5))
+                        )
+                    }
                 }
                 
-                // Draw nodes
-                for node in filteredNodes {
+                // Draw nodes with animations
+                for (index, node) in filteredNodes.enumerated() {
+                    // Ensure we have animation state for this node
+                    if index >= nodeAnimationStates.count {
+                        continue
+                    }
+                    
+                    let nodeProgress = nodeAnimationStates[index]
                     let nodeX = centerX + (node.x * zoomLevel) + panOffset.width
                     let nodeY = centerY + (node.y * zoomLevel) + panOffset.height
-                    let nodeSize = max(node.size * zoomLevel, 8)
+                    let baseNodeSize = max(node.size * zoomLevel, 8)
                     
                     let isSelected = selectedNode?.id == node.id
+                    let isCenter = node.x == 0 && node.y == 0
+                    
+                    // Animated node size
+                    let animatedSize = isCenter ?
+                        baseNodeSize * CGFloat(pulseAnimation) :
+                        baseNodeSize
                     
                     // Node color based on rating
-                    let nodeColor: Color = {
+                    let baseColor: Color = {
                         if let rating = node.rating {
                             if rating >= 8.0 {
                                 return Color(red: 1.0, green: 0.84, blue: 0.0) // Gold
                             } else if rating >= 6.0 {
                                 return Color(red: 0.3, green: 0.67, blue: 0.97) // Blue
+                            } else if rating > 0.0 {
+                                return Color(red: 0.42, green: 0.30, blue: 0.90) // Purple
                             }
                         }
                         return Color.gray
                     }()
                     
+                    let nodeColor = isSelected ? Color(red: 1.0, green: 0.42, blue: 0.42) : baseColor
+                    
+                    // Draw multiple outer glow rings for center/selected nodes
+                    if isCenter || isSelected {
+                        let glowIntensity = (glowPulse - 0.4) / 0.5
+                        let glowRadius = animatedSize * (1.6 + glowIntensity * 0.6)
+                        let glowAlpha = (0.25 + glowIntensity * 0.35) * Double(nodeProgress)
+                        
+                        for i in 1...5 {
+                            let ringRadius = glowRadius * (1.0 + Double(i) * 0.25)
+                            let ringAlpha = (glowAlpha / Double(i)) * (1.0 - Double(i) * 0.1)
+                            let waveOffset = sin(waveAnimation + Double(i)) * 5
+                            
+                            context.stroke(
+                                Path(ellipseIn: CGRect(
+                                    x: nodeX - ringRadius - waveOffset,
+                                    y: nodeY - ringRadius - waveOffset,
+                                    width: (ringRadius + waveOffset) * 2,
+                                    height: (ringRadius + waveOffset) * 2
+                                )),
+                                with: .color(nodeColor.opacity(ringAlpha)),
+                                lineWidth: max(3 - CGFloat(i) * 0.4, 1) * zoomLevel
+                            )
+                        }
+                    }
+                    
+                    // Draw outer glow halo
+                    context.fill(
+                        Path(ellipseIn: CGRect(
+                            x: nodeX - animatedSize * 1.3,
+                            y: nodeY - animatedSize * 1.3,
+                            width: animatedSize * 2.6,
+                            height: animatedSize * 2.6
+                        )),
+                        with: .color(nodeColor.opacity(0.4 * Double(nodeProgress)))
+                    )
+                    
                     // Draw node circle
                     context.fill(
                         Path(ellipseIn: CGRect(
-                            x: nodeX - nodeSize,
-                            y: nodeY - nodeSize,
-                            width: nodeSize * 2,
-                            height: nodeSize * 2
+                            x: nodeX - animatedSize * 0.95,
+                            y: nodeY - animatedSize * 0.95,
+                            width: animatedSize * 1.9,
+                            height: animatedSize * 1.9
                         )),
-                        with: .color(isSelected ? Color(red: 1.0, green: 0.42, blue: 0.42) : nodeColor)
+                        with: .color(nodeColor)
                     )
                     
-                    // Draw glow effect for selected node
-                    if isSelected {
+                    // Draw inner highlight for 3D depth effect
+                    if !isSelected {
+                        let highlightOffset = animatedSize * 0.25
                         context.fill(
                             Path(ellipseIn: CGRect(
-                                x: nodeX - nodeSize * 1.5,
-                                y: nodeY - nodeSize * 1.5,
-                                width: nodeSize * 3,
-                                height: nodeSize * 3
+                                x: nodeX - highlightOffset - animatedSize * 0.5,
+                                y: nodeY - highlightOffset - animatedSize * 0.5,
+                                width: animatedSize,
+                                height: animatedSize
                             )),
-                            with: .color(Color(red: 1.0, green: 0.42, blue: 0.42).opacity(0.3))
+                            with: .color(Color.white.opacity(0.5 * Double(nodeProgress)))
                         )
+                    }
+                    
+                    // Draw sparkle effect on nodes
+                    if nodeProgress > 0.8 && (isCenter || twinkleAnimation > 0.7) {
+                        let sparkleCount = isCenter ? 8 : 4
+                        for i in 0..<sparkleCount {
+                            let sparkleAngle = (Double(i) * 360.0 / Double(sparkleCount) + rotationAnimation * 0.5) * .pi / 180.0
+                            let sparkleDistance = animatedSize * 1.4
+                            let sparkleX = nodeX + cos(sparkleAngle) * sparkleDistance
+                            let sparkleY = nodeY + sin(sparkleAngle) * sparkleDistance
+                            let sparkleAlpha = twinkleAnimation * Double(nodeProgress)
+                            
+                            context.fill(
+                                Path(ellipseIn: CGRect(
+                                    x: sparkleX - 2 * zoomLevel,
+                                    y: sparkleY - 2 * zoomLevel,
+                                    width: 4 * zoomLevel,
+                                    height: 4 * zoomLevel
+                                )),
+                                with: .color(Color.white.opacity(sparkleAlpha))
+                            )
+                        }
                     }
                 }
             }
             .gesture(
                 MagnificationGesture()
                     .onChanged { value in
-                        onZoomChange(zoomLevel * value)
+                        onZoomChange(min(max(zoomLevel * value, 0.5), 8))
                     }
             )
             .gesture(
@@ -252,54 +482,300 @@ struct ConstellationCanvasView: View {
                 }
             }
         }
+        .onAppear {
+            // Initialize animation states - set to 1.0 immediately so nodes are visible
+            nodeAnimationStates = Array(repeating: 1.0, count: max(filteredNodes.count, 1))
+            linkAnimationStates = Array(repeating: 1.0, count: max(universe.links.count, 1))
+            
+            // Animate nodes entrance with delay
+            for index in 0..<filteredNodes.count {
+                nodeAnimationStates[index] = 0.0
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.1) {
+                    withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) {
+                        if index < nodeAnimationStates.count {
+                            nodeAnimationStates[index] = 1.0
+                        }
+                    }
+                }
+            }
+            
+            // Animate links entrance with delay
+            for index in 0..<universe.links.count {
+                linkAnimationStates[index] = 0.0
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 + Double(index) * 0.05) {
+                    withAnimation(.easeOut(duration: 0.5)) {
+                        if index < linkAnimationStates.count {
+                            linkAnimationStates[index] = 1.0
+                        }
+                    }
+                }
+            }
+            
+            // Start continuous animations
+            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                pulseAnimation = 1.15
+            }
+            
+            withAnimation(.linear(duration: 30).repeatForever(autoreverses: false)) {
+                rotationAnimation = 360
+            }
+            
+            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                twinkleAnimation = 1.0
+            }
+            
+            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {
+                glowPulse = 0.9
+            }
+            
+            withAnimation(.linear(duration: 4.0).repeatForever(autoreverses: false)) {
+                waveAnimation = 2 * .pi
+            }
+        }
+        .onChange(of: filteredNodes.count) { newCount in
+            // Reinitialize when nodes change
+            if newCount != nodeAnimationStates.count {
+                nodeAnimationStates = Array(repeating: 1.0, count: max(newCount, 1))
+            }
+        }
+    }
+    
+    private func drawAnimatedBackground(
+        context: GraphicsContext,
+        centerX: CGFloat,
+        centerY: CGFloat,
+        rotation: Double,
+        twinkle: Double,
+        wave: Double
+    ) {
+        // Draw animated nebula clouds
+        for i in 0...4 {
+            let nebulaAngle = (Double(i) * 72.0 + rotation * 0.3) * .pi / 180.0
+            let nebulaDistance = 400.0 + Double(i) * 150.0
+            let nebulaX = centerX + cos(nebulaAngle) * nebulaDistance
+            let nebulaY = centerY + sin(nebulaAngle) * nebulaDistance
+            let nebulaSize = 150.0 + sin(wave + Double(i)) * 30.0
+            let nebulaAlpha = 0.08 + sin(wave + Double(i) * 0.5) * 0.04
+            
+            // Draw nebula cloud with gradient effect
+            for j in 1...3 {
+                context.fill(
+                    Path(ellipseIn: CGRect(
+                        x: nebulaX - nebulaSize * Double(j) * 0.5,
+                        y: nebulaY - nebulaSize * Double(j) * 0.5,
+                        width: nebulaSize * Double(j),
+                        height: nebulaSize * Double(j)
+                    )),
+                    with: .color(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(nebulaAlpha / Double(j)))
+                )
+            }
+        }
+        
+        // Draw rotating star field with twinkle
+        for i in 0..<40 {
+            let angle = (Double(i) * 9.0 + rotation) * .pi / 180.0
+            let distance = 250.0 + Double(i % 5) * 80.0
+            let x = centerX + cos(angle) * distance
+            let y = centerY + sin(angle) * distance
+            
+            // Twinkle effect varies per star
+            let starTwinkle = twinkle * (0.7 + Double(i % 3) * 0.15)
+            let alpha = (0.4 + Double(i % 3) * 0.2) * starTwinkle
+            let size = 1.5 + Double(i % 3) * 0.8 + sin(wave + Double(i)) * 0.5
+            
+            // Main star
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x - size,
+                    y: y - size,
+                    width: size * 2,
+                    height: size * 2
+                )),
+                with: .color(Color.white.opacity(alpha))
+            )
+            
+            // Star glow
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x - size * 2,
+                    y: y - size * 2,
+                    width: size * 4,
+                    height: size * 4
+                )),
+                with: .color(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(alpha * 0.3))
+            )
+        }
+        
+        // Draw animated gradient rings with wave effect
+        for i in 1...5 {
+            let ringRadius = 180.0 * Double(i)
+            let ringAlpha = (0.08 / Double(i)) + sin(wave + Double(i)) * 0.02
+            let ringWave = sin(wave + Double(i) * 0.5) * 10.0
+            
+            // Outer ring
+            context.stroke(
+                Path(ellipseIn: CGRect(
+                    x: centerX - ringRadius - ringWave,
+                    y: centerY - ringRadius - ringWave,
+                    width: (ringRadius + ringWave) * 2,
+                    height: (ringRadius + ringWave) * 2
+                )),
+                with: .color(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(ringAlpha)),
+                lineWidth: 2
+            )
+            
+            // Inner glow
+            context.stroke(
+                Path(ellipseIn: CGRect(
+                    x: centerX - ringRadius * 0.9 - ringWave,
+                    y: centerY - ringRadius * 0.9 - ringWave,
+                    width: (ringRadius * 0.9 + ringWave) * 2,
+                    height: (ringRadius * 0.9 + ringWave) * 2
+                )),
+                with: .color(Color(red: 0.3, green: 0.67, blue: 0.97).opacity(ringAlpha * 0.5)),
+                lineWidth: 1
+            )
+        }
+        
+        // Draw floating particles
+        for i in 0..<15 {
+            let particleAngle = (Double(i) * 24.0 + rotation * 0.5) * .pi / 180.0
+            let particleDistance = 350.0 + Double(i % 4) * 120.0
+            let particleX = centerX + cos(particleAngle) * particleDistance
+            let particleY = centerY + sin(particleAngle) * particleDistance
+            let particleSize = 1.0 + sin(wave + Double(i)) * 0.8
+            let particleAlpha = 0.3 + sin(wave + Double(i) * 0.7) * 0.2
+            
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: particleX - particleSize,
+                    y: particleY - particleSize,
+                    width: particleSize * 2,
+                    height: particleSize * 2
+                )),
+                with: .color(Color(red: 1.0, green: 0.84, blue: 0.0).opacity(particleAlpha))
+            )
+        }
     }
 }
 
+// MARK: - Universe Controls View
 struct UniverseControlsView: View {
     @ObservedObject var viewModel: CinematicUniverseViewModel
+    @State private var glowAnimation: Double = 0.6
+    @State private var floatAnimation: CGFloat = 0
     
     var body: some View {
-        VStack(spacing: 12) {
-            // Zoom controls
-            Button(action: { viewModel.zoomIn() }) {
-                Image(systemName: "plus")
-                    .foregroundColor(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.2))
-                    .clipShape(Circle())
-            }
+        VStack(spacing: 16) {
+            // Zoom controls with animations and staggered float
+            AnimatedFAB(
+                onClick: { viewModel.zoomIn() },
+                icon: "plus",
+                glowIntensity: glowAnimation,
+                floatOffset: floatAnimation * 0
+            )
             
-            Button(action: { viewModel.zoomOut() }) {
-                Image(systemName: "minus")
-                    .foregroundColor(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.2))
-                    .clipShape(Circle())
-            }
+            AnimatedFAB(
+                onClick: { viewModel.zoomOut() },
+                icon: "minus",
+                glowIntensity: glowAnimation,
+                floatOffset: floatAnimation * 0.25
+            )
             
-            Button(action: { viewModel.resetZoom() }) {
-                Image(systemName: "arrow.clockwise")
-                    .foregroundColor(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.2))
-                    .clipShape(Circle())
-            }
+            AnimatedFAB(
+                onClick: { viewModel.resetZoom() },
+                icon: "arrow.clockwise",
+                glowIntensity: glowAnimation,
+                floatOffset: floatAnimation * 0.5
+            )
             
             // Filters button
-            Button(action: { viewModel.toggleFilters() }) {
-                Image(systemName: "line.3.horizontal.decrease.circle")
-                    .foregroundColor(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.2))
-                    .clipShape(Circle())
+            AnimatedFAB(
+                onClick: { viewModel.toggleFilters() },
+                icon: "line.3.horizontal.decrease.circle",
+                glowIntensity: glowAnimation,
+                floatOffset: floatAnimation * 0.75
+            )
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+                glowAnimation = 1.0
+            }
+            
+            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                floatAnimation = 8
             }
         }
     }
 }
 
+// MARK: - Animated FAB
+struct AnimatedFAB: View {
+    let onClick: () -> Void
+    let icon: String
+    let glowIntensity: Double
+    let floatOffset: CGFloat
+    
+    @State private var scale: CGFloat = 1.0
+    @State private var rotation: Double = 0
+    @State private var isPressed: Bool = false
+    
+    var body: some View {
+        Button(action: {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                isPressed = true
+                rotation = 180
+            }
+            onClick()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                    isPressed = false
+                    rotation = 0
+                }
+            }
+        }) {
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(0.5 + glowIntensity * 0.3),
+                                Color(red: 0.3, green: 0.67, blue: 0.97).opacity(0.4 + glowIntensity * 0.2),
+                                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(0.3)
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 28
+                        )
+                    )
+                    .frame(width: 56, height: 56)
+                    .shadow(
+                        color: Color(red: 0.42, green: 0.30, blue: 0.90).opacity(glowIntensity * 0.7),
+                        radius: 12 + glowIntensity * 6
+                    )
+                    .offset(y: floatOffset)
+                    .scaleEffect(isPressed ? 0.85 : scale)
+                    .rotationEffect(.degrees(rotation))
+                
+                Image(systemName: icon)
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundColor(.white)
+                    .offset(y: floatOffset)
+            }
+        }
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.7).repeatForever(autoreverses: true)) {
+                scale = 1.1
+            }
+        }
+    }
+}
+
+// MARK: - Node Details Sheet
 struct NodeDetailsSheet: View {
     let node: UniverseNode
     let onDismiss: () -> Void
+    let onNavigateToMovie: (String) -> Void
     
     var body: some View {
         VStack(spacing: 16) {
@@ -317,8 +793,7 @@ struct NodeDetailsSheet: View {
             
             // Title
             Text(node.title)
-                .font(.title2)
-                .fontWeight(.bold)
+                .font(.system(size: 24, weight: .bold))
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
             
@@ -327,7 +802,9 @@ struct NodeDetailsSheet: View {
                 HStack(spacing: 4) {
                     Image(systemName: "star.fill")
                         .foregroundColor(.yellow)
+                        .font(.system(size: 20))
                     Text(String(format: "%.1f", rating))
+                        .font(.system(size: 18))
                         .foregroundColor(.white)
                 }
             }
@@ -335,31 +812,38 @@ struct NodeDetailsSheet: View {
             // Year
             if let year = node.year {
                 Text(String(year))
+                    .font(.system(size: 16))
                     .foregroundColor(.white.opacity(0.7))
             }
             
             // Genres
             if !node.genres.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(node.genres.prefix(3), id: \.self) { genre in
                             Text(genre)
-                                .font(.caption)
+                            .font(.system(size: 12))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .background(Color.white.opacity(0.2))
                                 .clipShape(Capsule())
                                 .foregroundColor(.white)
-                        }
                     }
                 }
             }
             
-            Button("Fermer") {
+            // View details button
+            Button(action: {
+                onNavigateToMovie(node.id)
                 onDismiss()
+            }) {
+                Text("Voir les détails")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color(red: 0.42, green: 0.30, blue: 0.90))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.purple)
         }
         .padding(24)
         .background(Color(red: 0.1, green: 0.1, blue: 0.18))
@@ -368,20 +852,24 @@ struct NodeDetailsSheet: View {
     }
 }
 
+// MARK: - Filters Sheet
 struct FiltersSheet: View {
     @ObservedObject var viewModel: CinematicUniverseViewModel
+    let onDismiss: () -> Void
+    
+    @State private var sliderValue: Double = 0
     
     var body: some View {
+        ScrollView {
         VStack(spacing: 16) {
             Text("Filtres")
-                .font(.title2)
-                .fontWeight(.bold)
+                    .font(.system(size: 24, weight: .bold))
                 .foregroundColor(.white)
             
-            // Genres
             Text("Genres")
-                .font(.headline)
+                    .font(.system(size: 18, weight: .semibold))
                 .foregroundColor(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -394,12 +882,13 @@ struct FiltersSheet: View {
                             }
                         }) {
                             Text(genre)
-                                .font(.caption)
+                                    .font(.system(size: 14))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .background(
                                     viewModel.selectedGenres.contains(genre) ?
-                                    Color.purple : Color.white.opacity(0.2)
+                                        Color(red: 0.42, green: 0.30, blue: 0.90) :
+                                        Color.white.opacity(0.2)
                                 )
                                 .clipShape(Capsule())
                                 .foregroundColor(.white)
@@ -408,180 +897,294 @@ struct FiltersSheet: View {
                 }
             }
             
-            // Rating filter
             Text("Note minimale: \(viewModel.minRating != nil ? String(format: "%.1f", viewModel.minRating!) : "Aucune")")
-                .font(.headline)
+                    .font(.system(size: 18, weight: .semibold))
                 .foregroundColor(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             
             Slider(
                 value: Binding(
                     get: { viewModel.minRating ?? 0 },
-                    set: { viewModel.setMinRating($0 > 0 ? $0 : nil) }
+                        set: { newValue in
+                            sliderValue = newValue
+                            viewModel.setMinRating(newValue > 0 ? newValue : nil)
+                        }
                 ),
                 in: 0...10,
                 step: 0.5
             )
             
             HStack {
-                Button("Réinitialiser") {
+                    Button(action: {
                     viewModel.clearFilters()
-                }
-                .buttonStyle(.bordered)
+                    }) {
+                        Text("Réinitialiser")
+                            .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(.white)
+                            .padding()
+                            .background(Color.white.opacity(0.2))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
                 
                 Spacer()
                 
-                Button("Appliquer") {
-                    viewModel.toggleFilters()
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.purple)
+                    Button(action: onDismiss) {
+                        Text("Appliquer")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(.white)
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color(red: 0.42, green: 0.30, blue: 0.90))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
             }
         }
         .padding(24)
+        }
         .background(Color(red: 0.1, green: 0.1, blue: 0.18))
         .cornerRadius(20)
         .padding()
     }
 }
 
-// MARK: - Cinematic Cousins View
-struct CinematicCousinsView: View {
-    let cousins: CinematicCousins
-    let onMovieTap: (String) -> Void
+// MARK: - Animated Back Button
+struct AnimatedBackButton: View {
+    let onClick: () -> Void
+    
+    @State private var borderGlow: Double = 0.5
+    @State private var pulseScale: CGFloat = 1.0
+    @State private var isPressed: Bool = false
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                // Header
-                VStack(spacing: 12) {
-                    Text("Cousins Cinématographiques")
-                        .font(.title)
-                        .fontWeight(.bold)
-                        .foregroundColor(.white)
-                    
-                    Text(cousins.message)
-                        .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
-                }
-                .padding(.top, 40)
-                
-                // Source movie info
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Film Source")
-                        .font(.headline)
-                        .foregroundColor(.white)
-                    
-                    HStack(spacing: 16) {
-                        AsyncImage(url: URL(string: cousins.sourceMovie.posterUrl ?? "")) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            Rectangle()
-                                .fill(Color.gray.opacity(0.3))
-                        }
-                        .frame(width: 80, height: 120)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(cousins.sourceMovie.title)
-                                .font(.headline)
-                                .foregroundColor(.white)
-                            
-                            Text("\(cousins.primaryCompany.name) + \(cousins.primaryWriter.name)")
-                                .font(.caption)
-                                .foregroundColor(.white.opacity(0.7))
-                        }
-                    }
-                }
-                .padding()
-                .background(Color.white.opacity(0.1))
-                .cornerRadius(12)
-                .padding(.horizontal)
-                
-                // Cousins list
-                if cousins.cousins.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 50))
-                            .foregroundColor(.white.opacity(0.5))
-                        
-                        Text("Aucun cousin direct trouvé")
-                            .font(.headline)
-                            .foregroundColor(.white.opacity(0.7))
-                        
-                        Text("Mais \(cousins.primaryCompany.name) et \(cousins.primaryWriter.name) ont d'autres collaborations !")
-                            .font(.subheadline)
-                            .foregroundColor(.white.opacity(0.6))
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
-                    }
-                    .padding(.vertical, 40)
-                } else {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("Films Similaires (\(cousins.cousins.count))")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .padding(.horizontal)
-                        
-                        ForEach(cousins.cousins) { cousin in
-                            Button(action: {
-                                onMovieTap(cousin.id)
-                            }) {
-                                HStack(spacing: 16) {
-                                    AsyncImage(url: URL(string: cousin.posterUrl ?? "")) { image in
-                                        image
-                                            .resizable()
-                                            .aspectRatio(contentMode: .fill)
-                                    } placeholder: {
-                                        Rectangle()
-                                            .fill(Color.gray.opacity(0.3))
-                                    }
-                                    .frame(width: 60, height: 90)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                                    
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(cousin.title)
-                                            .font(.headline)
-                                            .foregroundColor(.white)
-                                        
-                                        if cousin.rating > 0 {
-                                            HStack(spacing: 4) {
-                                                Image(systemName: "star.fill")
-                                                    .foregroundColor(.yellow)
-                                                    .font(.caption)
-                                                Text(String(format: "%.1f", cousin.rating))
-                                                    .font(.caption)
-                                                    .foregroundColor(.white.opacity(0.7))
-                                            }
-                                        }
-                                        
-                                        if let releaseDate = cousin.releaseDate {
-                                            Text(releaseDate)
-                                                .font(.caption)
-                                                .foregroundColor(.white.opacity(0.6))
-                                        }
-                                    }
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.white.opacity(0.5))
-                                }
-                                .padding()
-                                .background(Color.white.opacity(0.1))
-                                .cornerRadius(12)
-                            }
-                            .padding(.horizontal)
-                        }
-                    }
-                }
+        Button(action: {
+            withAnimation(.easeInOut(duration: 0.1)) {
+                isPressed = true
             }
-            .padding(.bottom, 40)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                withAnimation(.easeInOut(duration: 0.1)) {
+                    isPressed = false
+                }
+                onClick()
+            }
+        }) {
+            ZStack {
+                // Glow effect
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow * 0.2),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 24
+                        )
+                    )
+                    .frame(width: 48, height: 48)
+                
+                // Main button
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color.black.opacity(0.85 + borderGlow * 0.1),
+                                Color(red: 0.1, green: 0.1, blue: 0.18).opacity(0.8 + borderGlow * 0.15)
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 24
+                        )
+                    )
+                    .frame(width: 48, height: 48)
+                    .overlay(
+                        Circle()
+                            .stroke(
+                                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow),
+                                lineWidth: 1.5 + borderGlow * 0.5
+                            )
+                    )
+                    .shadow(
+                        color: Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow * 0.6),
+                        radius: 8 + borderGlow * 4
+                    )
+                    .scaleEffect(isPressed ? 0.9 : pulseScale)
+                
+                // Icon
+                Image(systemName: "arrow.left")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+        }
+        .onAppear {
+            // Animate border glow
+            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                borderGlow = 1.0
+            }
+            
+            // Animate pulse scale
+            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                pulseScale = 1.05
+            }
         }
     }
 }
 
+// MARK: - Cousins Info Header
+struct CousinsInfoHeader: View {
+    let cousins: CinematicCousins
+    
+    @State private var shimmerOffset: CGFloat = -300
+    @State private var borderGlow: Double = 0.4
+    @State private var pulseScale: CGFloat = 1.0
+    @State private var iconRotation: Double = 0
+    @State private var messageAlpha: Double = 0.7
+    
+    var body: some View {
+        ZStack {
+            // Shimmer effect overlay
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    Color.white.opacity(0.1 * borderGlow),
+                    Color.clear
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .offset(x: shimmerOffset)
+            .frame(width: 200)
+                                    
+                                    VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow),
+                                        Color(red: 0.3, green: 0.67, blue: 0.97).opacity(borderGlow * 0.7)
+                                    ],
+                                    center: .center,
+                                    startRadius: 0,
+                                    endRadius: 9
+                                )
+                            )
+                            .frame(width: 18, height: 18)
+                            .rotationEffect(.degrees(iconRotation))
+                        
+                        Text("🌌")
+                            .font(.system(size: 10))
+                    }
+                    
+                    Text("Cousins Cinématographiques")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(.white.opacity(0.9 + borderGlow * 0.1))
+                }
+                
+                Text(cousins.message)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.white.opacity(messageAlpha))
+                    .lineLimit(2)
+                
+                HStack(spacing: 6) {
+                    // Company info
+                    Image(systemName: "building.fill")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow))
+                    
+                    Text(cousins.primaryCompany.name)
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(1)
+                    
+                    Text("•")
+                        .font(.system(size: 8))
+                                        .foregroundColor(.white.opacity(0.5))
+                    
+                    // Writer info
+                    Image(systemName: "pencil")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(red: 0.3, green: 0.67, blue: 0.97).opacity(borderGlow))
+                    
+                    Text(cousins.primaryWriter.name)
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(1)
+                    
+                    Spacer()
+                    
+                    // Connection strength
+                    let strengthColor: Color = {
+                        switch cousins.connectionStrength.lowercased() {
+                        case "strong":
+                            return Color(red: 0.3, green: 0.76, blue: 0.31)
+                        case "medium":
+                            return Color(red: 1.0, green: 0.76, blue: 0.03)
+                        default:
+                            return Color.gray
+                        }
+                    }()
+                    
+                    Circle()
+                        .fill(strengthColor)
+                        .frame(width: 5, height: 5)
+                    
+                    Text(cousins.connectionStrength)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            .padding(10)
+        }
+        .background(
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.85 + borderGlow * 0.1),
+                    Color(red: 0.1, green: 0.1, blue: 0.18).opacity(0.8 + borderGlow * 0.15)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(
+                    Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow),
+                    lineWidth: 1 + borderGlow * 0.2
+                )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .shadow(
+            color: Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow * 0.6),
+            radius: 6 + borderGlow * 4
+        )
+        .scaleEffect(pulseScale)
+        .onAppear {
+            // Animate shimmer
+            withAnimation(.linear(duration: 3.0).repeatForever(autoreverses: false)) {
+                shimmerOffset = 300
+            }
+            
+            // Animate border glow
+            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+                borderGlow = 1.0
+            }
+            
+            // Animate pulse scale
+            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                pulseScale = 1.02
+            }
+            
+            // Animate icon rotation
+            withAnimation(.linear(duration: 8.0).repeatForever(autoreverses: false)) {
+                iconRotation = 360
+            }
+            
+            // Animate message alpha
+            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                messageAlpha = 1.0
+            }
+        }
+    }
+}

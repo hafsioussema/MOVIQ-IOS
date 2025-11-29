@@ -15,7 +15,7 @@ class RecommendationViewModel: NSObject, ObservableObject {
     @Published var selectedMood: String = "all"
     @Published var selectedDuration: Int? = nil
     
-    private let apiBaseURL = "http://localhost:3000" // À adapter selon votre config
+    private let apiBaseURL = AppConfig.baseURL
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Get Personalized Recommendations
