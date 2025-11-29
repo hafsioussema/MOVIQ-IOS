@@ -884,3 +884,138 @@ struct ActorRumor: Codable, Identifiable {
         try container.encode(verified, forKey: .verified)
     }
 }
+
+// MARK: - Cinematic Universe Explorer Models
+
+struct ProductionCompany: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let logoUrl: String?
+}
+
+struct Writer: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let job: String?
+}
+
+struct MovieWithProduction: Codable, Identifiable {
+    let id: String
+    let title: String
+    let synopsis: String?
+    let genre: [String]
+    let duration: Int
+    let releaseDate: String?
+    let posterUrl: String?
+    let backdropUrl: String?
+    let rating: Double
+    let actors: [String]?
+    let director: String?
+    let tmdbId: Int?
+    let productionCompanies: [ProductionCompany]
+    let writers: [Writer]
+    
+    var overview: String { synopsis ?? "No description available." }
+    var genres: [String] { genre }
+}
+
+struct ConstellationNode: Codable, Identifiable {
+    let id: String
+    let title: String
+    let x: Double
+    let y: Double
+    let size: Double
+    let rating: Double?
+    let posterUrl: String?
+    let releaseDate: String?
+    let isCenter: Bool?
+}
+
+struct ConstellationLink: Codable {
+    let source: String
+    let target: String
+    let strength: Double
+}
+
+struct Constellation: Codable {
+    let nodes: [ConstellationNode]
+    let links: [ConstellationLink]
+    let type: String
+}
+
+struct ProductionCompanyExploration: Codable {
+    let type: String
+    let id: Int
+    let name: String
+    let logoUrl: String?
+    let description: String?
+    let headquarters: String?
+    let movies: [MovieWithProduction]
+    let constellation: Constellation
+    let totalMovies: Int
+}
+
+struct WriterExploration: Codable {
+    let type: String
+    let id: Int
+    let name: String
+    let profileUrl: String?
+    let biography: String?
+    let movies: [MovieWithProduction]
+    let constellation: Constellation
+    let totalMovies: Int
+}
+
+struct CinematicCousins: Codable {
+    let sourceMovie: MovieWithProduction
+    let primaryCompany: ProductionCompany
+    let primaryWriter: Writer
+    let cousins: [MovieWithProduction]
+    let connectionStrength: String
+    let message: String
+}
+
+struct UniverseNode: Codable, Identifiable {
+    let id: String
+    let title: String
+    let x: Double
+    let y: Double
+    let size: Double
+    let rating: Double?
+    let posterUrl: String?
+    let releaseDate: String?
+    let genres: [String]
+    let year: Int?
+}
+
+struct UniverseLink: Codable {
+    let source: String
+    let target: String
+    let type: String
+    let strength: Double
+    let sharedGenres: [String]?
+}
+
+struct UniverseCluster: Codable {
+    let genre: String
+    let movieIds: [String]
+    let size: Int
+}
+
+struct YearRange: Codable {
+    let min: Int
+    let max: Int
+}
+
+struct UniverseStats: Codable {
+    let totalMovies: Int
+    let averageRating: Double
+    let yearRange: YearRange
+}
+
+struct CinematicUniverse: Codable {
+    let nodes: [UniverseNode]
+    let links: [UniverseLink]
+    let clusters: [UniverseCluster]
+    let stats: UniverseStats
+}

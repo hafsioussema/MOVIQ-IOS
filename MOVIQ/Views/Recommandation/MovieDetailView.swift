@@ -8,6 +8,7 @@ struct MovieDetailView: View {
     @State private var selectedTab = 0
     @State private var isFavorite = false
     @State private var offsetY: CGFloat = 0
+    @Namespace private var tabNamespace
     @Environment(\.dismiss) private var dismiss
     @StateObject private var similarMoviesViewModel = SimilarMoviesViewModel()
     @StateObject private var movieDetailsViewModel = MovieDetailsViewModel()
@@ -244,6 +245,30 @@ struct MovieDetailView: View {
                 }
             }
             
+            NavigationLink(destination: CinematicUniverseView(movieId: movie.id)) {
+                VStack(spacing: 8) {
+                    ZStack {
+                        // Gradient background for universe icon
+                        LinearGradient(
+                            gradient: Gradient(colors: [Color(hex: "6B4CE5"), Color(hex: "845EF7")]),
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        .frame(width: 40, height: 40)
+                        .clipShape(Circle())
+                        .shadow(color: Color(hex: "6B4CE5").opacity(0.3), radius: 6, x: 0, y: 3)
+                        
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                    
+                    Text("Univers")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
             Button(action: { /* Share */ }) {
                 VStack(spacing: 8) {
                     Image(systemName: "square.and.arrow.up")
@@ -277,7 +302,7 @@ struct MovieDetailView: View {
                             Capsule()
                                 .fill(Color.white)
                                 .frame(height: 3)
-                                .matchedGeometryEffect(id: "tab", in: Namespace().wrappedValue)
+                                .matchedGeometryEffect(id: "tab", in: tabNamespace)
                         } else {
                             Capsule()
                                 .fill(Color.clear)

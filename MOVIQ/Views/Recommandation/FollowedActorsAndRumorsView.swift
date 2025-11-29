@@ -1,18 +1,22 @@
 import SwiftUI
 
 enum FollowedTab {
-    case actors, rumors
+    case actors, rumors, upcoming
 }
 
 struct FollowedActorsAndRumorsView: View {
     @State private var selectedTab: FollowedTab
     @State private var followedActors: [ActorDetails] = []
     @State private var rumors: [ActorRumor] = []
+    @State private var upcomingMovies: [Movie] = []
     @State private var isLoadingRumors = false
+    @State private var isLoadingUpcoming = false
     @State private var selectedActor: CastMember?
     @State private var showActorDetail = false
     @State private var selectedRumor: ActorRumor?
     @State private var showRumorDetail = false
+    @State private var selectedMovie: Movie?
+    @State private var showMovieDetail = false
     @State private var savedRumorsCount = 0
     @Environment(\.dismiss) var dismiss
     
@@ -33,6 +37,7 @@ struct FollowedActorsAndRumorsView: View {
                         selectedTab: $selectedTab,
                         followedActorsCount: followedActors.count,
                         rumorsCount: rumors.count,
+                        upcomingMoviesCount: upcomingMovies.count,
                         savedRumorsCount: savedRumorsCount,
                         onBackClick: { dismiss() }
                     )
@@ -84,6 +89,20 @@ struct FollowedActorsAndRumorsView: View {
                                     }
                                 )
                             }
+                        case .upcoming:
+                            if isLoadingUpcoming {
+                                LoadingUpcomingState()
+                            } else if upcomingMovies.isEmpty {
+                                EmptyUpcomingState()
+                            } else {
+                                MagicalUpcomingMoviesView(
+                                    movies: upcomingMovies,
+                                    onMovieClick: { movie in
+                                        selectedMovie = movie
+                                        showMovieDetail = true
+                                    }
+                                )
+                            }
                         }
                     }
                     .transition(.opacity)
@@ -125,6 +144,8 @@ struct FollowedActorsAndRumorsView: View {
             .onChange(of: selectedTab) { newTab in
                 if newTab == .rumors && rumors.isEmpty && !followedActors.isEmpty {
                     loadRumors()
+                } else if newTab == .upcoming && upcomingMovies.isEmpty {
+                    loadUpcomingMovies()
                 }
             }
             .navigationDestination(isPresented: $showActorDetail) {
@@ -135,6 +156,11 @@ struct FollowedActorsAndRumorsView: View {
             .navigationDestination(isPresented: $showRumorDetail) {
                 if let rumor = selectedRumor {
                     ActorRumorDetailView(rumor: rumor)
+                }
+            }
+            .navigationDestination(isPresented: $showMovieDetail) {
+                if let movie = selectedMovie {
+                    MovieDetailView(movie: movie)
                 }
             }
         }
@@ -159,6 +185,26 @@ struct FollowedActorsAndRumorsView: View {
                 await MainActor.run {
                     isLoadingRumors = false
                     print("Error loading rumors: \(error)")
+                }
+            }
+        }
+    }
+    
+    private func loadUpcomingMovies() {
+        isLoadingUpcoming = true
+        
+        Task {
+            do {
+                let fetchedMovies = try await RecommendationService.shared.getUpcomingMovies(limit: 20)
+                await MainActor.run {
+                    upcomingMovies = fetchedMovies
+                    isLoadingUpcoming = false
+                    print("✅ Loaded \(upcomingMovies.count) upcoming movies")
+                }
+            } catch {
+                await MainActor.run {
+                    isLoadingUpcoming = false
+                    print("❌ Error loading upcoming movies: \(error)")
                 }
             }
         }
@@ -199,6 +245,7 @@ struct AnimatedTabsHeader: View {
     @Binding var selectedTab: FollowedTab
     let followedActorsCount: Int
     let rumorsCount: Int
+    let upcomingMoviesCount: Int
     let savedRumorsCount: Int
     let onBackClick: () -> Void
     
@@ -276,7 +323,8 @@ struct AnimatedTabsHeader: View {
             // Animated tabs
             HStack(spacing: 4) {
                 ForEach([(FollowedTab.actors, "Actors", followedActorsCount),
-                         (FollowedTab.rumors, "Rumors", rumorsCount)], id: \.0) { tab, label, count in
+                         (FollowedTab.rumors, "Rumors", rumorsCount),
+                         (FollowedTab.upcoming, "Upcoming", upcomingMoviesCount)], id: \.0) { tab, label, count in
                     TabButton(
                         label: label,
                         count: count,
@@ -922,6 +970,235 @@ struct LoadingRumorsState: View {
                 .font(.system(size: 16))
                 .foregroundColor(.white.opacity(0.8))
         }
+    }
+}
+
+struct LoadingUpcomingState: View {
+    var body: some View {
+        VStack(spacing: 20) {
+            ProgressView()
+                .progressViewStyle(CircularProgressViewStyle(tint: Color(hex: "6366F1")))
+                .scaleEffect(1.2)
+            
+            Text("Loading upcoming movies...")
+                .font(.system(size: 16))
+                .foregroundColor(.white.opacity(0.8))
+        }
+    }
+}
+
+struct EmptyUpcomingState: View {
+    var body: some View {
+        VStack(spacing: 24) {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: "4DABF7").opacity(0.3),
+                                Color(hex: "3B82F6").opacity(0.3)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 120, height: 120)
+                
+                Image(systemName: "film.fill")
+                    .font(.system(size: 64))
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            
+            Text("No Upcoming Movies")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(.white)
+            
+            Text("Check back soon for new upcoming releases!")
+                .font(.system(size: 15))
+                .foregroundColor(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+                .padding(.horizontal, 32)
+        }
+    }
+}
+
+// MARK: - Magical Upcoming Movies View
+struct MagicalUpcomingMoviesView: View {
+    let movies: [Movie]
+    let onMovieClick: (Movie) -> Void
+    
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 20) {
+                ForEach(Array(movies.enumerated()), id: \.element.id) { index, movie in
+                    MagicalUpcomingMovieCard(
+                        movie: movie,
+                        index: index,
+                        onMovieClick: { onMovieClick(movie) }
+                    )
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+        }
+    }
+}
+
+// MARK: - Magical Upcoming Movie Card
+struct MagicalUpcomingMovieCard: View {
+    let movie: Movie
+    let index: Int
+    let onMovieClick: () -> Void
+    
+    @State private var isPressed = false
+    @State private var animated = false
+    
+    private var cardBackground: some View {
+        RoundedRectangle(cornerRadius: 24)
+            .fill(Color.white.opacity(0.15))
+            .background(
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.15),
+                                Color.white.opacity(0.05)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
+            .shadow(color: Color(hex: "4DABF7").opacity(0.5), radius: 24, x: 0, y: 12)
+    }
+    
+    var body: some View {
+        Button(action: {
+            print("🎬 Clicked on upcoming movie: \(movie.title) (ID: \(movie.id))")
+            onMovieClick()
+        }) {
+            HStack(spacing: 16) {
+                // Movie Poster
+                if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
+                    AsyncImage(url: url) { phase in
+                        if case .success(let image) = phase {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                        } else {
+                            placeholderPoster
+                        }
+                    }
+                    .frame(width: 100, height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                } else {
+                    placeholderPoster
+                }
+                
+                // Movie Info
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(movie.title)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(.white)
+                        .tracking(0.3)
+                        .lineLimit(2)
+                    
+                    if let releaseDate = movie.releaseDate {
+                        HStack(spacing: 8) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 14))
+                                .foregroundColor(Color(hex: "4DABF7"))
+                            
+                            Text(formatReleaseDate(releaseDate))
+                                .font(.system(size: 14))
+                                .foregroundColor(.white.opacity(0.8))
+                        }
+                    }
+                    
+                    if movie.rating > 0 {
+                        HStack(spacing: 4) {
+                            Image(systemName: "star.fill")
+                                .font(.system(size: 16))
+                                .foregroundColor(.yellow)
+                            
+                            Text(String(format: "%.1f", movie.rating))
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(.white)
+                        }
+                    }
+                    
+                    if !movie.genre.isEmpty {
+                        HStack(spacing: 8) {
+                            ForEach(movie.genre.prefix(2), id: \.self) { genre in
+                                Text(genre)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Color(hex: "4DABF7"))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(
+                                        Capsule()
+                                            .fill(Color(hex: "4DABF7").opacity(0.2))
+                                    )
+                            }
+                        }
+                        .padding(.top, 4)
+                    }
+                }
+                
+                Spacer()
+                
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            .padding(20)
+            .background(cardBackground)
+        }
+        .buttonStyle(PlainButtonStyle())
+        .scaleEffect(isPressed ? 0.97 : 1.0)
+        .opacity(animated ? 1.0 : 0.0)
+        .offset(y: animated ? 0 : 50)
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.8).delay(Double(index) * 0.1)) {
+                animated = true
+            }
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
+    }
+    
+    private var placeholderPoster: some View {
+        RoundedRectangle(cornerRadius: 16)
+            .fill(
+                LinearGradient(
+                    colors: [Color(hex: "4DABF7"), Color(hex: "3B82F6")],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .frame(width: 100, height: 150)
+            .overlay(
+                Text(movie.title.prefix(2).uppercased())
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundColor(.white)
+            )
+    }
+    
+    private func formatReleaseDate(_ dateString: String) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        
+        if let date = formatter.date(from: dateString) {
+            let outputFormatter = DateFormatter()
+            outputFormatter.dateFormat = "MMM d, yyyy"
+            return outputFormatter.string(from: date)
+        }
+        
+        return dateString
     }
 }
 

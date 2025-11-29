@@ -255,6 +255,14 @@ class RecommendationService {
         )
     }
     
+    // MARK: - Get Upcoming Movies
+    func getUpcomingMovies(limit: Int = 20) async throws -> [Movie] {
+        return try await makeRequest(
+            endpoint: "/recommendations/movies/upcoming?limit=\(limit)",
+            method: "GET"
+        )
+    }
+    
     // MARK: - Get Movies by Actor
     /// Get all movies (not just trending) where an actor has participated
     /// Pass limit: 0 or nil to get all movies without limit
