@@ -203,42 +203,104 @@ struct RecordingIndicatorView: View {
 }
 
 struct QuoteLoadingView: View {
-    @State private var phase: CGFloat = 0
+    @State private var rotationAngle: Double = 0
+    @State private var currentTextIndex: Int = 0
+    @State private var progress: CGFloat = 0.0
+    
+    private let loadingTexts = [
+        "Analyzing cinematic dialogues...",
+        "Scanning movie databases...",
+        "Matching iconic quotes...",
+        "Exploring scene contexts...",
+        "Processing audio patterns...",
+        "Searching through classics...",
+        "Finding the perfect match..."
+    ]
     
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 32) {
+            // Circular Loading Animation with Icon Inside
             ZStack {
-                RoundedRectangle(cornerRadius: 24)
-                    .fill(Color.white.opacity(0.08))
-                    .frame(width: 260, height: 150)
-                HStack(spacing: 10) {
-                    ForEach(0..<3) { index in
-                        let alpha = 0.4 + 0.4 * abs(sin(phase + CGFloat(index)))
-                        VStack(alignment: .leading, spacing: 8) {
-                            RoundedRectangle(cornerRadius: 14)
-                                .fill(Color.white.opacity(alpha))
-                                .frame(height: 70)
-                            RoundedRectangle(cornerRadius: 50)
-                                .fill(Color.white.opacity(alpha * 0.9))
-                                .frame(height: 10)
-                            RoundedRectangle(cornerRadius: 50)
-                                .fill(Color.white.opacity(alpha * 0.8))
-                                .frame(height: 6)
-                        }
+                // Background circle
+                Circle()
+                    .stroke(Color.white.opacity(0.2), lineWidth: 4)
+                    .frame(width: 100, height: 100)
+                
+                // Animated arc
+                Circle()
+                    .trim(from: 0, to: 0.7)
+                    .stroke(
+                        LinearGradient(
+                            colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        style: StrokeStyle(lineWidth: 4, lineCap: .round)
+                    )
+                    .frame(width: 100, height: 100)
+                    .rotationEffect(.degrees(rotationAngle))
+                
+                // Cinema/Movie icon in the center
+                Image(systemName: "film.fill")
+                    .font(.system(size: 40))
+                    .foregroundColor(.white.opacity(0.9))
+            }
+            
+            // Dynamic text
+            Text(loadingTexts[currentTextIndex])
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+                .frame(height: 40)
+                .transition(.opacity)
+                .id("text-\(currentTextIndex)")
+            
+            // Progress bar
+            VStack(spacing: 8) {
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        // Background
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.white.opacity(0.2))
+                            .frame(height: 8)
+                        
+                        // Progress fill
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: geometry.size.width * progress, height: 8)
                     }
                 }
-                .padding(.horizontal, 16)
+                .frame(height: 8)
             }
-            Text("Finding the perfect scene…")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(.white)
-            Text("Rolling through movies, series and iconic quotes")
-                .font(.system(size: 13))
-                .foregroundColor(.white.opacity(0.75))
+            .frame(maxWidth: 280)
         }
+        .padding(.horizontal, 40)
         .onAppear {
-            withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) {
-                phase = .pi * 2
+            // Rotate the loading circle continuously
+            withAnimation(.linear(duration: 1.5).repeatForever(autoreverses: false)) {
+                rotationAngle = 360
+            }
+            
+            // Change text periodically (increased to 3 seconds)
+            Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { timer in
+                withAnimation(.easeInOut(duration: 0.5)) {
+                    currentTextIndex = (currentTextIndex + 1) % loadingTexts.count
+                    
+                    // Update progress with each text change
+                    let progressIncrement = 1.0 / CGFloat(loadingTexts.count)
+                    progress = min(progress + progressIncrement, 0.95)
+                }
+            }
+            
+            // Animate progress bar (slower initial animation)
+            withAnimation(.easeInOut(duration: 3.0)) {
+                progress = 0.15
             }
         }
     }
