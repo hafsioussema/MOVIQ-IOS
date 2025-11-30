@@ -34,15 +34,60 @@ struct SeriesRecapView: View {
                 .font(.system(size: 14))
                 .foregroundColor(.white.opacity(0.7))
             
-            TextField("", text: $viewModel.query)
-                .foregroundColor(.white)
-                .padding()
-                .background(Color.white.opacity(0.1))
-                .cornerRadius(16)
-                .submitLabel(.search)
-                .onSubmit {
-                    Task { await viewModel.search() }
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    TextField("", text: Binding(
+                        get: { viewModel.query },
+                        set: { viewModel.searchSeries(query: $0) }
+                    ))
+                    .foregroundColor(.white)
+                    .padding()
+                    .background(Color.white.opacity(0.1))
+                    .cornerRadius(16)
+                    .submitLabel(.search)
+                    .onSubmit {
+                        Task { await viewModel.search() }
+                    }
+                    
+                    if !viewModel.seriesSearchResults.isEmpty {
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(viewModel.seriesSearchResults) { series in
+                                    Button {
+                                        Task { await viewModel.selectSeries(series) }
+                                    } label: {
+                                        HStack {
+                                            if let poster = series.poster, let url = URL(string: poster) {
+                                                AsyncImage(url: url) { image in
+                                                    image.resizable()
+                                                } placeholder: {
+                                                    Color.gray
+                                                }
+                                                .frame(width: 40, height: 60)
+                                                .cornerRadius(4)
+                                            }
+                                            
+                                            Text(series.name)
+                                                .foregroundColor(.white)
+                                                .padding(.vertical, 12)
+                                            
+                                            Spacer()
+                                        }
+                                        .padding(.horizontal)
+                                        .background(Color.black.opacity(0.9))
+                                    }
+                                    Divider().background(Color.white.opacity(0.2))
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 200)
+                        .background(Color.black.opacity(0.9))
+                        .cornerRadius(12)
+                        .padding(.top, 4)
+                    }
                 }
+            }
+            .zIndex(1)
         }
     }
     
@@ -50,22 +95,23 @@ struct SeriesRecapView: View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
                 Menu {
-                    ForEach(seasons, id: \.self) { season in
+                    ForEach(viewModel.availableSeasons, id: \.self) { season in
                         Button("Season \(season)") {
                             selectedSeason = season
-                            viewModel.season = season
+                            viewModel.updateAvailableEpisodes(for: season)
                         }
                     }
                 } label: {
-                    filterLabel(title: "Season", value: "S\(selectedSeason)")
+                    filterLabel(title: "Season", value: "S\(viewModel.season)")
                 }
+                .disabled(viewModel.availableSeasons.isEmpty)
                 
                 Menu {
                     Button("All episodes") {
                         selectedEpisode = nil
                         viewModel.episode = nil
                     }
-                    ForEach(episodes, id: \.self) { episode in
+                    ForEach(viewModel.availableEpisodes, id: \.self) { episode in
                         Button("Episode \(episode)") {
                             selectedEpisode = episode
                             viewModel.episode = episode
@@ -74,9 +120,10 @@ struct SeriesRecapView: View {
                 } label: {
                     filterLabel(
                         title: "Episode",
-                        value: selectedEpisode != nil ? "E\(selectedEpisode!)" : "All"
+                        value: viewModel.episode != nil ? "E\(viewModel.episode!)" : "All"
                     )
                 }
+                .disabled(viewModel.availableEpisodes.isEmpty)
             }
             
             Button {

@@ -486,15 +486,60 @@ struct NewsReviewsView: View {
     
     private var videoReviewsContent: some View {
         VStack(alignment: .leading, spacing: 16) {
-            TextField("Search movie title...", text: $videoReviewsViewModel.movieName)
-                .foregroundColor(.white)
-                .padding()
-                .background(Color.white.opacity(0.12))
-                .cornerRadius(16)
-                .submitLabel(.search)
-                .onSubmit {
-                    Task { await videoReviewsViewModel.search() }
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    TextField("Search movie title...", text: Binding(
+                        get: { videoReviewsViewModel.movieName },
+                        set: { videoReviewsViewModel.searchMovies(query: $0) }
+                    ))
+                    .foregroundColor(.white)
+                    .padding()
+                    .background(Color.white.opacity(0.12))
+                    .cornerRadius(16)
+                    .submitLabel(.search)
+                    .onSubmit {
+                        Task { await videoReviewsViewModel.search() }
+                    }
+                    
+                    if !videoReviewsViewModel.movieSearchResults.isEmpty {
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(videoReviewsViewModel.movieSearchResults) { movie in
+                                    Button {
+                                        videoReviewsViewModel.selectMovie(movie)
+                                    } label: {
+                                        HStack {
+                                            if let poster = movie.poster, let url = URL(string: poster) {
+                                                AsyncImage(url: url) { image in
+                                                    image.resizable()
+                                                } placeholder: {
+                                                    Color.gray
+                                                }
+                                                .frame(width: 40, height: 60)
+                                                .cornerRadius(4)
+                                            }
+                                            
+                                            Text(movie.name)
+                                                .foregroundColor(.white)
+                                                .padding(.vertical, 12)
+                                            
+                                            Spacer()
+                                        }
+                                        .padding(.horizontal)
+                                        .background(Color.black.opacity(0.9))
+                                    }
+                                    Divider().background(Color.white.opacity(0.2))
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 200)
+                        .background(Color.black.opacity(0.9))
+                        .cornerRadius(12)
+                        .padding(.top, 4)
+                    }
                 }
+            }
+            .zIndex(1)
             
             Button {
                 Task { await videoReviewsViewModel.search() }

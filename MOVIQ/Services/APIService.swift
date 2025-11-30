@@ -148,4 +148,13 @@ class APIService {
 
         return true
     }
+    
+    // MARK: - TVDB Methods
+    func searchTvdb(query: String) async throws -> [TvdbMediaResult] {
+        return try await makeRequest(endpoint: "/tvdb/search?q=\(query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")")
+    }
+    
+    func getSeriesDetails(id: Int) async throws -> TvdbSeriesDetails {
+        return try await makeRequest(endpoint: "/tvdb/series/\(id)/details")
+    }
 }
