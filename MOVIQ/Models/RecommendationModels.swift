@@ -1,0 +1,403 @@
+import Foundation
+
+// MARK: - Cast Member
+struct CastMember: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let character: String
+    let profilePath: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case character
+        case profilePath
+    }
+    
+    var profileUrl: String? {
+        guard let profilePath = profilePath else { return nil }
+        return "https://image.tmdb.org/t/p/w185\(profilePath)"
+    }
+    
+    var initials: String {
+        let components = name.split(separator: " ")
+        if components.count >= 2 {
+            return String(components[0].prefix(1)) + String(components[components.count - 1].prefix(1))
+        } else {
+            return String(name.prefix(2))
+        }
+    }
+    
+    var backgroundColor: String {
+        let colors = ["FF6B6B", "4DABF7", "51CF66", "FFD43B", "845EF7", "FF8787", "74C0FC", "94D82D"]
+        let hash = name.hashValue
+        return colors[abs(hash) % colors.count]
+    }
+}
+
+// MARK: - Movie Model
+struct Movie: Codable, Identifiable {
+    // Propriétés de base
+    let id: String
+    let title: String
+    let synopsis: String?
+    let genre: [String]
+    let duration: Int? // en minutes (optionnel pour Vision API)
+    let releaseDate: String?
+    let posterUrl: String?
+    let backdropUrl: String?
+    let rating: Double
+    let actors: [String]?
+    let director: String?
+    let tmdbId: Int?
+    let trailerUrl: String?
+    let cast: [CastMember]?
+    
+    // Propriétés supplémentaires pour la vue détaillée
+    let originalLanguage: String?
+    let budget: Int?
+    let revenue: Int?
+    let dominantColor: String?
+    
+    // Propriétés de recommandation
+    let recommendationReason: String?
+    let relevanceScore: Int?
+    
+    // Propriétés calculées
+    var overview: String { synopsis ?? "Aucune description disponible." }
+    var genres: [String] { genre }
+    
+    // Initialiseur pour les prévisualisations
+    init(
+        id: String = UUID().uuidString,
+        title: String,
+        overview: String? = nil,
+        genres: [String] = [],
+        duration: Int? = 120,
+        releaseDate: String? = nil,
+        posterPath: String? = nil,
+        backdropPath: String? = nil,
+        rating: Double = 0.0,
+        actors: [String]? = nil,
+        director: String? = nil,
+        tmdbId: Int? = nil,
+        trailerUrl: String? = nil,
+        cast: [CastMember]? = nil,
+        budget: Int? = nil,
+        revenue: Int? = nil,
+        originalLanguage: String? = "en",
+        dominantColor: String? = nil,
+        recommendationReason: String? = nil,
+        relevanceScore: Int? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.synopsis = overview
+        self.genre = genres
+        self.duration = duration
+        self.releaseDate = releaseDate
+        self.posterUrl = posterPath
+        self.backdropUrl = backdropPath
+        self.rating = rating
+        self.actors = actors
+        self.director = director
+        self.tmdbId = tmdbId
+        self.trailerUrl = trailerUrl
+        self.cast = cast
+        self.originalLanguage = originalLanguage
+        self.budget = budget
+        self.revenue = revenue
+        self.dominantColor = dominantColor
+        self.recommendationReason = recommendationReason
+        self.relevanceScore = relevanceScore
+    }
+    
+    // Pour la compatibilité avec le décodage
+    enum CodingKeys: String, CodingKey {
+        case id, title, synopsis, genre, duration, releaseDate, posterUrl, backdropUrl, rating, actors, director, tmdbId, trailerUrl, cast, originalLanguage, budget, revenue, dominantColor, recommendationReason, relevanceScore
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        synopsis = try container.decodeIfPresent(String.self, forKey: .synopsis)
+        genre = try container.decodeIfPresent([String].self, forKey: .genre) ?? []
+        duration = try container.decodeIfPresent(Int.self, forKey: .duration)
+        releaseDate = try container.decodeIfPresent(String.self, forKey: .releaseDate)
+        posterUrl = try container.decodeIfPresent(String.self, forKey: .posterUrl)
+        backdropUrl = try container.decodeIfPresent(String.self, forKey: .backdropUrl)
+        rating = try container.decode(Double.self, forKey: .rating)
+        actors = try container.decodeIfPresent([String].self, forKey: .actors)
+        director = try container.decodeIfPresent(String.self, forKey: .director)
+        tmdbId = try container.decodeIfPresent(Int.self, forKey: .tmdbId)
+        trailerUrl = try container.decodeIfPresent(String.self, forKey: .trailerUrl)
+        cast = try container.decodeIfPresent([CastMember].self, forKey: .cast)
+        originalLanguage = try container.decodeIfPresent(String.self, forKey: .originalLanguage)
+        budget = try container.decodeIfPresent(Int.self, forKey: .budget)
+        revenue = try container.decodeIfPresent(Int.self, forKey: .revenue)
+        dominantColor = try container.decodeIfPresent(String.self, forKey: .dominantColor)
+        recommendationReason = try container.decodeIfPresent(String.self, forKey: .recommendationReason)
+        relevanceScore = try container.decodeIfPresent(Int.self, forKey: .relevanceScore)
+    }
+}
+
+// MARK: - User Taste Profile
+struct UserTasteProfile: Codable, Identifiable {
+    let id: String
+    let userId: String
+    let preferredGenres: [String]
+    let preferredActors: [String]
+    let preferredAmbiance: [String] // ex: ["dark", "romantic", "action"]
+    let dominantEmotion: [String] // ex: ["happy", "sad", "excited"]
+    let watchingPreferences: WatchingPreferences
+    let createdAt: String
+    let updatedAt: String
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case userId
+        case preferredGenres
+        case preferredActors
+        case preferredAmbiance
+        case dominantEmotion
+        case watchingPreferences
+        case createdAt
+        case updatedAt
+    }
+}
+
+struct WatchingPreferences: Codable {
+    let maxDuration: Int? // en minutes
+    let watchingHours: [Int]? // ex: [19, 20, 21, 22] pour soirée
+    let watchingDays: [String]? // ex: ["Friday", "Saturday"]
+    let minRating: Double?
+}
+
+// MARK: - Recommendation Request
+struct RecommendationRequest: Codable {
+    let mood: String?
+    let availableTime: Int?
+    let excludeGenres: [String]?
+    let includeGenres: [String]?
+    let limit: Int
+    
+    init(mood: String? = nil, availableTime: Int? = nil, excludeGenres: [String]? = nil, includeGenres: [String]? = nil, limit: Int = 5) {
+        self.mood = mood
+        self.availableTime = availableTime
+        self.excludeGenres = excludeGenres
+        self.includeGenres = includeGenres
+        self.limit = limit
+    }
+}
+
+// MARK: - Recommendation Response
+struct RecommendationResponse: Codable {
+    let movies: [Movie]
+    let reason: String
+    let matchScore: Double // 0.0 to 1.0
+}
+
+// MARK: - Movie Review/Critique
+struct MovieReview: Codable, Identifiable {
+    let id: String
+    let userId: String
+    let movieId: String
+    let rating: Double // 1-5
+    let emotion: String // ex: "happy", "sad", "excited"
+    let review: String
+    let watchedAt: String
+    let duration: Int // temps regardé en minutes
+    let createdAt: String
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case userId
+        case movieId
+        case rating
+        case emotion
+        case review
+        case watchedAt
+        case duration
+        case createdAt
+    }
+}
+
+// MARK: - Watching History
+struct WatchingHistory: Codable, Identifiable {
+    let id: String
+    let userId: String
+    let movieId: String
+    let movie: Movie?
+    let startedAt: String
+    let finishedAt: String?
+    let watchedPercentage: Int // 0-100
+    let createdAt: String
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case userId
+        case movieId
+        case movie
+        case startedAt
+        case finishedAt
+        case watchedPercentage
+        case createdAt
+    }
+}
+
+// MARK: - Viewing Statistics
+struct ViewingStatistics: Codable {
+    let totalMoviesWatched: Int
+    let totalHoursWatched: Double
+    let favoriteGenre: String?
+    let averageRating: Double
+    let dominantMood: String?
+    let mostWatchedActor: String?
+    let streakDays: Int // jours consécutifs de visionnage
+    let genreBreakdown: [String: Int] // genre -> nombre de films
+    let moodTrend: [String: Int] // mood -> nombre de fois
+    let monthlyWatchedMovies: [Int] // 12 derniers mois
+}
+
+// MARK: - Quick Discovery/Quick Suggestion
+struct QuickSuggestion: Codable, Identifiable {
+    let id: UUID
+    let movie: Movie
+    let reason: String
+    let matchPercentage: Int
+    
+    // Initialiseur pour la création manuelle
+    init(id: UUID = UUID(), movie: Movie, reason: String, matchPercentage: Int) {
+        self.id = id
+        self.movie = movie
+        self.reason = reason
+        self.matchPercentage = matchPercentage
+    }
+    
+    // Pour la compatibilité avec le décodage
+    enum CodingKeys: String, CodingKey {
+        case id, movie, reason, matchPercentage
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? container.decodeIfPresent(UUID.self, forKey: .id)) ?? UUID()
+        movie = try container.decode(Movie.self, forKey: .movie)
+        reason = try container.decode(String.self, forKey: .reason)
+        matchPercentage = try container.decode(Int.self, forKey: .matchPercentage)
+    }
+}
+
+// MARK: - Chat Message for Chatbot
+struct ChatMessage: Identifiable {
+    let id = UUID()
+    let content: String
+    let isFromUser: Bool
+    let timestamp: Date
+    var movieSuggestions: [Movie]? = nil
+    var metadata: [String: Any]? = nil
+}
+
+// MARK: - Chatbot Request/Response
+struct ChatbotRequest: Codable {
+    let message: String
+    let conversationId: String?
+}
+
+struct ChatbotResponse: Codable {
+    let reply: String
+    let movieSuggestions: [Movie]?
+    let conversationId: String
+    let action: ChatbotAction?
+}
+
+enum ChatbotAction: String, Codable {
+    case showMovie
+    case showGenre
+    case showRecommendations
+    case playTrailer
+    case none
+}
+
+// MARK: - Visual Search/Image Analysis
+struct ImageAnalysisRequest: Codable {
+    let imageBase64: String
+    let analysisType: String // "actor", "movie", "ambiance"
+}
+
+struct ImageAnalysisResponse: Codable {
+    let detectedItems: [String]
+    let suggestedMovies: [Movie]
+    let confidence: Double // 0.0 to 1.0
+    let ambiance: String?
+}
+
+// MARK: - Favorites List
+struct FavoritesList: Codable, Identifiable {
+    let id: String
+    let userId: String
+    let name: String
+    let description: String?
+    let movies: [String] // IDs des films
+    let createdAt: String
+    var isPublic: Bool = false
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case userId
+        case name
+        case description
+        case movies
+        case createdAt
+        case isPublic
+    }
+}
+
+// MARK: - Watchlist
+struct Watchlist: Codable, Identifiable {
+    let id: String
+    let userId: String
+    let name: String
+    let description: String?
+    let movies: [WatchlistMovie]
+    let isDefault: Bool
+    let createdAt: String?
+    let updatedAt: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "_id"
+        case userId
+        case name
+        case description
+        case movies
+        case isDefault
+        case createdAt
+        case updatedAt
+    }
+}
+
+struct WatchlistMovie: Codable, Identifiable {
+    let movieId: String
+    let addedAt: String
+    let movie: Movie
+    
+    var id: String { movieId }
+}
+
+// MARK: - Watchlist DTOs
+struct CreateWatchlistRequest: Codable {
+    let name: String
+    let description: String?
+}
+
+struct AddToWatchlistRequest: Codable {
+    let movieId: String
+    let watchlistId: String?
+    let watchlistName: String?
+}
+
+struct RemoveFromWatchlistRequest: Codable {
+    let movieId: String
+    let watchlistId: String
+}
