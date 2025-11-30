@@ -201,49 +201,51 @@ struct CreateAICharacterView: View {
             
             // Search Results Dropdown
             if viewModel.showMovieDropdown && !viewModel.movieSearchResults.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(viewModel.movieSearchResults, id: \.id) { movie in
-                        Button {
-                            viewModel.selectMovie(movie)
-                        } label: {
-                            HStack(spacing: 12) {
-                                if let poster = movie.poster, let url = URL(string: poster) {
-                                    AsyncImage(url: url) { image in
-                                        image.resizable().aspectRatio(contentMode: .fill)
-                                    } placeholder: {
-                                        Color.gray
-                                    }
-                                    .frame(width: 40, height: 60)
-                                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                                } else {
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(Color.gray.opacity(0.3))
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        ForEach(viewModel.movieSearchResults, id: \.id) { movie in
+                            Button {
+                                viewModel.selectMovie(movie)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    if let poster = movie.poster, let url = URL(string: poster) {
+                                        AsyncImage(url: url) { image in
+                                            image.resizable().aspectRatio(contentMode: .fill)
+                                        } placeholder: {
+                                            Color.gray
+                                        }
                                         .frame(width: 40, height: 60)
-                                        .overlay(Text("🎬").font(.system(size: 20)))
+                                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                                    } else {
+                                        RoundedRectangle(cornerRadius: 6)
+                                            .fill(Color.gray.opacity(0.3))
+                                            .frame(width: 40, height: 60)
+                                            .overlay(Text("🎬").font(.system(size: 20)))
+                                    }
+                                    
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(movie.name)
+                                            .font(.system(size: 15, weight: .medium))
+                                            .foregroundColor(.white)
+                                        Text((movie.type ?? "").capitalized)
+                                            .font(.system(size: 12))
+                                            .foregroundColor(.white.opacity(0.7))
+                                    }
+                                    Spacer()
                                 }
-                                
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(movie.name)
-                                        .font(.system(size: 15, weight: .medium))
-                                        .foregroundColor(.white)
-                                    Text((movie.type ?? "").capitalized)
-                                        .font(.system(size: 12))
-                                        .foregroundColor(.white.opacity(0.7))
-                                }
-                                Spacer()
+                                .padding(12)
                             }
-                            .padding(12)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        
-                        if movie.id != viewModel.movieSearchResults.last?.id {
-                            Divider().background(Color.white.opacity(0.1))
+                            .buttonStyle(PlainButtonStyle())
+                            
+                            if movie.id != viewModel.movieSearchResults.last?.id {
+                                Divider().background(Color.white.opacity(0.1))
+                            }
                         }
                     }
                 }
+                .frame(maxHeight: 250)
                 .background(Color(hex: "#2A2A2A"))
                 .cornerRadius(12)
-                .frame(maxHeight: 250)
             }
         }
     }

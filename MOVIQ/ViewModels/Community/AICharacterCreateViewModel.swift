@@ -48,8 +48,8 @@ class AICharacterCreateViewModel: ObservableObject {
         errorMessage = nil
         do {
             let results = try await tvdbService.search(query: query)
-            movieSearchResults = Array(results.prefix(4))
-            print("✅ Search success. Found \(results.count) results. Showing top \(movieSearchResults.count).")
+            movieSearchResults = results
+            print("✅ Search success. Found \(results.count) results. Showing all \(movieSearchResults.count).")
             showMovieDropdown = !movieSearchResults.isEmpty
         } catch {
             print("❌ Search failed: \(error.localizedDescription)")
