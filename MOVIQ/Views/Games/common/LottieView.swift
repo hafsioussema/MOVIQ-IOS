@@ -10,13 +10,14 @@ import Lottie
 
 struct LottieView: UIViewRepresentable {
     let filename: String
+    var loopMode: LottieLoopMode = .loop
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         let animationView = LottieAnimationView(name: filename)
 
         animationView.contentMode = .scaleAspectFit
-        animationView.loopMode = .loop
+        animationView.loopMode = loopMode
         animationView.play()
 
         animationView.translatesAutoresizingMaskIntoConstraints = false
