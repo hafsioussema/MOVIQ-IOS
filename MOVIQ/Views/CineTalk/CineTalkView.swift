@@ -22,6 +22,7 @@ struct CineTalkView: View {
                 }
             }
         }
+        .navigationBarBackButtonHidden(true)
     }
 }
 

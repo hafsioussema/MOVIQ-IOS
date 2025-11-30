@@ -90,6 +90,7 @@ struct ActorRumorsView: View {
                     ActorDetailView(actor: actor)
                 }
             }
+            .navigationBarBackButtonHidden(true)
         }
     }
     

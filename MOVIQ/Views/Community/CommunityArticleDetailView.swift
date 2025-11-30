@@ -20,6 +20,7 @@ struct CommunityArticleDetailView: View {
         .task {
             await viewModel.load(link: link)
         }
+        .navigationBarBackButtonHidden(true)
     }
     
     @ToolbarContentBuilder

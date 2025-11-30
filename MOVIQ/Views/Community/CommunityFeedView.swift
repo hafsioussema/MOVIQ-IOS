@@ -56,6 +56,7 @@ struct CommunityFeedView: View {
                 viewModel.showCreatePost = false
             }
         }
+        .navigationBarBackButtonHidden(true)
     }
 
     // MARK: - Toolbar

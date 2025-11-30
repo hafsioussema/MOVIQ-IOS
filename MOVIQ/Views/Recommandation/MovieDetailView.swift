@@ -223,22 +223,8 @@ struct MovieDetailView: View {
             
             NavigationLink(destination: CineTalkView(movieId: movie.id, movieTitle: movie.title)) {
                 VStack(spacing: 8) {
-                    ZStack {
-                        // Gradient background for chat icon
-                        LinearGradient(
-                            gradient: Gradient(colors: [Color(hex: "E50914"), Color(hex: "FF5A5F")]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        .frame(width: 40, height: 40)
-                        .clipShape(Circle())
-                        .shadow(color: Color(hex: "E50914").opacity(0.3), radius: 6, x: 0, y: 3)
-                        
-                        Image(systemName: "message.fill")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                    
+                    Image(systemName: "message")
+                        .font(.title2)
                     Text("Chat")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
@@ -247,22 +233,8 @@ struct MovieDetailView: View {
             
             NavigationLink(destination: CinematicUniverseView(movieId: movie.id)) {
                 VStack(spacing: 8) {
-                    ZStack {
-                        // Gradient background for universe icon
-                        LinearGradient(
-                            gradient: Gradient(colors: [Color(hex: "6B4CE5"), Color(hex: "845EF7")]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        .frame(width: 40, height: 40)
-                        .clipShape(Circle())
-                        .shadow(color: Color(hex: "6B4CE5").opacity(0.3), radius: 6, x: 0, y: 3)
-                        
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                    
+                    Image(systemName: "sparkles")
+                        .font(.title2)
                     Text("Univers")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
@@ -488,7 +460,7 @@ struct MovieDetailView: View {
                     Image(systemName: "exclamationmark.circle")
                         .font(.title)
                         .foregroundColor(.gray)
-                    Text("Aucune critique disponible")
+                    Text("No reviews available")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -805,7 +777,7 @@ struct MovieDetailView: View {
                         Image(systemName: "tv.slash")
                             .font(.system(size: 48))
                             .foregroundColor(.white.opacity(0.5))
-                        Text("Aucune plateforme disponible")
+                        Text("No platforms available")
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.7))
                     }
@@ -817,7 +789,7 @@ struct MovieDetailView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 48))
                         .foregroundColor(.white.opacity(0.5))
-                    Text("Impossible de charger les plateformes")
+                    Text("Unable to load platforms")
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -908,7 +880,7 @@ struct WatchProviderCard: View {
                                 Image(systemName: priceType == "rent" ? "dollarsign.circle.fill" : "cart.fill")
                                     .font(.system(size: 10))
                                     .foregroundColor(.orange)
-                                Text("Voir prix")
+                                Text("View Price")
                                     .font(.system(size: 9, weight: .medium))
                                     .foregroundColor(.orange.opacity(0.9))
                             }
@@ -1057,7 +1029,7 @@ struct TrailerPlayerView: View {
                                     UIApplication.shared.open(url)
                                 }
                             }) {
-                                Text("Ouvrir sur YouTube")
+                                Text("Open on YouTube")
                                     .font(.caption)
                                     .foregroundColor(.white)
                                     .padding(.horizontal, 12)

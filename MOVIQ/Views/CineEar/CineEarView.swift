@@ -8,9 +8,21 @@ struct CineEarView: View {
     
     var body: some View {
         ZStack {
-            // Animated Background with Gradient
-            CineEarAnimatedGradientBackground()
+            // 🎥 Video Background matching Discover
+            VideoBackgroundView(videoName: "background_video")
                 .ignoresSafeArea()
+            
+            // Gradient Overlay for depth
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.5),
+                    Color.purple.opacity(0.3),
+                    Color.black.opacity(0.6)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
             
             // Floating Particles
             if viewModel.isRecording {
@@ -62,6 +74,7 @@ struct CineEarView: View {
                 Spacer()
             }
         }
+        .navigationBarHidden(true)
         .onAppear {
             startBackgroundAnimation()
         }
@@ -74,49 +87,7 @@ struct CineEarView: View {
     }
 }
 
-// MARK: - Animated Gradient Background
-struct CineEarAnimatedGradientBackground: View {
-    @State private var gradientOffset: CGFloat = 0
-    
-    var body: some View {
-        ZStack {
-            // Base gradient
-            LinearGradient(
-                colors: [
-                    Color(hex: "#1A1A2E"),
-                    Color(hex: "#16213E"),
-                    Color(hex: "#0F3460"),
-                    Color(hex: "#1A1A2E")
-                ],
-                startPoint: UnitPoint(x: 0, y: 0),
-                endPoint: UnitPoint(x: 1, y: 1)
-            )
-            
-            // Animated overlay gradient
-            LinearGradient(
-                colors: [
-                    Color.purple.opacity(0.3),
-                    Color.blue.opacity(0.2),
-                    Color.purple.opacity(0.3)
-                ],
-                startPoint: UnitPoint(
-                    x: 0.5 + 0.5 * cos(gradientOffset * .pi / 180),
-                    y: 0.5 + 0.5 * sin(gradientOffset * .pi / 180)
-                ),
-                endPoint: UnitPoint(
-                    x: 0.5 - 0.5 * cos(gradientOffset * .pi / 180),
-                    y: 0.5 - 0.5 * sin(gradientOffset * .pi / 180)
-                )
-            )
-            .blur(radius: 100)
-        }
-        .onAppear {
-            withAnimation(.linear(duration: 10).repeatForever(autoreverses: false)) {
-                gradientOffset = 360
-            }
-        }
-    }
-}
+
 
 // MARK: - Header View
 struct HeaderView: View {
@@ -189,7 +160,7 @@ struct ListeningView: View {
     var body: some View {
         VStack(spacing: 50) {
             // Title with animation
-            Text(isAnalyzing ? "Analyse en cours..." : (isRecording ? "Écoute..." : "Touchez pour écouter"))
+            Text(isAnalyzing ? "Analysis in progress..." : (isRecording ? "Listening..." : "Tap to listen"))
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(
                     LinearGradient(
@@ -307,7 +278,7 @@ struct ListeningView: View {
                         .scaleEffect(1.5)
                         .shadow(color: .purple.opacity(0.5), radius: 10)
                     
-                    Text("Analyse en cours...")
+                    Text("Analysis in progress...")
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.7))
                 }

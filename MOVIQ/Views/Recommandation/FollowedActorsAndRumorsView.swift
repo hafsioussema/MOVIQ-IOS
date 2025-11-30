@@ -325,7 +325,7 @@ struct AnimatedTabsHeader: View {
                 ForEach([(FollowedTab.actors, "Actors", followedActorsCount),
                          (FollowedTab.rumors, "Rumors", rumorsCount),
                          (FollowedTab.upcoming, "Upcoming", upcomingMoviesCount)], id: \.0) { tab, label, count in
-                    TabButton(
+                    RumorsTabButton(
                         label: label,
                         count: count,
                         isSelected: selectedTab == tab,
@@ -349,7 +349,7 @@ struct AnimatedTabsHeader: View {
 }
 
 // MARK: - Tab Button
-struct TabButton: View {
+struct RumorsTabButton: View {
     let label: String
     let count: Int
     let isSelected: Bool

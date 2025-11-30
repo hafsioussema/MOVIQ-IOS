@@ -12,6 +12,14 @@ class APIService {
     static let shared = APIService()
     let baseURL = AppConfig.baseURL
     
+    // Configure URLSession with custom timeout
+    private let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 60.0 // 60 seconds
+        configuration.timeoutIntervalForResource = 120.0 // 120 seconds for resource
+        return URLSession(configuration: configuration)
+    }()
+    
     private init() {}
     
     func makeRequest<T: Codable>(
@@ -53,7 +61,7 @@ class APIService {
         while attempt < maxAttempts {
             attempt += 1
             do {
-                let (data, response) = try await URLSession.shared.data(for: request)
+                let (data, response) = try await session.data(for: request)
 
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw APIError.networkError(NSError(domain: "", code: -1))
@@ -160,7 +168,7 @@ class APIService {
         
         request.httpBody = jsonData
 
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await session.data(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.networkError(NSError(domain: "", code: -1))

@@ -14,9 +14,11 @@ class CinematicUniverseViewModel: ObservableObject {
     @Published var errorMessage: String?
     
     // MARK: - View State
-    @Published var zoomLevel: CGFloat = 1.5 // Zoom initial modéré pour voir tous les nœuds
+    @Published var zoomLevel: CGFloat = 0.7 // Zoom très proche comme demandé
     @Published var panOffset: CGSize = .zero
     @Published var showFilters = false
+
+
     
     // MARK: - Filter State
     @Published var selectedGenres: Set<String> = []
@@ -26,10 +28,14 @@ class CinematicUniverseViewModel: ObservableObject {
     // MARK: - Private Properties
     private let universeService = CinematicUniverseService.shared
     
+    // MARK: - Universe Type Tracking
+    @Published var universeType: String? // "company", "writer", or "cousins"
+    
     // MARK: - Load Universe by Production Company
     func loadUniverseByCompany(companyId: Int, limit: Int = 30) async {
         isLoading = true
         errorMessage = nil
+        universeType = "company"
         
         do {
             let exploration = try await universeService.exploreByProductionCompany(companyId: companyId, limit: limit)
@@ -38,6 +44,8 @@ class CinematicUniverseViewModel: ObservableObject {
             // Also load the full universe visualization
             let universe = try await universeService.getCinematicUniverse(companyId: companyId, limit: limit)
             self.universe = universe
+            self.zoomLevel = 0.7 // Consistent zoom level
+            self.panOffset = .zero
         } catch {
             errorMessage = "Erreur lors du chargement: \(error.localizedDescription)"
             print("❌ Error loading universe by company: \(error)")
@@ -50,6 +58,7 @@ class CinematicUniverseViewModel: ObservableObject {
     func loadUniverseByWriter(writerId: Int, limit: Int = 30) async {
         isLoading = true
         errorMessage = nil
+        universeType = "writer"
         
         do {
             let exploration = try await universeService.exploreByWriter(writerId: writerId, limit: limit)
@@ -58,6 +67,8 @@ class CinematicUniverseViewModel: ObservableObject {
             // Also load the full universe visualization
             let universe = try await universeService.getCinematicUniverse(writerId: writerId, limit: limit)
             self.universe = universe
+            self.zoomLevel = 0.7 // Consistent zoom level
+            self.panOffset = .zero
         } catch {
             errorMessage = "Erreur lors du chargement: \(error.localizedDescription)"
             print("❌ Error loading universe by writer: \(error)")
@@ -66,10 +77,28 @@ class CinematicUniverseViewModel: ObservableObject {
         isLoading = false
     }
     
+    // MARK: - Load Cousins Universe (Navigation)
+    func loadCousinsUniverse() async {
+        guard let cousins = cinematicCousins else { return }
+        
+        isLoading = true
+        errorMessage = nil
+        universeType = "cousins"
+        
+        // Use existing data
+        let universe = convertCousinsToUniverse(cousins: cousins)
+        self.universe = universe
+        self.zoomLevel = 0.7
+        self.panOffset = .zero
+        
+        isLoading = false
+    }
+    
     // MARK: - Find Cinematic Cousins
     func findCousins(movieId: String, limit: Int = 10) async {
         isLoading = true
         errorMessage = nil
+        universeType = "cousins"
         
         do {
             let cousins = try await universeService.findCinematicCousins(movieId: movieId, limit: limit)
@@ -78,7 +107,7 @@ class CinematicUniverseViewModel: ObservableObject {
             // Convert cousins to universe for visualization
             let universe = convertCousinsToUniverse(cousins: cousins)
             self.universe = universe
-            self.zoomLevel = 1.5 // Reset zoom to see all nodes
+            self.zoomLevel = 0.7 // Consistent zoom level
         } catch {
             errorMessage = "Erreur lors de la recherche: \(error.localizedDescription)"
             print("❌ Error finding cousins: \(error)")
@@ -224,7 +253,7 @@ class CinematicUniverseViewModel: ObservableObject {
     }
     
     func resetZoom() {
-        zoomLevel = 1.5 // Reset à un zoom modéré pour voir tous les nœuds
+        zoomLevel = 0.7 // Reset à un zoom très proche
         panOffset = .zero
     }
     

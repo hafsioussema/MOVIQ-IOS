@@ -132,6 +132,7 @@ struct SavedRumorsView: View {
                 ActorRumorDetailView(rumor: rumor)
             }
         }
+        .navigationBarBackButtonHidden(true)
     }
     
     private func loadSavedRumors() {

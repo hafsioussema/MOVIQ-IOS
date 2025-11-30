@@ -4,6 +4,9 @@ struct CinematicUniverseView: View {
     @StateObject private var viewModel = CinematicUniverseViewModel()
     @Environment(\.dismiss) var dismiss
     
+    @State private var navigationMovie: Movie?
+    @State private var isNavigatingToMovie = false
+    
     let companyId: Int?
     let writerId: Int?
     let movieId: String? // For finding cousins
@@ -33,7 +36,7 @@ struct CinematicUniverseView: View {
                 AnimatedLoadingScreen()
             } else if let errorMessage = viewModel.errorMessage {
                 VStack(spacing: 16) {
-                    Text("Erreur")
+                    Text("Error")
                         .font(.title2)
                         .fontWeight(.bold)
                         .foregroundColor(.white)
@@ -64,36 +67,50 @@ struct CinematicUniverseView: View {
                 )
                 
                     // Overlay elements
-                VStack {
+                    // Overlay elements
+                    VStack {
                         HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                // Back button
-                                AnimatedBackButton(onClick: {
-                                    dismiss()
-                                })
-                                .padding(.leading, 16)
-                                .padding(.top, 16)
-                                
-                                // Info header for cousins view with animation (positioned below back button)
-                                if let movieId = movieId, let cousins = viewModel.cinematicCousins {
-                                    CousinsInfoHeader(
-                                        cousins: cousins
-                                    )
-                                    .frame(maxWidth: 300)
-                                    .padding(.leading, 12)
-                                    .padding(.top, 8)
-                                }
-                            }
+                            // Back button
+                            AnimatedBackButton(onClick: {
+                                dismiss()
+                            })
+                            .padding(.leading, 16)
+                            .padding(.top, 16)
                             
-                        Spacer()
+                            Spacer()
                             
                             // Controls overlay
-                        UniverseControlsView(viewModel: viewModel)
+                            UniverseControlsView(viewModel: viewModel)
                                 .padding(.trailing, 16)
                                 .padding(.top, 16)
-                    }
+                        }
                         
-                    Spacer()
+                        Spacer()
+                        
+                        // Universe Info Header (bottom)
+                        UniverseInfoHeader(
+                            universeType: viewModel.universeType,
+                            productionCompanyExploration: viewModel.productionCompanyExploration,
+                            writerExploration: viewModel.writerExploration,
+                            cinematicCousins: viewModel.cinematicCousins,
+                            onNavigateToCompany: { id in
+                                Task {
+                                    await viewModel.loadUniverseByCompany(companyId: id)
+                                }
+                            },
+                            onNavigateToWriter: { id in
+                                Task {
+                                    await viewModel.loadUniverseByWriter(writerId: id)
+                                }
+                            },
+                            onNavigateToCousins: {
+                                Task {
+                                    await viewModel.loadCousinsUniverse()
+                                }
+                            }
+                        )
+                        .padding(.bottom, 16)
+                        .padding(.horizontal, 16)
                     }
                 }
                 
@@ -105,25 +122,45 @@ struct CinematicUniverseView: View {
                             viewModel.clearSelection()
                         },
                         onNavigateToMovie: { movieId in
-                            // TODO: Navigate to movie detail
-                            // You can use NavigationLink or pass a navigation closure
+                            // Find the node
+                            if let node = viewModel.universe?.nodes.first(where: { $0.id == movieId }) {
+                                // Create a Movie object from the node
+                                let movie = Movie(
+                                    id: node.id,
+                                    title: node.title,
+                                    overview: "Loading details...", // Placeholder
+                                    genres: node.genres,
+                                    releaseDate: node.releaseDate,
+                                    posterPath: node.posterUrl,
+                                    rating: node.rating ?? 0.0
+                                )
+                                
+                                self.navigationMovie = movie
+                                self.isNavigatingToMovie = true
+                                viewModel.clearSelection()
+                            }
                         }
                     )
                 }
-                
-                // Filters sheet
-                if viewModel.showFilters {
-                    FiltersSheet(
-                        viewModel: viewModel,
-                        onDismiss: {
-                            viewModel.toggleFilters()
-                }
-                    )
+            }
+            
+            // Filters sheet
+            if viewModel.showFilters {
+                FiltersSheet(
+                    viewModel: viewModel,
+                    onDismiss: {
+                        viewModel.toggleFilters()
+                    }
+                )
             }
         }
-                }
+        .navigationDestination(isPresented: $isNavigatingToMovie) {
+            if let movie = navigationMovie {
+                MovieDetailView(movie: movie)
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarHidden(true)
+        .navigationBarBackButtonHidden(true)
         .task {
             if let movieId = movieId {
                 // Find cinematic cousins for this movie
@@ -218,7 +255,6 @@ struct ConstellationCanvasView: View {
     let onZoomChange: (CGFloat) -> Void
     let onPanChange: (CGSize) -> Void
     
-    @State private var canvasSize: CGSize = .zero
     @State private var pulseAnimation: CGFloat = 0.9
     @State private var rotationAnimation: Double = 0
     @State private var twinkleAnimation: Double = 0.3
@@ -230,7 +266,6 @@ struct ConstellationCanvasView: View {
     var body: some View {
         GeometryReader { geometry in
             Canvas { context, size in
-                canvasSize = size
                 let centerX = size.width / 2
                 let centerY = size.height / 2
                 
@@ -465,8 +500,8 @@ struct ConstellationCanvasView: View {
             )
             .onTapGesture { location in
                 // Find clicked node
-                let centerX = canvasSize.width / 2
-                let centerY = canvasSize.height / 2
+                let centerX = geometry.size.width / 2
+                let centerY = geometry.size.height / 2
                 
                 for node in filteredNodes {
                     let nodeX = centerX + (node.x * zoomLevel) + panOffset.width
@@ -836,7 +871,7 @@ struct NodeDetailsSheet: View {
                 onNavigateToMovie(node.id)
                 onDismiss()
             }) {
-                Text("Voir les détails")
+                Text("View Details")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -862,7 +897,7 @@ struct FiltersSheet: View {
     var body: some View {
         ScrollView {
         VStack(spacing: 16) {
-            Text("Filtres")
+            Text("Filters")
                     .font(.system(size: 24, weight: .bold))
                 .foregroundColor(.white)
             
@@ -897,7 +932,7 @@ struct FiltersSheet: View {
                 }
             }
             
-            Text("Note minimale: \(viewModel.minRating != nil ? String(format: "%.1f", viewModel.minRating!) : "Aucune")")
+            Text("Minimum Rating: \(viewModel.minRating != nil ? String(format: "%.1f", viewModel.minRating!) : "None")")
                     .font(.system(size: 18, weight: .semibold))
                 .foregroundColor(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -918,7 +953,7 @@ struct FiltersSheet: View {
                     Button(action: {
                     viewModel.clearFilters()
                     }) {
-                        Text("Réinitialiser")
+                        Text("Reset")
                             .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(.white)
                             .padding()
@@ -929,7 +964,7 @@ struct FiltersSheet: View {
                 Spacer()
                 
                     Button(action: onDismiss) {
-                        Text("Appliquer")
+                        Text("Apply")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(.white)
                             .padding()
@@ -1030,161 +1065,223 @@ struct AnimatedBackButton: View {
     }
 }
 
-// MARK: - Cousins Info Header
-struct CousinsInfoHeader: View {
-    let cousins: CinematicCousins
+// MARK: - Universe Info Header
+struct UniverseInfoHeader: View {
+    let universeType: String?
+    let productionCompanyExploration: ProductionCompanyExploration?
+    let writerExploration: WriterExploration?
+    let cinematicCousins: CinematicCousins?
+    let onNavigateToCompany: (Int) -> Void
+    let onNavigateToWriter: (Int) -> Void
+    let onNavigateToCousins: () -> Void
     
-    @State private var shimmerOffset: CGFloat = -300
-    @State private var borderGlow: Double = 0.4
+    @State private var shimmerOffset: CGFloat = -200
+    @State private var borderGlow: Double = 0.5
     @State private var pulseScale: CGFloat = 1.0
-    @State private var iconRotation: Double = 0
-    @State private var messageAlpha: Double = 0.7
     
     var body: some View {
-        ZStack {
-            // Shimmer effect overlay
-            LinearGradient(
-                colors: [
-                    Color.clear,
-                    Color.white.opacity(0.1 * borderGlow),
-                    Color.clear
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .offset(x: shimmerOffset)
-            .frame(width: 200)
-                                    
-                                    VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+        if let universeType = universeType {
+            ZStack {
+                // Background
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.black.opacity(0.9),
+                                Color(red: 0.1, green: 0.1, blue: 0.18).opacity(0.85)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                
+                // Shimmer effect overlay
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.clear,
+                                Color.white.opacity(0.15 * borderGlow),
+                                Color.clear
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .offset(x: shimmerOffset)
+                    .mask(RoundedRectangle(cornerRadius: 16))
+                
+                // Border
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(
+                        LinearGradient(
+                            colors: getBorderColors(for: universeType),
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.5 + borderGlow * 0.5
+                    )
+                
+                // Content
+                HStack(spacing: 10) {
+                    // Icon based on universe type
+                    let info = getUniverseInfo(for: universeType)
+                    
                     ZStack {
                         Circle()
                             .fill(
                                 RadialGradient(
                                     colors: [
-                                        Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow),
-                                        Color(red: 0.3, green: 0.67, blue: 0.97).opacity(borderGlow * 0.7)
+                                        info.color.opacity(borderGlow * 0.8),
+                                        info.color.opacity(borderGlow * 0.4)
                                     ],
                                     center: .center,
                                     startRadius: 0,
-                                    endRadius: 9
+                                    endRadius: 14
                                 )
                             )
-                            .frame(width: 18, height: 18)
-                            .rotationEffect(.degrees(iconRotation))
+                            .frame(width: 28, height: 28)
                         
-                        Text("🌌")
-                            .font(.system(size: 10))
+                        Text(info.icon)
+                            .font(.system(size: 16))
                     }
                     
-                    Text("Cousins Cinématographiques")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white.opacity(0.9 + borderGlow * 0.1))
-                }
-                
-                Text(cousins.message)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.white.opacity(messageAlpha))
-                    .lineLimit(2)
-                
-                HStack(spacing: 6) {
-                    // Company info
-                    Image(systemName: "building.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow))
-                    
-                    Text(cousins.primaryCompany.name)
-                        .font(.system(size: 9))
-                        .foregroundColor(.white.opacity(0.9))
-                        .lineLimit(1)
-                    
-                    Text("•")
-                        .font(.system(size: 8))
-                                        .foregroundColor(.white.opacity(0.5))
-                    
-                    // Writer info
-                    Image(systemName: "pencil")
-                        .font(.system(size: 12))
-                        .foregroundColor(Color(red: 0.3, green: 0.67, blue: 0.97).opacity(borderGlow))
-                    
-                    Text(cousins.primaryWriter.name)
-                        .font(.system(size: 9))
-                        .foregroundColor(.white.opacity(0.9))
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(info.label)
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.white.opacity(0.95))
+                        
+                        Text(info.subtitle)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(.white.opacity(0.7))
+                            .lineLimit(1)
+                    }
                     
                     Spacer()
                     
-                    // Connection strength
-                    let strengthColor: Color = {
-                        switch cousins.connectionStrength.lowercased() {
-                        case "strong":
-                            return Color(red: 0.3, green: 0.76, blue: 0.31)
-                        case "medium":
-                            return Color(red: 1.0, green: 0.76, blue: 0.03)
-                        default:
-                            return Color.gray
+                    // Navigation buttons
+                    HStack(spacing: 8) {
+                        // Cousins Button
+                        if cinematicCousins != nil && universeType != "cousins" {
+                            Button(action: onNavigateToCousins) {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "star.fill")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.0))
+                                    Text("Cousins")
+                                        .font(.system(size: 9))
+                                        .foregroundColor(.white)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color(red: 1.0, green: 0.84, blue: 0.0).opacity(0.15))
+                                .cornerRadius(8)
+                            }
                         }
-                    }()
-                    
-                    Circle()
-                        .fill(strengthColor)
-                        .frame(width: 5, height: 5)
-                    
-                    Text(cousins.connectionStrength)
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.8))
+                        
+                        // Company Button
+                        if let companyId = cinematicCousins?.primaryCompany.id, universeType != "company" {
+                            Button(action: { onNavigateToCompany(companyId) }) {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "building.2.fill")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color(red: 0.42, green: 0.30, blue: 0.90))
+                                    Text("Company")
+                                        .font(.system(size: 9))
+                                        .foregroundColor(.white)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color(red: 0.42, green: 0.30, blue: 0.90).opacity(0.15))
+                                .cornerRadius(8)
+                            }
+                        }
+                        
+                        // Writer Button
+                        if let writerId = cinematicCousins?.primaryWriter.id, universeType != "writer" {
+                            Button(action: { onNavigateToWriter(writerId) }) {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "pencil")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color(red: 0.3, green: 0.67, blue: 0.97))
+                                    Text("Writer")
+                                        .font(.system(size: 9))
+                                        .foregroundColor(.white)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color(red: 0.3, green: 0.67, blue: 0.97).opacity(0.15))
+                                .cornerRadius(8)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .scaleEffect(pulseScale)
+            .shadow(
+                color: getShadowColor(for: universeType).opacity(borderGlow * 0.7),
+                radius: 8 + borderGlow * 6
+            )
+            .onAppear {
+                withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false)) {
+                    shimmerOffset = 200
+                }
+                
+                withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                    borderGlow = 1.0
+                }
+                
+                withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) {
+                    pulseScale = 1.03
                 }
             }
-            .padding(10)
         }
-        .background(
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.85 + borderGlow * 0.1),
-                    Color(red: 0.1, green: 0.1, blue: 0.18).opacity(0.8 + borderGlow * 0.15)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(
-                    Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow),
-                    lineWidth: 1 + borderGlow * 0.2
-                )
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .shadow(
-            color: Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow * 0.6),
-            radius: 6 + borderGlow * 4
-        )
-        .scaleEffect(pulseScale)
-        .onAppear {
-            // Animate shimmer
-            withAnimation(.linear(duration: 3.0).repeatForever(autoreverses: false)) {
-                shimmerOffset = 300
-            }
-            
-            // Animate border glow
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                borderGlow = 1.0
-            }
-            
-            // Animate pulse scale
-            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
-                pulseScale = 1.02
-            }
-            
-            // Animate icon rotation
-            withAnimation(.linear(duration: 8.0).repeatForever(autoreverses: false)) {
-                iconRotation = 360
-            }
-            
-            // Animate message alpha
-            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
-                messageAlpha = 1.0
-            }
+    }
+    
+    private func getBorderColors(for type: String) -> [Color] {
+        switch type {
+        case "company":
+            return [
+                Color(red: 0.42, green: 0.30, blue: 0.90).opacity(borderGlow),
+                Color(red: 0.55, green: 0.42, blue: 0.90).opacity(borderGlow * 0.7)
+            ]
+        case "writer":
+            return [
+                Color(red: 0.3, green: 0.67, blue: 0.97).opacity(borderGlow),
+                Color(red: 0.43, green: 0.80, blue: 0.97).opacity(borderGlow * 0.7)
+            ]
+        default:
+            return [
+                Color(red: 1.0, green: 0.84, blue: 0.0).opacity(borderGlow),
+                Color(red: 1.0, green: 0.65, blue: 0.0).opacity(borderGlow * 0.7)
+            ]
+        }
+    }
+    
+    private func getShadowColor(for type: String) -> Color {
+        switch type {
+        case "company":
+            return Color(red: 0.42, green: 0.30, blue: 0.90)
+        case "writer":
+            return Color(red: 0.3, green: 0.67, blue: 0.97)
+        default:
+            return Color(red: 1.0, green: 0.84, blue: 0.0)
+        }
+    }
+    
+    private func getUniverseInfo(for type: String) -> (icon: String, color: Color, label: String, subtitle: String) {
+        switch type {
+        case "company":
+            let name = productionCompanyExploration?.name ?? "Production Company"
+            return ("🏢", Color(red: 0.42, green: 0.30, blue: 0.90), "Production Universe", name)
+        case "writer":
+            let name = writerExploration?.name ?? "Screenwriter"
+            return ("✍️", Color(red: 0.3, green: 0.67, blue: 0.97), "Writer Universe", name)
+        default:
+            return ("🌌", Color(red: 1.0, green: 0.84, blue: 0.0), "Cinematic Cousins", "Related Films")
         }
     }
 }

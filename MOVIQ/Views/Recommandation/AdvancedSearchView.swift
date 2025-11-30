@@ -50,6 +50,7 @@ struct AdvancedSearchView: View {
                 viewModel.performSearch()
             }
         }
+        .navigationBarBackButtonHidden(true)
     }
     
     // MARK: - Header View

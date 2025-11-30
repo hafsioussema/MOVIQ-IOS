@@ -54,6 +54,7 @@ struct WatchlistView: View {
                 }
             }
         }
+        .navigationBarBackButtonHidden(true)
     }
     
     private var emptyStateView: some View {
