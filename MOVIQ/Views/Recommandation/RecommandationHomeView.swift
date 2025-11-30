@@ -224,104 +224,7 @@ struct RecommandationHomeView: View {
                     
                     
                     
-                    // Features grid with parallax effect
-                    let columns = [
-                        GridItem(.flexible(), spacing: 16),
-                        GridItem(.flexible(), spacing: 16)
-                    ]
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        NavigationLink(destination: SuggestionView()) {
-                            IconFeatureCard(
-                                systemIcon: "brain.head.profile",
-                                title: "Suggestion",
-                                subtitle: "Personalized movie",
-                                gradient: gradients[0],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
 
-                        NavigationLink(destination: ChatbotView()) {
-                            IconFeatureCard(
-                                systemIcon: "bubble.left.and.bubble.right",
-                                title: "AI Assistant",
-                                subtitle: "Personalized advice",
-                                gradient: gradients[1],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
-
-                        NavigationLink(destination: VisionView()) {
-                            IconFeatureCard(
-                                systemIcon: "camera.viewfinder",
-                                title: "Analysis",
-                                subtitle: "Image recognition",
-                                gradient: gradients[2],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
-
-                        NavigationLink(destination: StatsView()) {
-                            IconFeatureCard(
-                                systemIcon: "chart.bar.fill",
-                                title: "Statistics",
-                                subtitle: "Your trends",
-                                gradient: gradients[3],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
-                        
-                        NavigationLink(destination: WatchlistView()) {
-                            IconFeatureCard(
-                                systemIcon: "list.bullet.rectangle",
-                                title: "Watchlist",
-                                subtitle: "My playlists",
-                                gradient: gradients[4],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
-                        
-                        NavigationLink(destination: GlobeView()) {
-                            IconFeatureCard(
-                                systemIcon: "globe",
-                                title: "Globe",
-                                subtitle: "Explore by country",
-                                gradient: [Color(hex: "00CED1"), Color(hex: "1E90FF")],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
-                        
-                        NavigationLink(destination: AIRouletteView()) {
-                            IconFeatureCard(
-                                systemIcon: "circle.fill",
-                                title: "AI Roulette",
-                                subtitle: "Holographic wheel",
-                                gradient: [Color(hex: "00FFFF"), Color(hex: "CC00FF")],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
-                        
-                        NavigationLink(destination: RouletteEntryView()) {
-                            IconFeatureCard(
-                                systemIcon: "die.face.5.fill",
-                                title: "Roulette",
-                                subtitle: "Swipe & discover",
-                                gradient: [Color(hex: "6B4CE5"), Color(hex: "1a1a2e")],
-                                height: 140
-                            )
-                        }
-                        .buttonStyle(EnhancedScaleButtonStyle())
-                    }
-                    .padding(.horizontal, 20)
-                    .opacity(isAppeared ? 1 : 0)
-                    .offset(y: isAppeared ? 0 : 30)
-                    .animation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.3), value: isAppeared)
                     
                     // Statistics with modern design
                     if let stats = viewModel.viewingStats {
@@ -907,7 +810,7 @@ struct RecommandationHomeView: View {
                         )
                     )
                 
-                Text("Bande-annonces du jour")
+                Text("Today's Trailers")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                 

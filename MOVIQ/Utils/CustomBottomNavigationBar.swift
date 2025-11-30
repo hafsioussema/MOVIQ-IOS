@@ -214,9 +214,7 @@ struct MainView: View {
                             RecommandationHomeView(embeddedInMainView: true)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         case "discover":
-                            Text(" Discover")
-                                .font(.title2.bold())
-                                .foregroundColor(.white)
+                            DiscoverView(currentRoute: $currentRoute)
                         case "community":
                             CommunityHubView()
                             .environmentObject(appViewModel)

@@ -271,14 +271,24 @@ struct ProfileView: View {
                         }
 
                         // 🌍 Préférences et Paramètres
-                        if hasPreferences {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Text("Preferences & Settings")
-                                    .font(.headline.bold())
-                                    .foregroundColor(.white)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal)
-
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text("Preferences & Settings")
+                                .font(.headline.bold())
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal)
+                            
+                            // Followed Actors Link
+                            NavigationLink(destination: FollowedActorsAndRumorsView()) {
+                                PremiumInfoRow(
+                                    icon: "person.2.fill",
+                                    label: "Followed Actors",
+                                    value: "View all"
+                                )
+                            }
+                            .padding(.horizontal)
+                            
+                            if hasPreferences {
                                 if let country = appViewModel.userProfile?.country, !country.isEmpty {
                                     PremiumInfoRow(
                                         icon: "flag.fill",
@@ -374,8 +384,8 @@ struct ProfileView: View {
                                     .padding(.horizontal)
                                 }
                             }
-                            .padding(.vertical, 8)
                         }
+                        .padding(.vertical, 8)
 
                         // 🚪 Logout Button
                         Button {

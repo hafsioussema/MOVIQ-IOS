@@ -10,7 +10,15 @@ enum APIError: Error {
 
 class APIService {
     static let shared = APIService()
-    let baseURL = "http://localhost:3000" // Remplacez par l'URL de votre API NestJS
+    let baseURL = AppConfig.baseURL
+    
+    // Configure URLSession with custom timeout
+    private let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 60.0 // 60 seconds
+        configuration.timeoutIntervalForResource = 120.0 // 120 seconds for resource
+        return URLSession(configuration: configuration)
+    }()
     
     private init() {}
     
@@ -53,7 +61,7 @@ class APIService {
         while attempt < maxAttempts {
             attempt += 1
             do {
-                let (data, response) = try await URLSession.shared.data(for: request)
+                let (data, response) = try await session.data(for: request)
 
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw APIError.networkError(NSError(domain: "", code: -1))
@@ -65,6 +73,11 @@ class APIService {
 
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
+                
+                // Configure decoder to ignore missing keys for custom decodable types
+                if #available(iOS 13.0, *) {
+                    // Use this strategy for better error handling
+                }
                 
                 if let responseString = String(data: data, encoding: .utf8) {
                     print("📥 API Response: \(responseString.isEmpty ? "(empty)" : responseString)")
@@ -78,8 +91,27 @@ class APIService {
                     }
                     
                     return try decoder.decode(T.self, from: data)
-                } catch let decodingError {
+                } catch let decodingError as DecodingError {
                     print("❌ Decoding Error: \(decodingError)")
+                    print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+                    
+                    // Print detailed decoding error info
+                    switch decodingError {
+                    case .keyNotFound(let key, let context):
+                        print("🔑 Key '\(key.stringValue)' not found at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .typeMismatch(let type, let context):
+                        print("🔴 Type mismatch for type \(type) at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .valueNotFound(let type, let context):
+                        print("🔵 Value not found for type \(type) at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .dataCorrupted(let context):
+                        print("🔴 Data corrupted at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    @unknown default:
+                        print("❓ Unknown decoding error")
+                    }
+                    
+                    throw APIError.decodingError
+                } catch {
+                    print("❌ Decoding Error: \(error)")
                     print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
                     throw APIError.decodingError
                 }
@@ -136,7 +168,7 @@ class APIService {
         
         request.httpBody = jsonData
 
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await session.data(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.networkError(NSError(domain: "", code: -1))
