@@ -4,7 +4,7 @@ struct CommunityArticle: Identifiable, Codable {
     let id = UUID()
     let title: String
     let link: String
-    let image: String
+    let image: String?
     
     enum CodingKeys: String, CodingKey {
         case title, link, image
@@ -15,8 +15,11 @@ struct CommunityArticleDetail: Codable {
     let title: String
     let subheadline: String?
     let author: String?
+    let authorAvatar: String?
     let publishDate: String?
+    let publishDateFormatted: String?
     let content: String
+    let contentImages: [String]
 }
 
 struct SceneQuote: Identifiable {
@@ -61,12 +64,49 @@ class CommunityNewsService {
         let payload: [String: Any] = ["data": link]
         let body = try JSONSerialization.data(withJSONObject: payload)
         
-        let details: [CommunityArticleDetail] = try await APIService.shared.makeRequest(
+        let response: ArticleDetailResponseDTO = try await APIService.shared.makeRequest(
             endpoint: "/community-scraping/articles/details",
             method: "POST",
             body: body
         )
-        return details.first
+        
+        return CommunityArticleDetail(
+            title: response.article.title,
+            subheadline: nil,
+            author: response.article.author?.name,
+            authorAvatar: response.article.author?.avatar,
+            publishDate: response.article.datePublished,
+            publishDateFormatted: response.article.datePublishedFormatted,
+            content: response.article.content.text,
+            contentImages: response.article.media.contentImages
+        )
+    }
+
+    // MARK: - DTOs
+    private struct ArticleDetailResponseDTO: Codable {
+        let article: ArticleDetailDTO
+    }
+
+    private struct ArticleDetailDTO: Codable {
+        let title: String
+        let author: AuthorDTO?
+        let datePublished: String?
+        let datePublishedFormatted: String?
+        let content: ContentDTO
+        let media: MediaDTO
+    }
+
+    private struct AuthorDTO: Codable {
+        let name: String?
+        let avatar: String?
+    }
+
+    private struct ContentDTO: Codable {
+        let text: String
+    }
+    
+    private struct MediaDTO: Codable {
+        let contentImages: [String]
     }
 
     func fetchSceneQuotes(query: String) async throws -> [SceneQuote] {

@@ -663,7 +663,7 @@ struct NewsReviewsView: View {
     
     private func articleCard(_ article: CommunityArticle) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            AsyncImage(url: URL(string: article.image)) { phase in
+            AsyncImage(url: article.image.flatMap { URL(string: $0) }) { phase in
                 switch phase {
                 case .empty:
                     ZStack {
