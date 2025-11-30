@@ -13,3 +13,12 @@ struct TvdbCharacterResult: Codable, Identifiable {
     let image: String?
     let role: String?
 }
+
+struct TvdbSeason: Codable {
+    let seasonNumber: Int
+    let episodeCount: Int
+}
+
+struct TvdbSeriesDetails: Codable {
+    let seasons: [TvdbSeason]
+}
