@@ -51,21 +51,33 @@ struct EventsListView: View {
                         
                         Spacer()
                         
-                        ZStack {
-                            Circle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [Color(hex: "9C27B0"), Color(hex: "E91E63")],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: 48, height: 48)
-                                .shadow(color: Color(hex: "E91E63").opacity(0.5), radius: 10, x: 0, y: 4)
+                        HStack(spacing: 12) {
+                            // Refresh Button
+                            Button(action: { viewModel.refreshEvents() }) {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(10)
+                                    .background(Circle().fill(Color.white.opacity(0.15)))
+                                    .overlay(Circle().stroke(Color.white.opacity(0.3), lineWidth: 1))
+                            }
                             
-                            Image(systemName: "trophy.fill")
-                                .font(.system(size: 20, weight: .bold))
-                                .foregroundStyle(.white)
+                            ZStack {
+                                Circle()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [Color(hex: "9C27B0"), Color(hex: "E91E63")],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                    .frame(width: 48, height: 48)
+                                    .shadow(color: Color(hex: "E91E63").opacity(0.5), radius: 10, x: 0, y: 4)
+                                
+                                Image(systemName: "trophy.fill")
+                                    .font(.system(size: 20, weight: .bold))
+                                    .foregroundStyle(.white)
+                            }
                         }
                     }
                     .padding(.horizontal, 20)
@@ -127,8 +139,7 @@ struct EventsListView: View {
                     // Modern Tabs
                     HStack(spacing: 0) {
                         EventTabButton(title: "Upcoming", isSelected: selectedTab == 0) { selectedTab = 0 }
-                        EventTabButton(title: "Ongoing", isSelected: selectedTab == 1) { selectedTab = 1 }
-                        EventTabButton(title: "Finished", isSelected: selectedTab == 2) { selectedTab = 2 }
+                        EventTabButton(title: "Finished", isSelected: selectedTab == 1) { selectedTab = 1 }
                     }
                     .background(Color.black.opacity(0.3))
                     .clipShape(Capsule())
@@ -172,8 +183,7 @@ struct EventsListView: View {
     private var eventsToShow: [Event] {
         switch selectedTab {
         case 0: return viewModel.upcomingEvents
-        case 1: return viewModel.ongoingEvents
-        case 2: return viewModel.finishedEvents
+        case 1: return viewModel.finishedEvents
         default: return []
         }
     }
@@ -232,18 +242,41 @@ struct PremiumEventCard: View {
             // Banner Image
             ZStack(alignment: .top) {
                 if let bannerUrl = event.bannerUrl, !bannerUrl.isEmpty, let url = URL(string: bannerUrl) {
-                    AsyncImage(url: url) { image in
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    } placeholder: {
-                        Color(hex: "2D2D3A")
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .empty:
+                            Color(hex: "2D2D3A")
+                                .frame(height: 200)
+                                .overlay(ProgressView().tint(.white))
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(height: 200)
+                                .frame(maxWidth: .infinity, alignment: .top) // Align top to keep heads/logos visible
+                                .clipped()
+                                .background(Color(hex: "1E1E2C")) // Fallback background
+                        case .failure(_):
+                            Color(hex: "2D2D3A")
+                                .frame(height: 200)
+                                .overlay(
+                                    Image(systemName: "exclamationmark.triangle")
+                                        .foregroundStyle(.white.opacity(0.5))
+                                )
+                        @unknown default:
+                            Color(hex: "2D2D3A").frame(height: 200)
+                        }
                     }
                     .frame(height: 200)
                     .clipped()
                 } else {
                     Color(hex: "2D2D3A")
                         .frame(height: 200)
+                        .overlay(
+                            Image(systemName: "photo")
+                                .foregroundStyle(.white.opacity(0.2))
+                                .font(.system(size: 40))
+                        )
                 }
                 
                 // Gradient Overlay
@@ -284,12 +317,24 @@ struct PremiumEventCard: View {
                         .font(.system(size: 24, weight: .bold))
                         .foregroundStyle(.white)
                     
-                    HStack(spacing: 6) {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(Color(hex: "9C27B0"))
-                        Text("\(event.edition)\(ordinalSuffix(event.edition)) Edition")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.8))
+                    HStack(spacing: 16) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "trophy.fill")
+                                .foregroundStyle(Color(hex: "9C27B0"))
+                                .font(.system(size: 14))
+                            Text("\(event.edition)\(ordinalSuffix(event.edition)) Edition")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.8))
+                        }
+                        
+                        HStack(spacing: 6) {
+                            Image(systemName: "calendar")
+                                .foregroundStyle(Color(hex: "E91E63"))
+                                .font(.system(size: 14))
+                            Text(formatDate(event.startDate))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.8))
+                        }
                     }
                 }
                 
@@ -300,13 +345,34 @@ struct PremiumEventCard: View {
                 
                 // Stats
                 HStack(spacing: 0) {
-                    EventStatItem(icon: "person.2.fill", value: "\(event.totalParticipants)", label: "Participants")
-                    
-                    Divider()
-                        .background(Color.white.opacity(0.1))
-                        .frame(height: 30)
-                    
-                    EventStatItem(icon: "brain.head.profile", value: "\(event.totalPredictions)", label: "Predictions")
+                    if event.totalParticipants > 0 {
+                        EventStatItem(
+                            icon: "person.2.fill",
+                            value: "\(event.totalParticipants)",
+                            label: "Participants",
+                            color: Color(hex: "9C27B0")
+                        )
+                        
+                        Divider()
+                            .background(Color.white.opacity(0.1))
+                            .frame(height: 30)
+                        
+                        EventStatItem(
+                            icon: "brain.head.profile",
+                            value: "\(event.totalPredictions)",
+                            label: "Predictions",
+                            color: Color(hex: "E91E63")
+                        )
+                    } else {
+                        HStack {
+                            Image(systemName: "play.fill")
+                                .foregroundStyle(Color.green)
+                            Text("Ouvert aux prédictions")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(Color.green)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
                 }
                 .padding(12)
                 .background(Color.white.opacity(0.05))
@@ -330,25 +396,41 @@ struct PremiumEventCard: View {
         default: return "th"
         }
     }
+
+    private func formatDate(_ dateString: String) -> String {
+        let inputFormatter = DateFormatter()
+        inputFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+        inputFormatter.locale = Locale(identifier: "en_US_POSIX")
+        
+        if let date = inputFormatter.date(from: dateString) {
+            let outputFormatter = DateFormatter()
+            outputFormatter.dateFormat = "d MMM yyyy"
+            outputFormatter.locale = Locale(identifier: "fr_FR")
+            return outputFormatter.string(from: date)
+        }
+        
+        return String(dateString.prefix(10))
+    }
 }
 
 struct EventStatItem: View {
     let icon: String
     let value: String
     let label: String
+    var color: Color = Color(hex: "9C27B0")
     
     var body: some View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .foregroundStyle(Color(hex: "9C27B0"))
-                    .font(.system(size: 12))
+                    .foregroundStyle(color)
+                    .font(.system(size: 14))
                 Text(value)
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
             }
             Text(label)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.5))
         }
         .frame(maxWidth: .infinity)

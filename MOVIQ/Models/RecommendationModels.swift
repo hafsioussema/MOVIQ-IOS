@@ -520,6 +520,19 @@ struct SearchSuggestion: Codable, Identifiable {
     let posterUrl: String?
 }
 
+struct PersonSuggestion: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let knownFor: String? // "Acting" or "Directing"
+    let profilePath: String?
+    let popularity: Double
+    
+    var profileUrl: String? {
+        guard let profilePath = profilePath else { return nil }
+        return "https://image.tmdb.org/t/p/w185\(profilePath)"
+    }
+}
+
 // MARK: - Rotten Tomatoes Data
 struct RottenTomatoesData: Codable {
     let rottenTomatoesScore: Int

@@ -17,6 +17,16 @@ class AdvancedSearchViewModel: ObservableObject {
     @Published var suggestions: [SearchSuggestion] = []
     @Published var showSuggestions: Bool = false
     
+    // MARK: - Person Suggestions (for actors/directors autocomplete)
+    @Published var personSuggestions: [PersonSuggestion] = []
+    @Published var showPersonSuggestions: Bool = false
+    
+    // Separate tracking for actor vs director search context
+    @Published var actorSuggestions: [PersonSuggestion] = []
+    @Published var showActorSuggestions: Bool = false
+    @Published var directorSuggestions: [PersonSuggestion] = []
+    @Published var showDirectorSuggestions: Bool = false
+    
     @Published var filters: AdvancedSearchRequest = AdvancedSearchRequest()
     @Published var activeFiltersCount: Int = 0
     
@@ -27,6 +37,7 @@ class AdvancedSearchViewModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var searchTask: Task<Void, Never>?
     private var suggestionsTask: Task<Void, Never>?
+    private var personSuggestionsTask: Task<Void, Never>?
     
     // MARK: - Update Search Query
     func updateSearchQuery(_ query: String) {
@@ -66,6 +77,108 @@ class AdvancedSearchViewModel: ObservableObject {
         showSuggestions = false
         suggestions = []
         performSearch()
+    }
+    
+    // MARK: - Search Person (for actors/directors autocomplete)
+    func searchPerson(_ query: String) {
+        showPersonSuggestions = !query.isEmpty
+        
+        // Cancel previous task
+        personSuggestionsTask?.cancel()
+        
+        // Debounce person search
+        personSuggestionsTask = Task {
+            try? await Task.sleep(nanoseconds: 300_000_000) // 300ms
+            guard !Task.isCancelled else { return }
+            
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
+                await fetchPersonSuggestions(query)
+            } else {
+                personSuggestions = []
+            }
+        }
+    }
+    
+    // MARK: - Search Actor
+    func searchActor(_ query: String) {
+        showActorSuggestions = !query.isEmpty
+        
+        // Cancel previous task
+        personSuggestionsTask?.cancel()
+        
+        // Debounce actor search
+        personSuggestionsTask = Task {
+            try? await Task.sleep(nanoseconds: 300_000_000) // 300ms
+            guard !Task.isCancelled else { return }
+            
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
+                await fetchActorSuggestions(query)
+            } else {
+                actorSuggestions = []
+            }
+        }
+    }
+    
+    // MARK: - Search Director
+    func searchDirector(_ query: String) {
+        showDirectorSuggestions = !query.isEmpty
+        
+        // Cancel previous task
+        personSuggestionsTask?.cancel()
+        
+        // Debounce director search
+        personSuggestionsTask = Task {
+            try? await Task.sleep(nanoseconds: 300_000_000) // 300ms
+            guard !Task.isCancelled else { return }
+            
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
+                await fetchDirectorSuggestions(query)
+            } else {
+                directorSuggestions = []
+            }
+        }
+    }
+    
+    private func fetchPersonSuggestions(_ query: String) async {
+        do {
+            let results = try await recommendationService.searchPerson(query: query, limit: 10)
+            personSuggestions = results
+        } catch {
+            print("Error fetching person suggestions: \(error)")
+            personSuggestions = []
+        }
+    }
+    
+    private func fetchActorSuggestions(_ query: String) async {
+        do {
+            let results = try await recommendationService.searchPerson(query: query, limit: 10)
+            actorSuggestions = results
+        } catch {
+            print("Error fetching actor suggestions: \(error)")
+            actorSuggestions = []
+        }
+    }
+    
+    private func fetchDirectorSuggestions(_ query: String) async {
+        do {
+            let results = try await recommendationService.searchPerson(query: query, limit: 10)
+            directorSuggestions = results.filter { $0.knownFor == "Directing" || $0.knownFor == nil }
+        } catch {
+            print("Error fetching director suggestions: \(error)")
+            directorSuggestions = []
+        }
+    }
+    
+    func hidePersonSuggestions() {
+        showPersonSuggestions = false
+    }
+    
+    func hideActorSuggestions() {
+        showActorSuggestions = false
+    }
+    
+    func hideDirectorSuggestions() {
+        showDirectorSuggestions = false
     }
     
     // MARK: - Update Filters

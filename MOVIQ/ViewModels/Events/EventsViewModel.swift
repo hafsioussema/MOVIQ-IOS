@@ -66,6 +66,24 @@ class EventsViewModel: ObservableObject {
         }
     }
     
+    // MARK: - Refresh Events (Scraping)
+    func refreshEvents() {
+        Task {
+            isLoading = true
+            errorMessage = nil
+            
+            do {
+                _ = try await eventsService.refreshEvents()
+                // After refreshing from source, reload the list
+                loadAllEvents(type: selectedEventType)
+            } catch {
+                errorMessage = "Failed to refresh events: \(error.localizedDescription)"
+                print("❌ Error refreshing events: \(error.localizedDescription)")
+                isLoading = false
+            }
+        }
+    }
+    
     // MARK: - Load Events by Status
     func loadEventsByStatus(_ status: EventStatus, type: EventType? = nil) {
         Task {

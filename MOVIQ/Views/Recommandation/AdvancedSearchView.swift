@@ -37,6 +37,7 @@ struct AdvancedSearchView: View {
         }
         .sheet(isPresented: $showFiltersSheet) {
             FiltersSheetView(
+                viewModel: viewModel,
                 filters: viewModel.filters,
                 onApply: { updatedFilters in
                     viewModel.updateFilters { _ in updatedFilters }
@@ -303,6 +304,7 @@ struct MovieCard: View {
 
 // MARK: - Filters Sheet
 struct FiltersSheetView: View {
+    @ObservedObject var viewModel: AdvancedSearchViewModel
     let filters: AdvancedSearchRequest
     let onApply: (AdvancedSearchRequest) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -324,7 +326,8 @@ struct FiltersSheetView: View {
     private let minYear = 1900
     private let maxYear: Int
     
-    init(filters: AdvancedSearchRequest, onApply: @escaping (AdvancedSearchRequest) -> Void) {
+    init(viewModel: AdvancedSearchViewModel, filters: AdvancedSearchRequest, onApply: @escaping (AdvancedSearchRequest) -> Void) {
+        self.viewModel = viewModel
         self.filters = filters
         self.onApply = onApply
         let currentYear = Calendar.current.component(.year, from: Date())
@@ -405,69 +408,232 @@ struct FiltersSheetView: View {
                     
                     // Actors Section
                     FilterSectionView(title: "Acteurs", icon: "person.fill") {
-                        HStack(spacing: 8) {
-                            TextField("Rechercher un acteur...", text: $actorQuery)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 12)
-                                .background(Color.white.opacity(0.15))
-                                .cornerRadius(12)
-                                .foregroundColor(.white)
-                                .accentColor(.white)
-                                .onSubmit {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                TextField("Rechercher un acteur...", text: $actorQuery)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 12)
+                                    .background(Color.white.opacity(0.15))
+                                    .cornerRadius(12)
+                                    .foregroundColor(.white)
+                                    .accentColor(.white)
+                                    .onChange(of: actorQuery) { newValue in
+                                        viewModel.searchActor(newValue)
+                                    }
+                                    .onSubmit {
+                                        if !actorQuery.isEmpty && !selectedActors.contains(actorQuery.trimmingCharacters(in: .whitespaces)) {
+                                            selectedActors.insert(actorQuery.trimmingCharacters(in: .whitespaces))
+                                            actorQuery = ""
+                                            viewModel.hideActorSuggestions()
+                                        }
+                                    }
+                                
+                                Button(action: {
                                     if !actorQuery.isEmpty && !selectedActors.contains(actorQuery.trimmingCharacters(in: .whitespaces)) {
                                         selectedActors.insert(actorQuery.trimmingCharacters(in: .whitespaces))
                                         actorQuery = ""
+                                        viewModel.hideActorSuggestions()
                                     }
+                                }) {
+                                    Image(systemName: "plus.circle.fill")
+                                        .font(.system(size: 24))
+                                        .foregroundColor(actorQuery.isEmpty || selectedActors.contains(actorQuery.trimmingCharacters(in: .whitespaces)) ? Color.white.opacity(0.3) : Color(red: 0.42, green: 0.3, blue: 0.9))
                                 }
-                            
-                            Button(action: {
-                                if !actorQuery.isEmpty && !selectedActors.contains(actorQuery.trimmingCharacters(in: .whitespaces)) {
-                                    selectedActors.insert(actorQuery.trimmingCharacters(in: .whitespaces))
-                                    actorQuery = ""
-                                }
-                            }) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.system(size: 24))
-                                    .foregroundColor(actorQuery.isEmpty || selectedActors.contains(actorQuery.trimmingCharacters(in: .whitespaces)) ? Color.white.opacity(0.3) : Color(red: 0.42, green: 0.3, blue: 0.9))
+                                .disabled(actorQuery.isEmpty || selectedActors.contains(actorQuery.trimmingCharacters(in: .whitespaces)))
                             }
-                            .disabled(actorQuery.isEmpty || selectedActors.contains(actorQuery.trimmingCharacters(in: .whitespaces)))
-                        }
-                        
-                        if !selectedActors.isEmpty {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    ForEach(Array(selectedActors), id: \.self) { actor in
-                                        HStack(spacing: 6) {
-                                            Text(actor)
-                                                .font(.caption)
+                            
+                            // Person Suggestions Dropdown - positioned below the text field
+                            if viewModel.showActorSuggestions && !viewModel.actorSuggestions.isEmpty {
+                                ScrollView {
+                                    VStack(spacing: 0) {
+                                        ForEach(viewModel.actorSuggestions) { person in
                                             Button(action: {
-                                                selectedActors.remove(actor)
+                                                if !selectedActors.contains(person.name) {
+                                                    selectedActors.insert(person.name)
+                                                    actorQuery = ""
+                                                    viewModel.hideActorSuggestions()
+                                                }
                                             }) {
-                                                Image(systemName: "xmark.circle.fill")
-                                                    .font(.system(size: 14))
+                                                HStack(spacing: 12) {
+                                                    if let profileUrl = person.profileUrl, let url = URL(string: profileUrl) {
+                                                        AsyncImage(url: url) { image in
+                                                            image
+                                                                .resizable()
+                                                                .aspectRatio(contentMode: .fill)
+                                                        } placeholder: {
+                                                            Color.gray.opacity(0.3)
+                                                        }
+                                                        .frame(width: 40, height: 40)
+                                                        .clipShape(Circle())
+                                                    }
+                                                    
+                                                    VStack(alignment: .leading, spacing: 2) {
+                                                        Text(person.name)
+                                                            .font(.system(size: 14, weight: .medium))
+                                                            .foregroundColor(.white)
+                                                        
+                                                        if let knownFor = person.knownFor {
+                                                            Text(knownFor)
+                                                                .font(.system(size: 12))
+                                                                .foregroundColor(.white.opacity(0.6))
+                                                        }
+                                                    }
+                                                    
+                                                    Spacer()
+                                                }
+                                                .padding(12)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                            }
+                                            .buttonStyle(PlainButtonStyle())
+                                            
+                                            if person.id != viewModel.actorSuggestions.last?.id {
+                                                Divider()
+                                                    .background(Color.white.opacity(0.1))
                                             }
                                         }
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .background(Color(red: 0.42, green: 0.3, blue: 0.9))
-                                        .foregroundColor(.white)
-                                        .cornerRadius(16)
                                     }
                                 }
+                                .background(Color(red: 0.17, green: 0.17, blue: 0.23))
+                                .cornerRadius(12)
+                                .frame(maxHeight: 200)
                             }
-                            .padding(.top, 8)
+                            
+                            if !selectedActors.isEmpty {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(Array(selectedActors), id: \.self) { actor in
+                                            HStack(spacing: 6) {
+                                                Text(actor)
+                                                    .font(.caption)
+                                                Button(action: {
+                                                    selectedActors.remove(actor)
+                                                }) {
+                                                    Image(systemName: "xmark.circle.fill")
+                                                        .font(.system(size: 14))
+                                                }
+                                            }
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(Color(red: 0.42, green: 0.3, blue: 0.9))
+                                            .foregroundColor(.white)
+                                            .cornerRadius(16)
+                                        }
+                                    }
+                                }
+                                .padding(.top, 8)
+                            }
                         }
                     }
                     
                     // Director Section
                     FilterSectionView(title: "Réalisateur", icon: "person.crop.square.fill") {
-                        TextField("Nom du réalisateur...", text: $directorQuery)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            .background(Color.white.opacity(0.15))
-                            .cornerRadius(12)
-                            .foregroundColor(.white)
-                            .accentColor(.white)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                TextField("Nom du réalisateur...", text: $directorQuery)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 12)
+                                    .background(Color.white.opacity(0.15))
+                                    .cornerRadius(12)
+                                    .foregroundColor(.white)
+                                    .accentColor(.white)
+                                    .onChange(of: directorQuery) { newValue in
+                                        viewModel.searchDirector(newValue)
+                                    }
+                                    .onSubmit {
+                                        if !directorQuery.isEmpty {
+                                            viewModel.hideDirectorSuggestions()
+                                            // Fermer le clavier
+                                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                        }
+                                    }
+                                
+                                Button(action: {
+                                    if !directorQuery.isEmpty {
+                                        viewModel.hideDirectorSuggestions()
+                                        // Fermer le clavier
+                                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                    }
+                                }) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.system(size: 24))
+                                        .foregroundColor(directorQuery.isEmpty ? Color.white.opacity(0.3) : Color(red: 0.42, green: 0.3, blue: 0.9))
+                                }
+                                .disabled(directorQuery.isEmpty)
+                            }
+                            
+                            // Person Suggestions Dropdown for Director - positioned below the text field
+                            if viewModel.showDirectorSuggestions && !viewModel.directorSuggestions.isEmpty && !directorQuery.isEmpty {
+                                ScrollView {
+                                    VStack(spacing: 0) {
+                                        ForEach(viewModel.directorSuggestions) { person in
+                                            Button(action: {
+                                                directorQuery = person.name
+                                                viewModel.hideDirectorSuggestions()
+                                            }) {
+                                                HStack(spacing: 12) {
+                                                    if let profileUrl = person.profileUrl, let url = URL(string: profileUrl) {
+                                                        AsyncImage(url: url) { image in
+                                                            image
+                                                                .resizable()
+                                                                .aspectRatio(contentMode: .fill)
+                                                        } placeholder: {
+                                                            Color.gray.opacity(0.3)
+                                                        }
+                                                        .frame(width: 40, height: 40)
+                                                        .clipShape(Circle())
+                                                    }
+                                                    
+                                                    VStack(alignment: .leading, spacing: 2) {
+                                                        Text(person.name)
+                                                            .font(.system(size: 14, weight: .medium))
+                                                            .foregroundColor(.white)
+                                                        
+                                                        if let knownFor = person.knownFor {
+                                                            Text(knownFor)
+                                                                .font(.system(size: 12))
+                                                                .foregroundColor(.white.opacity(0.6))
+                                                        }
+                                                    }
+                                                    
+                                                    Spacer()
+                                                }
+                                                .padding(12)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                            }
+                                            .buttonStyle(PlainButtonStyle())
+                                            
+                                            Divider()
+                                                .background(Color.white.opacity(0.1))
+                                        }
+                                    }
+                                }
+                                .background(Color(red: 0.17, green: 0.17, blue: 0.23))
+                                .cornerRadius(12)
+                                .frame(maxHeight: 200)
+                            }
+                            
+                            // Display selected director
+                            if !directorQuery.isEmpty {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "person.crop.square.fill")
+                                        .font(.system(size: 12))
+                                    Text(directorQuery)
+                                        .font(.caption)
+                                    Button(action: {
+                                        directorQuery = ""
+                                    }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.system(size: 14))
+                                    }
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Color(red: 0.42, green: 0.3, blue: 0.9))
+                                .foregroundColor(.white)
+                                .cornerRadius(16)
+                                .padding(.top, 8)
+                            }
+                        }
                     }
                     
                     // Year Range Section

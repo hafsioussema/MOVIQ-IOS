@@ -112,6 +112,12 @@ class EventsService {
         return try? await makeRequest(endpoint: endpoint)
     }
     
+    // MARK: - Refresh Events (Scraping)
+    func refreshEvents() async throws -> [RefreshResult] {
+        let endpoint = "\(baseURL)/refresh"
+        return try await makeRequest(endpoint: endpoint, method: "POST")
+    }
+    
     // MARK: - Make Request Helper
     private func makeRequest<T: Codable>(
         endpoint: String,
@@ -150,5 +156,11 @@ class EventsService {
         
         return try decoder.decode(T.self, from: data)
     }
+}
+
+struct RefreshResult: Codable {
+    let event: String
+    let status: String
+    let error: String?
 }
 

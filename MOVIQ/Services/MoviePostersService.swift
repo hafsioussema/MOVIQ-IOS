@@ -628,6 +628,24 @@ class RecommendationService {
         return suggestions
     }
     
+    // MARK: - Search Person (Actors/Directors)
+    func searchPerson(query: String, limit: Int = 10) async throws -> [PersonSuggestion] {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else {
+            return []
+        }
+        
+        guard let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        
+        let suggestions: [PersonSuggestion] = try await makeRequest(
+            endpoint: "/recommendations/search/person?query=\(encodedQuery)&limit=\(limit)",
+            method: "GET"
+        )
+        
+        return suggestions
+    }
+    
     // MARK: - Private Helper Methods
     private func makeRequest<T: Decodable>(
         endpoint: String,
