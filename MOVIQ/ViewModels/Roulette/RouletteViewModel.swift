@@ -23,6 +23,9 @@ class RouletteViewModel: ObservableObject {
     @Published var preferenceInsights: PreferenceInsights?
     @Published var isLoadingInsights = false
     
+    // Daily Limit Status
+    @Published var dailyLimitStatus: DailyLimitStatus?
+    
     // AI Recommendations for Surprise Box
     @Published var aiRecommendations: [Movie] = []
     @Published var isLoadingRecommendations = false
@@ -135,7 +138,13 @@ class RouletteViewModel: ObservableObject {
         
         do {
             // Enregistrer le swipe et obtenir le prochain film
-            let next = try await rouletteService.swipeMovie(movieId: movie.id, action: action)
+            let response = try await rouletteService.swipeMovie(movieId: movie.id, action: action)
+            let next = response.movie
+            
+            // Capturer le dailyLimit depuis la réponse
+            if let dailyLimit = response.dailyLimit {
+                self.dailyLimitStatus = dailyLimit
+            }
             
             // Vérification critique : le film retourné ne doit pas être le même que celui swipé
             guard next.id != swipedMovieId else {
@@ -217,7 +226,24 @@ class RouletteViewModel: ObservableObject {
             }
             
         } catch {
-            errorMessage = "Error swiping movie"
+            // Vérifier si c'est une erreur de limite quotidienne atteinte
+            let errorMsg = error.localizedDescription
+            if errorMsg.contains("Limite quotidienne") || errorMsg.contains("400") {
+                print("✅ Daily limit reached, loading status...")
+                // Charger le dailyLimitStatus immédiatement
+                do {
+                    let status = try await rouletteService.getDailyLimitStatus()
+                    self.dailyLimitStatus = status
+                    self.currentMovie = nil  // Afficher l'écran une fois le status chargé
+                    print("✅ Daily limit status loaded: \(status.spinsUsed)/\(status.dailyLimit)")
+                } catch {
+                    print("❌ Error loading daily limit status: \(error)")
+                    // Même en cas d'erreur, afficher l'écran de limite
+                    self.currentMovie = nil
+                }
+            } else {
+                errorMessage = "Error swiping movie"
+            }
             print("Error swiping movie: \(error)")
             // En cas d'erreur, réinitialiser les flags
             lastSwipedMovieId = nil
@@ -241,6 +267,23 @@ class RouletteViewModel: ObservableObject {
             totalLikes += 1
         } else if action == .dislike {
             totalDislikes += 1
+        }
+    }
+    
+    // MARK: - Daily Limit Status
+    func loadDailyLimitStatus() async {
+        do {
+            let status = try await rouletteService.getDailyLimitStatus()
+            self.dailyLimitStatus = status
+            print("✅ Daily limit status loaded on startup: \(status.spinsUsed)/\(status.dailyLimit)")
+            
+            // Si la limite est déjà atteinte, afficher l'écran directement
+            if !status.canSpin {
+                print("⚠️ User has reached daily limit")
+                self.currentMovie = nil
+            }
+        } catch {
+            print("❌ Error loading daily limit status: \(error)")
         }
     }
     

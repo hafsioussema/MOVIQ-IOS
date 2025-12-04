@@ -6,11 +6,13 @@ struct RouletteMovieResponse: Codable {
     let movie: Movie
     let hasMore: Bool
     let remainingCount: Int?
+    let dailyLimit: DailyLimitStatus?
     
     enum CodingKeys: String, CodingKey {
         case movie
         case hasMore
         case remainingCount
+        case dailyLimit
     }
 }
 
