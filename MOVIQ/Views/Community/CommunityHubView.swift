@@ -122,6 +122,24 @@ struct CommunityHubView: View {
                                 }
                                 .buttonStyle(PlainButtonStyle())
                             }
+                            
+                            // Row 4: What If?
+                            HStack(spacing: 16) {
+                                NavigationLink(destination: WhatIfView()) {
+                                    CommunityHubCard(
+                                        icon: "sparkles.rectangle.stack",
+                                        title: "What If?",
+                                        subtitle: "Explore alternate realities",
+                                        gradientColors: [Color(hex: "#A259FF"), Color(hex: "#FF006E")],
+                                        size: .medium
+                                    )
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                                
+                                // Empty space for grid alignment
+                                Color.clear
+                                    .frame(maxWidth: .infinity, minHeight: 160)
+                            }
                         }
                         .padding(.horizontal, 20)
                         Spacer(minLength: 100)
