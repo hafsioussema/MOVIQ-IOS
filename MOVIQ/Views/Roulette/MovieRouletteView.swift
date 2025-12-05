@@ -612,40 +612,44 @@ struct MovieRouletteView: View {
     private var bottomButtons: some View {
         VStack {
             Spacer()
-            HStack(spacing: 34) {
-                FloatingLiquidButton(
-                    icon: "xmark",
-                    color: Color(hex: "B71C1C").opacity(0.9),
-                    action: {
-                        isSwiping = true
-                        lastSwipeAction = .dislike
-                        viewModel.swipeMovieWithAnimation(action: .dislike)
-                    }
-                )
-                
-                FloatingLiquidButton(
-                    icon: "info.circle.fill",
-                    color: Color.black.opacity(0.75),
-                    action: {
-                        if let movie = viewModel.currentMovie {
-                            selectedMovie = movie
-                            showDetails = true
+            
+            // Ne afficher les boutons que si l'utilisateur peut encore swiper
+            if viewModel.dailyLimitStatus?.canSpin != false {
+                HStack(spacing: 34) {
+                    FloatingLiquidButton(
+                        icon: "xmark",
+                        color: Color(hex: "B71C1C").opacity(0.9),
+                        action: {
+                            isSwiping = true
+                            lastSwipeAction = .dislike
+                            viewModel.swipeMovieWithAnimation(action: .dislike)
                         }
-                    }
-                )
-                
-                FloatingLiquidButton(
-                    icon: "heart.fill",
-                    color: Color(hex: "2E7D32").opacity(0.9),
-                    action: {
-                        isSwiping = true
-                        lastSwipeAction = .like
-                        viewModel.swipeMovieWithAnimation(action: .like)
-                    }
-                )
+                    )
+                    
+                    FloatingLiquidButton(
+                        icon: "info.circle.fill",
+                        color: Color.black.opacity(0.75),
+                        action: {
+                            if let movie = viewModel.currentMovie {
+                                selectedMovie = movie
+                                showDetails = true
+                            }
+                        }
+                    )
+                    
+                    FloatingLiquidButton(
+                        icon: "heart.fill",
+                        color: Color(hex: "2E7D32").opacity(0.9),
+                        action: {
+                            isSwiping = true
+                            lastSwipeAction = .like
+                            viewModel.swipeMovieWithAnimation(action: .like)
+                        }
+                    )
+                }
+                .padding(.bottom, 42)
+                .padding(.horizontal, 24)
             }
-            .padding(.bottom, 42)
-            .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .zIndex(1000)
@@ -664,7 +668,13 @@ struct MovieRouletteView: View {
             }
         }
         .task {
-            await viewModel.loadNextMovie()
+            // Charger le statut de limite quotidienne d'abord
+            await viewModel.loadDailyLimitStatus()
+            
+            // Charger le film seulement si la limite n'est pas atteinte
+            if viewModel.dailyLimitStatus?.canSpin != false {
+                await viewModel.loadNextMovie()
+            }
         }
         .sheet(isPresented: $showDetails) {
             if let movie = selectedMovie {
@@ -2237,5 +2247,176 @@ struct AILoadingAnimation: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Daily Limit Reached Screen
+
+struct DailyLimitReachedView: View {
+    let dailyLimit: DailyLimitStatus?
+    let onShowStats: () -> Void
+    let onBack: () -> Void
+    
+    @State private var pulseScale: CGFloat = 1.0
+    
+    var body: some View {
+        VStack(spacing: 24) {
+            // Trophy animée
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(hex: "FFD700").opacity(0.2),
+                                Color(hex: "FFD700").opacity(0.05)
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 80
+                        )
+                    )
+                    .frame(width: 120, height: 120)
+                
+                Text("🏆")
+                    .font(.system(size: 60))
+            }
+            .scaleEffect(pulseScale)
+            .onAppear {
+                withAnimation(
+                    Animation.easeInOut(duration: 1.5)
+                        .repeatForever(autoreverses: true)
+                ) {
+                    pulseScale = 1.08
+                }
+            }
+            
+            // Titre
+            Text("Daily limit reached!")
+                .font(.system(size: 24, weight: .black))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+            
+            // Stats
+            if let dailyLimit = dailyLimit {
+                HStack(spacing: 0) {
+                    StatBoxView(
+                        label: "Swipes used",
+                        value: "\(dailyLimit.spinsUsed)/\(dailyLimit.dailyLimit)",
+                        color: Color(hex: "FFD700")
+                    )
+                    
+                    Divider()
+                        .frame(height: 40)
+                        .overlay(Color.white.opacity(0.15))
+                    
+                    StatBoxView(
+                        label: "Bonus available",
+                        value: "\(dailyLimit.bonusSpins)",
+                        color: Color(hex: "4CAF50")
+                    )
+                    
+                    Divider()
+                        .frame(height: 40)
+                        .overlay(Color.white.opacity(0.15))
+                    
+                    StatBoxView(
+                        label: "Streak 🔥",
+                        value: "\(dailyLimit.consecutiveDays)d",
+                        color: Color(hex: "FF6B6B")
+                    )
+                }
+                .padding(16)
+                .background(Color.white.opacity(0.05))
+                .cornerRadius(16)
+            }
+            
+            // Message
+            VStack(spacing: 8) {
+                Text("You've swiped to the max today!")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.9))
+                    .multilineTextAlignment(.center)
+                
+                Text("Come back tomorrow to discover more movies. Keep your streak alive! 🔥")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundColor(.white.opacity(0.75))
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(2)
+            }
+            
+            Spacer()
+            
+            // Buttons
+            HStack(spacing: 12) {
+                Button(action: onBack) {
+                    Text("Back")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color(hex: "6B4CE5"))
+                        .cornerRadius(14)
+                }
+                
+                Button(action: onShowStats) {
+                    Text("Stats")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color(hex: "FFD700"))
+                        .cornerRadius(14)
+                }
+            }
+        }
+        .padding(28)
+        .background(
+            RoundedRectangle(cornerRadius: 24)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: "1A0F2E"),
+                            Color(hex: "0A0715")
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 24)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: "FFD700").opacity(0.5),
+                                    Color(hex: "6B4CE5").opacity(0.3)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.5
+                        )
+                )
+                .shadow(color: .black.opacity(0.4), radius: 24, x: 0, y: 12)
+        )
+        .padding(.horizontal, 20)
+    }
+}
+
+struct StatBoxView: View {
+    let label: String
+    let value: String
+    let color: Color
+    
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.system(size: 18, weight: .black))
+                .foregroundColor(color)
+            
+            Text(label)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(.white.opacity(0.7))
+        }
+        .frame(maxWidth: .infinity)
     }
 }

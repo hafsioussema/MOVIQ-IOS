@@ -23,6 +23,9 @@ class RouletteViewModel: ObservableObject {
     @Published var preferenceInsights: PreferenceInsights?
     @Published var isLoadingInsights = false
     
+    // Daily Limit Status
+    @Published var dailyLimitStatus: DailyLimitStatus?
+    
     // AI Recommendations for Surprise Box
     @Published var aiRecommendations: [Movie] = []
     @Published var isLoadingRecommendations = false
@@ -226,7 +229,13 @@ class RouletteViewModel: ObservableObject {
         
         do {
             // Enregistrer le swipe et obtenir le prochain film
-            let next = try await rouletteService.swipeMovie(movieId: movie.id, action: action)
+            let response = try await rouletteService.swipeMovie(movieId: movie.id, action: action)
+            let next = response.movie
+            
+            // Capturer le dailyLimit depuis la réponse
+            if let dailyLimit = response.dailyLimit {
+                self.dailyLimitStatus = dailyLimit
+            }
             
             // Vérification critique : le film retourné ne doit pas être le même que celui swipé
             guard next.id != swipedMovieId else {

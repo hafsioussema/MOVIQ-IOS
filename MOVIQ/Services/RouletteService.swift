@@ -108,7 +108,7 @@ class RouletteService {
     }
     
     // MARK: - Swipe Movie
-    func swipeMovie(movieId: String, action: SwipeAction) async throws -> Movie {
+    func swipeMovie(movieId: String, action: SwipeAction) async throws -> RouletteMovieResponse {
         let request = SwipeMovieRequest(movieId: movieId, action: action)
         
         guard let jsonData = try? JSONEncoder().encode(request) else {
@@ -178,6 +178,28 @@ class RouletteService {
             method: "POST"
         )
         return response.insights
+    }
+
+    // MARK: - Daily Limit Management
+    func getDailyLimitStatus() async throws -> DailyLimitStatus {
+        return try await makeRequest(
+            endpoint: "/roulette/daily-limit/status",
+            method: "GET"
+        )
+    }
+
+    func claimDailyBonus() async throws -> ClaimDailyBonusResponse {
+        return try await makeRequest(
+            endpoint: "/roulette/daily-limit/claim-bonus",
+            method: "POST"
+        )
+    }
+
+    func getWeeklyStats() async throws -> WeeklyStatsResponse {
+        return try await makeRequest(
+            endpoint: "/roulette/daily-limit/weekly-stats",
+            method: "GET"
+        )
     }
 }
 
