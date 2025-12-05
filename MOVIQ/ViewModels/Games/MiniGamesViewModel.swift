@@ -12,7 +12,7 @@ final class MiniGamesViewModel: ObservableObject {
     @Published var selectedMiniGame: MiniGameType? = nil
     
     let miniGames: [MiniGame] = [
-        MiniGame(type: .emojiGuess),
+        MiniGame(type: .solo),
         MiniGame(type: .unscrambleTitle),
         MiniGame(type: .movieSwipe)
     ]

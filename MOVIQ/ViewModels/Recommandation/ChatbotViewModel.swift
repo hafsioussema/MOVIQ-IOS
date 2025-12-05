@@ -9,7 +9,7 @@ class ChatbotViewModel: ObservableObject {
     @Published var conversationId: String = UUID().uuidString
     @Published var suggestedMovies: [Movie] = []
     
-    private let apiBaseURL = "http://localhost:3000"
+    private let apiBaseURL = AppConfig.baseURL
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Send Message

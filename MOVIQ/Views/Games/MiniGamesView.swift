@@ -6,7 +6,7 @@ struct MiniGamesView: View {
     @State private var selectedMiniGame: MiniGameType? = nil
     
     enum MiniGameType: Identifiable {
-        case emojiMovie
+        case solo
         case unscramble
         case replayScene
         
@@ -62,12 +62,12 @@ struct MiniGamesView: View {
                     
                     // Emoji Movie
                     miniGameCard(
-                        icon: "face.smiling",
-                        title: "Emoji Movie",
-                        subtitle: "Guess the movie from emojis"
+                        icon: "person.fill",
+                        title: "Solo Quiz",
+                        subtitle: "Play alone and improve your skills."
                     )
                     .onTapGesture {
-                        selectedMiniGame = .emojiMovie
+                        selectedMiniGame = .solo
                     }
                     
                     // Unscramble
@@ -101,8 +101,8 @@ struct MiniGamesView: View {
         // Navigation to sub mini-games
         .navigationDestination(item: $selectedMiniGame) { game in
             switch game {
-            case .emojiMovie:
-                EmojiMovieGameStartView()
+            case .solo:
+                SoloDifficultyView()
             case .unscramble:
                 UnscrambleTitleGameView()
                     .foregroundColor(.white)

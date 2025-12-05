@@ -19,41 +19,67 @@ class EmojiMovieGameViewModel: ObservableObject {
     @Published var showConfetti: Bool = false
     @Published var showSummary: Bool = false
     @Published var isAnswerSubmitted: Bool = false
+    @Published var isCheckingAnswer: Bool = false
     @Published var lastAnswerCorrect: Bool? = nil
     @Published var isLoading: Bool = true
     @Published var results: [EmojiMovieAnswerResult] = []
 
     
     let totalRounds: Int
+    let selectedDifficulty: String
+    let selectedCategory: String
     
     // MARK: Init
-    init(totalRounds: Int) {
+    init(totalRounds: Int, difficulty: String = "Easy", category: String = "All") {
         self.totalRounds = totalRounds
+        self.selectedDifficulty = difficulty
+        self.selectedCategory = category
         loadQuestions()
     }
     
-    // MARK: Load Questions (Local for now, API later)
+    // MARK: Load Questions from API
     func loadQuestions() {
+        print("🔥 loadQuestions CALLED — rounds=\(totalRounds), diff=\(selectedDifficulty), cat=\(selectedCategory)")
+        
         isLoading = true
         
-        // TODO: Replace this with API / OpenAI / Gemini later
-        
-        let sampleQuestions: [EmojiMovieQuestion] = [
-            EmojiMovieQuestion(emojis: "🦁👑", answer: "The Lion King"),
-            EmojiMovieQuestion(emojis: "🚢💔🌊", answer: "Titanic"),
-            EmojiMovieQuestion(emojis: "🧙‍♂️💍", answer: "The Lord of the Rings"),
-            EmojiMovieQuestion(emojis: "🕷️🧑‍⚕️", answer: "Spider-Man"),
-            EmojiMovieQuestion(emojis: "👽🚲🌕", answer: "E.T."),
-            EmojiMovieQuestion(emojis: "🧛‍♂️🩸", answer: "Dracula"),
-            EmojiMovieQuestion(emojis: "🤖🚀", answer: "Wall-E"),
-            EmojiMovieQuestion(emojis: "👦🐉", answer: "How to Train Your Dragon")
-        ]
-        
-        // Randomly choose number of rounds
-        self.questions = Array(sampleQuestions.shuffled().prefix(totalRounds))
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            self.isLoading = false
+        Task {
+            do {
+                let response = try await EmojiMovieAPI.shared.generateQuestions(
+                    rounds: totalRounds,
+                    difficulty: selectedDifficulty,
+                    category: selectedCategory
+                )
+                
+                print("🔥 API RESPONSE RECEIVED — size=\(response.count)")
+                
+                // Convert DTOs to EmojiMovieQuestion
+                await MainActor.run {
+                    self.questions = response.map { dto in
+                        EmojiMovieQuestion(emojis: dto.emojis, answer: dto.answer)
+                    }
+                    
+                    // ✅ FULL RESET OF GAME STATE
+                    self.currentIndex = 0
+                    self.userAnswer = ""
+                    self.score = 0
+                    self.results.removeAll()
+                    self.showSummary = false
+                    self.isAnswerSubmitted = false
+                    self.lastAnswerCorrect = nil
+                    self.showConfetti = false
+                    self.isCheckingAnswer = false
+                    self.isLoading = false
+                }
+                
+            } catch {
+                print("❌ ERROR in loadQuestions: \(error)")
+                await MainActor.run {
+                    self.isLoading = false
+                    // Keep empty questions array on error
+                    self.questions = []
+                }
+            }
         }
     }
   
@@ -63,34 +89,88 @@ class EmojiMovieGameViewModel: ObservableObject {
     
     // MARK: Submit Answer
     func submitAnswer() {
-        guard !userAnswer.isEmpty else { return }
-        guard !isAnswerSubmitted else { return }
+        print("🔥 SUBMIT CLICKED — userAnswer=\(userAnswer), index=\(currentIndex)")
         
-        let normalizedUser = normalize(userAnswer)
-        let normalizedAnswer = normalize(questions[currentIndex].answer)
-        
-        let isCorrect = (normalizedUser == normalizedAnswer)
-        
-        if isCorrect {
-            score += 1
-            lastAnswerCorrect = true
-            triggerConfetti()
-        } else {
-            lastAnswerCorrect = false
+        guard !userAnswer.isEmpty else {
+            print("⚠️ Blank answer ignored")
+            return
         }
         
-        // Save result for summary
-        let result = EmojiMovieAnswerResult(
-            question: questions[currentIndex],
-            userAnswer: userAnswer,
-            isCorrect: isCorrect
-        )
-        results.append(result)
+        guard !isAnswerSubmitted && !isCheckingAnswer else {
+            print("⌛ Already checking / already submitted")
+            return
+        }
         
-        isAnswerSubmitted = true
+        guard currentIndex < questions.count else {
+            print("❌ No question for index \(currentIndex)")
+            return
+        }
+        
+        let current = questions[currentIndex]
+        
+        isCheckingAnswer = true
+        
+        Task {
+            do {
+                let response = try await EmojiMovieAPI.shared.validateAnswer(
+                    userAnswer: userAnswer,
+                    correctAnswer: current.answer
+                )
+                
+                let isCorrect = response.similarity >= 0.8 || response.correct
+                
+                await MainActor.run {
+                    self.lastAnswerCorrect = isCorrect
+                    
+                    if isCorrect {
+                        self.score += 1
+                    }
+                    
+                    // Save result for summary
+                    let result = EmojiMovieAnswerResult(
+                        question: current,
+                        userAnswer: self.userAnswer,
+                        isCorrect: isCorrect
+                    )
+                    self.results.append(result)
+                    
+                    if isCorrect {
+                        self.triggerConfetti()
+                    }
+                    
+                    // ✅ feedback only after API finishes
+                    self.isAnswerSubmitted = true
+                    self.isCheckingAnswer = false
+                }
+                
+            } catch {
+                print("❌ API ERROR: \(error)")
+                await MainActor.run {
+                    self.isCheckingAnswer = false
+                    // Fallback to simple string comparison on error
+                    let normalizedUser = self.normalize(self.userAnswer)
+                    let normalizedAnswer = self.normalize(current.answer)
+                    let isCorrect = (normalizedUser == normalizedAnswer)
+                    
+                    self.lastAnswerCorrect = isCorrect
+                    if isCorrect {
+                        self.score += 1
+                        self.triggerConfetti()
+                    }
+                    
+                    let result = EmojiMovieAnswerResult(
+                        question: current,
+                        userAnswer: self.userAnswer,
+                        isCorrect: isCorrect
+                    )
+                    self.results.append(result)
+                    self.isAnswerSubmitted = true
+                }
+            }
+        }
     }
 
-    // Normalize strings for comparison
+    // Normalize strings for comparison (fallback)
     func normalize(_ text: String) -> String {
         text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -127,6 +207,7 @@ class EmojiMovieGameViewModel: ObservableObject {
         userAnswer = ""
         score = 0
         isAnswerSubmitted = false
+        isCheckingAnswer = false
         lastAnswerCorrect = nil
         showSummary = false
         results.removeAll()       

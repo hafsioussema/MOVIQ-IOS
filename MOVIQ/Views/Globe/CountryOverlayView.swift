@@ -359,7 +359,7 @@ class CountryMoviesViewModel: ObservableObject {
         
         Task {
             do {
-                let baseURL = "http://localhost:3000/api"
+                let baseURL = "\(AppConfig.baseURL)/api"
                 let countryCode = country.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? country
                 let urlString = "\(baseURL)/recommendations/movies/by-country?country=\(countryCode)&limit=10"
                 

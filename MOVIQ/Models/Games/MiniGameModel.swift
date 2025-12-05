@@ -8,7 +8,7 @@
 import Foundation
 
 enum MiniGameType: String, CaseIterable, Identifiable {
-    case emojiGuess
+    case solo
     case unscrambleTitle
     case movieSwipe   // "Replay the Scene"
     
@@ -16,7 +16,7 @@ enum MiniGameType: String, CaseIterable, Identifiable {
     
     var title: String {
         switch self {
-        case .emojiGuess: return "Emoji Movie"
+        case .solo:        return "Solo"
         case .unscrambleTitle: return "Unscramble"
         case .movieSwipe: return "Replay the Scene"
         }
@@ -24,8 +24,8 @@ enum MiniGameType: String, CaseIterable, Identifiable {
     
     var subtitle: String {
         switch self {
-        case .emojiGuess:
-            return "Devine le film à partir des emojis"
+        case .solo:
+            return "Play alone and improve your skills."
         case .unscrambleTitle:
             return "Remets le titre de film dans l’ordre"
         case .movieSwipe:
@@ -35,7 +35,7 @@ enum MiniGameType: String, CaseIterable, Identifiable {
     
     var icon: String {
         switch self {
-        case .emojiGuess: return "face.smiling"
+        case .solo:        return "person.fill"
         case .unscrambleTitle: return "textformat.abc"
         case .movieSwipe: return "arrow.triangle.2.circlepath"
         }

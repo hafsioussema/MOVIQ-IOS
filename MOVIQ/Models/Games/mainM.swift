@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum GameMode: String, CaseIterable, Identifiable {
-    case solo
+    
+    case emojiGuess
     case multiplayer
     case miniGames
     case visualQuiz
@@ -10,7 +11,7 @@ enum GameMode: String, CaseIterable, Identifiable {
     
     var title: String {
         switch self {
-        case .solo:        return "Solo"
+        case .emojiGuess: return "Emoji Movie"
         case .multiplayer: return "Multiplayer"
         case .miniGames:   return "Mini Games"
         case .visualQuiz:  return "Visual Quiz"
@@ -19,8 +20,8 @@ enum GameMode: String, CaseIterable, Identifiable {
     
     var subtitle: String {
         switch self {
-        case .solo:
-            return "Play alone and improve your skills."
+        case .emojiGuess:
+            return "Devine le film à partir des emojis"
         case .multiplayer:
             return "Compete with friends online."
         case .miniGames:
@@ -32,7 +33,7 @@ enum GameMode: String, CaseIterable, Identifiable {
     
     var icon: String {
         switch self {
-        case .solo:        return "person.fill"
+        case .emojiGuess: return "face.smiling"
         case .multiplayer: return "person.3.fill"
         case .miniGames:   return "puzzlepiece.fill"
         case .visualQuiz:  return "clapperboard.fill"

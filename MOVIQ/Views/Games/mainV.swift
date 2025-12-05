@@ -68,9 +68,9 @@ struct GamesView: View {
                                 }
                                 
                                 // SOLO
-                                if mode == .solo {
+                                if mode == .emojiGuess {
                                     NavigationLink(
-                                        destination: SoloDifficultyView(),
+                                        destination: EmojiMovieGameStartView(),
                                         tag: mode,
                                         selection: $viewModel.selectedMode,
                                         label: { EmptyView() }
@@ -93,6 +93,17 @@ struct GamesView: View {
                                 if mode == .miniGames {
                                     NavigationLink(
                                         destination: MiniGamesView(),
+                                        tag: mode,
+                                        selection: $viewModel.selectedMode,
+                                        label: { EmptyView() }
+                                    )
+                                    .hidden()
+                                }
+                                
+                                // MULTIPLAYER
+                                if mode == .multiplayer {
+                                    NavigationLink(
+                                        destination: LocalMultiplayerFlowView(),
                                         tag: mode,
                                         selection: $viewModel.selectedMode,
                                         label: { EmptyView() }

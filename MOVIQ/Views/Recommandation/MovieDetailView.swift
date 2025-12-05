@@ -8,6 +8,7 @@ struct MovieDetailView: View {
     @State private var selectedTab = 0
     @State private var isFavorite = false
     @State private var offsetY: CGFloat = 0
+    @Namespace private var tabNamespace
     @Environment(\.dismiss) private var dismiss
     @StateObject private var similarMoviesViewModel = SimilarMoviesViewModel()
     @StateObject private var movieDetailsViewModel = MovieDetailsViewModel()
@@ -220,6 +221,26 @@ struct MovieDetailView: View {
                 }
             }
             
+            NavigationLink(destination: CineTalkView(movieId: movie.id, movieTitle: movie.title)) {
+                VStack(spacing: 8) {
+                    Image(systemName: "message")
+                        .font(.title2)
+                    Text("Chat")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
+            NavigationLink(destination: CinematicUniverseView(movieId: movie.id)) {
+                VStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.title2)
+                    Text("Univers")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
             Button(action: { /* Share */ }) {
                 VStack(spacing: 8) {
                     Image(systemName: "square.and.arrow.up")
@@ -253,7 +274,7 @@ struct MovieDetailView: View {
                             Capsule()
                                 .fill(Color.white)
                                 .frame(height: 3)
-                                .matchedGeometryEffect(id: "tab", in: Namespace().wrappedValue)
+                                .matchedGeometryEffect(id: "tab", in: tabNamespace)
                         } else {
                             Capsule()
                                 .fill(Color.clear)
@@ -439,7 +460,7 @@ struct MovieDetailView: View {
                     Image(systemName: "exclamationmark.circle")
                         .font(.title)
                         .foregroundColor(.gray)
-                    Text("Aucune critique disponible")
+                    Text("No reviews available")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -756,7 +777,7 @@ struct MovieDetailView: View {
                         Image(systemName: "tv.slash")
                             .font(.system(size: 48))
                             .foregroundColor(.white.opacity(0.5))
-                        Text("Aucune plateforme disponible")
+                        Text("No platforms available")
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.7))
                     }
@@ -768,7 +789,7 @@ struct MovieDetailView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 48))
                         .foregroundColor(.white.opacity(0.5))
-                    Text("Impossible de charger les plateformes")
+                    Text("Unable to load platforms")
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.7))
                 }
@@ -859,7 +880,7 @@ struct WatchProviderCard: View {
                                 Image(systemName: priceType == "rent" ? "dollarsign.circle.fill" : "cart.fill")
                                     .font(.system(size: 10))
                                     .foregroundColor(.orange)
-                                Text("Voir prix")
+                                Text("View Price")
                                     .font(.system(size: 9, weight: .medium))
                                     .foregroundColor(.orange.opacity(0.9))
                             }
@@ -1008,7 +1029,7 @@ struct TrailerPlayerView: View {
                                     UIApplication.shared.open(url)
                                 }
                             }) {
-                                Text("Ouvrir sur YouTube")
+                                Text("Open on YouTube")
                                     .font(.caption)
                                     .foregroundColor(.white)
                                     .padding(.horizontal, 12)

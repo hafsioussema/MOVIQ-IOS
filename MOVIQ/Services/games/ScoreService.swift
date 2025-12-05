@@ -12,7 +12,7 @@ class ScoreService {
         completion: @escaping (Bool) -> Void
     ) {
 
-        let urlString = "http://localhost:3000/scores"
+        let urlString = "\(AppConfig.baseURL)/scores"
 
         guard let url = URL(string: urlString) else {
             print("❌ Invalid score URL:", urlString)

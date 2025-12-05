@@ -6,7 +6,8 @@ struct AppConfig {
     /// For production: update with your production server URL
     static let baseURL: String = {
         #if DEBUG
-        // Development: use localhost
+        // Development: use localhost for simulator
+        // If testing on physical device, replace 'localhost' with your machine's local IP address
         return "http://localhost:3000"
         #else
         // Production: update with your production URL

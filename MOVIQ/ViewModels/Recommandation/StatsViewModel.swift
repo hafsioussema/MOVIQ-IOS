@@ -9,7 +9,7 @@ class StatsViewModel: ObservableObject {
     @Published var topGenres: [(genre: String, count: Int)] = []
     @Published var moodDistribution: [(mood: String, count: Int)] = []
     
-    private let apiBaseURL = "http://localhost:3000"
+    private let apiBaseURL = AppConfig.baseURL
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Fetch Statistics
