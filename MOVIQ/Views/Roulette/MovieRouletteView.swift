@@ -50,7 +50,7 @@ struct MovieRouletteView: View {
     private var aiHeader: some View {
         let hasInsights = viewModel.preferenceInsights != nil
         let label: String = {
-            if hasInsights && viewModel.totalSwipes >= 10 {
+            if hasInsights && viewModel.totalSwipes >= 20 {
                 return "Personalized cinephile profile activated"
             } else if viewModel.totalSwipes >= 5 {
                 return "MOVIQ is learning your movie style"
@@ -221,7 +221,15 @@ struct MovieRouletteView: View {
                 AILoadingAnimation(swipeAction: lastSwipeAction)
                     .onChange(of: viewModel.isLoading) { isLoading in
                         // Reset when loading is complete
-                        if !isLoading && viewModel.currentMovie != nil {
+                        if !isLoading {
+                            if viewModel.currentMovie != nil || viewModel.showCooldown {
+                                isSwiping = false
+                                lastSwipeAction = nil
+                            }
+                        }
+                    }
+                    .onChange(of: viewModel.showCooldown) { showCooldown in
+                        if showCooldown {
                             isSwiping = false
                             lastSwipeAction = nil
                         }
@@ -233,6 +241,8 @@ struct MovieRouletteView: View {
                             lastSwipeAction = nil
                         }
                     }
+            } else if viewModel.showCooldown {
+                cooldownView
             } else if viewModel.isLoading {
                 loadingView
             } else if let errorMessage = viewModel.errorMessage, viewModel.currentMovie == nil {
@@ -261,6 +271,103 @@ struct MovieRouletteView: View {
                 .padding(.horizontal, 32)
         }
         .padding(.top, 20)
+    }
+    
+    private var cooldownView: some View {
+        VStack(spacing: 24) {
+            ZStack {
+                Circle()
+                    .fill(Color(hex: "FFD700").opacity(0.2))
+                    .frame(width: 100, height: 100)
+                
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 50))
+                    .foregroundColor(Color(hex: "FFD700"))
+            }
+            .padding(.top, 20)
+            
+            VStack(spacing: 8) {
+                Text("Analyse terminée !")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(.white)
+                
+                Text("Vous avez swipé 20 films.\nMOVIQ a analysé vos préférences.")
+                    .font(.system(size: 16))
+                    .foregroundColor(.white.opacity(0.8))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+            
+            if let info = viewModel.cooldownInfo {
+               VStack(spacing: 12) {
+                   Text("Prochaine session dans")
+                       .font(.system(size: 14, weight: .medium))
+                       .foregroundColor(.white.opacity(0.6))
+                       
+                   HStack(spacing: 16) {
+                       TimeUnitView(value: info.hours, unit: "H")
+                       TimeUnitView(value: info.minutes, unit: "MIN")
+                       TimeUnitView(value: info.seconds, unit: "SEC")
+                   }
+               }
+               .padding(.top, 10)
+            }
+            
+            Button(action: {
+                showPreferences = true
+            }) {
+                Text("Voir mon profil ciné")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 16)
+                    .background(Color(hex: "FFD700"))
+                    .cornerRadius(16)
+            }
+            .padding(.top, 20)
+            
+            Button(action: {
+                Task {
+                    if viewModel.aiRecommendations.isEmpty {
+                        await viewModel.loadAIRecommendations(limit: 18)
+                    }
+                    showSurpriseBox = true
+                }
+            }) {
+                HStack {
+                    Image(systemName: "film.stack.fill")
+                    Text("Voir mes suggestions")
+                }
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 16)
+                .background(Color.white.opacity(0.15))
+                .cornerRadius(16)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                )
+            }
+            
+            Button(action: {
+                dismiss()
+            }) {
+                Text("Revenir plus tard")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.white.opacity(0.6))
+            }
+        }
+        .padding(32)
+        .background(
+            RoundedRectangle(cornerRadius: 24)
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 24)
+                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                )
+        )
+        .padding(.horizontal, 24)
     }
     
     private func errorView(_ errorMessage: String) -> some View {
@@ -455,12 +562,7 @@ struct MovieRouletteView: View {
                         icon: "chevron.left",
                         color: Color.black.opacity(0.6),
                         action: {
-                            // Réinitialiser les swipes dans la base de données
-                            Task {
-                                await viewModel.resetSwipes()
-                                // Fermer la roulette
-                                dismiss()
-                            }
+                            dismiss()
                         }
                     )
                     
@@ -478,7 +580,7 @@ struct MovieRouletteView: View {
                         action: { viewModel.toggleBlindMode() }
                     )
                     
-                    if viewModel.totalSwipes >= 10 {
+                    if viewModel.totalSwipes >= 20 {
                         FloatingLiquidButton(
                             icon: "brain.head.profile",
                             color: (viewModel.preferenceInsights != nil ? Color(hex: "FFD700") : Color.black)
@@ -492,19 +594,6 @@ struct MovieRouletteView: View {
                                             await viewModel.analyzePreferences()
                                         }
                                     }
-                                }
-                            }
-                        )
-                    }
-                    
-                    // Bouton de réinitialisation (visible si l'utilisateur a des swipes)
-                    if viewModel.totalSwipes > 0 {
-                        FloatingLiquidButton(
-                            icon: "arrow.clockwise",
-                            color: Color(hex: "FF6B6B").opacity(0.6),
-                            action: {
-                                Task {
-                                    await viewModel.resetSwipes()
                                 }
                             }
                         )
@@ -569,8 +658,10 @@ struct MovieRouletteView: View {
         ZStack {
             backgroundView
             mainContent
-            topButtons
-            bottomButtons
+            if !viewModel.showCooldown {
+                topButtons
+                bottomButtons
+            }
         }
         .task {
             await viewModel.loadNextMovie()
@@ -593,15 +684,15 @@ struct MovieRouletteView: View {
         }
         .onChange(of: viewModel.totalSwipes) { newValue in
             // Charger les insights si nécessaire
-            if newValue >= 10 && viewModel.preferenceInsights == nil && !viewModel.isLoadingInsights {
+            if newValue >= 20 && viewModel.preferenceInsights == nil && !viewModel.isLoadingInsights {
                 Task {
                     await viewModel.loadPreferenceInsights()
                 }
             }
             
             // Surprise Box tous les 10 swipes
-            if newValue > 0 && newValue >= 10 && newValue > lastSurpriseBoxShown {
-                if newValue % 10 == 0 {
+            if newValue > 0 && newValue >= 20 && newValue > lastSurpriseBoxShown {
+                if newValue % 20 == 0 {
                     lastSurpriseBoxShown = newValue
                     // Charger les insights et recommandations
                     Task {

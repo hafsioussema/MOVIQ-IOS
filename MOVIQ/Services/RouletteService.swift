@@ -1,5 +1,9 @@
 import Foundation
 
+enum RouletteError: Error {
+    case cooldown(RouletteCooldown)
+}
+
 class RouletteService {
     static let shared = RouletteService()
     
@@ -51,7 +55,8 @@ class RouletteService {
                     // Unauthorized - token might be expired
                     throw APIError.httpError(401)
                 } else if httpResponse.statusCode == 404 {
-                    // No movies available
+                    // No movies available or limit reached (handled by return type usually, but if backend throws 404...)
+                    // Backend returns 200 with cooldown now for expected cases, but might still return 404 for empty list
                     throw APIError.httpError(404)
                 } else {
                     throw APIError.httpError(httpResponse.statusCode)
@@ -90,7 +95,16 @@ class RouletteService {
             endpoint: endpoint,
             method: "GET"
         )
-        return response.movie
+        
+        if let cooldown = response.cooldown, cooldown.active {
+            throw RouletteError.cooldown(cooldown)
+        }
+        
+        guard let movie = response.movie else {
+            throw APIError.httpError(404)
+        }
+        
+        return movie
     }
     
     // MARK: - Swipe Movie
@@ -106,7 +120,16 @@ class RouletteService {
             method: "POST",
             body: jsonData
         )
-        return response.movie
+        
+        if let cooldown = response.cooldown, cooldown.active {
+            throw RouletteError.cooldown(cooldown)
+        }
+        
+        guard let movie = response.movie else {
+            throw APIError.httpError(404)
+        }
+        
+        return movie
     }
     
     // MARK: - Get Stats
