@@ -136,9 +136,16 @@ struct CommunityHubView: View {
                                 }
                                 .buttonStyle(PlainButtonStyle())
                                 
-                                // Empty space for grid alignment
-                                Color.clear
-                                    .frame(maxWidth: .infinity, minHeight: 160)
+                                NavigationLink(destination: MemesView()) {
+                                    CommunityHubCard(
+                                        icon: "face.smiling.fill",
+                                        title: "Memes",
+                                        subtitle: "AI memes from your shows",
+                                        gradientColors: [Color(hex: "#8B5CF6"), Color(hex: "#EC4899")],
+                                        size: .medium
+                                    )
+                                }
+                                .buttonStyle(PlainButtonStyle())
                             }
                         }
                         .padding(.horizontal, 20)

@@ -1,9 +1,11 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     static let primaryPurple = Color(hex: "#A259FF")
     static let lightBackground = Color(hex: "#F7F2FF")
 }
+
 extension Color {
     init(hex: String) {
         var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -18,5 +20,13 @@ extension Color {
         let b = Double(rgb & 0x0000FF) / 255.0
         
         self.init(red: r, green: g, blue: b)
+    }
+    
+    func toHex() -> String {
+        guard let components = UIColor(self).cgColor.components else { return "#FFFFFF" }
+        let r = Int((components[0] * 255).rounded())
+        let g = Int((components.count > 1 ? components[1] * 255 : components[0] * 255).rounded())
+        let b = Int((components.count > 2 ? components[2] * 255 : components[0] * 255).rounded())
+        return String(format: "#%02X%02X%02X", r, g, b)
     }
 }
