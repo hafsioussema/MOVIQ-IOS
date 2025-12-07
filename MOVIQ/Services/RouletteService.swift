@@ -4,6 +4,14 @@ enum RouletteError: Error {
     case cooldown(RouletteCooldown)
 }
 
+// Helper struct to parse error responses with cooldown
+private struct ErrorResponseWithCooldown: Codable {
+    let message: String?
+    let error: String?
+    let statusCode: Int?
+    let cooldown: RouletteCooldown?
+}
+
 class RouletteService {
     static let shared = RouletteService()
     
@@ -51,6 +59,29 @@ class RouletteService {
                 if httpResponse.statusCode == 200 || httpResponse.statusCode == 201 {
                     let decoder = JSONDecoder()
                     return try decoder.decode(T.self, from: data)
+                } else if httpResponse.statusCode == 400 {
+                    // Check if this is a cooldown error
+                    if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                       let message = json["message"] as? String,
+                       message.contains("Limite quotidienne") {
+                        // Try to parse cooldown info from error response
+                        let decoder = JSONDecoder()
+                        if let errorResponse = try? decoder.decode(ErrorResponseWithCooldown.self, from: data),
+                           let cooldown = errorResponse.cooldown {
+                            throw RouletteError.cooldown(cooldown)
+                        }
+                        // If no cooldown info, create a default one
+                        let defaultCooldown = RouletteCooldown(
+                            active: true,
+                            remainingTimeMs: 86400000,
+                            hours: 24,
+                            minutes: 0,
+                            seconds: 0,
+                            canSwipeAgainAt: Date(timeIntervalSinceNow: 86400).ISO8601Format()
+                        )
+                        throw RouletteError.cooldown(defaultCooldown)
+                    }
+                    throw APIError.httpError(400)
                 } else if httpResponse.statusCode == 401 {
                     // Unauthorized - token might be expired
                     throw APIError.httpError(401)
@@ -125,11 +156,7 @@ class RouletteService {
             throw RouletteError.cooldown(cooldown)
         }
         
-        guard let movie = response.movie else {
-            throw APIError.httpError(404)
-        }
-        
-        return movie
+        return response
     }
     
     // MARK: - Get Stats

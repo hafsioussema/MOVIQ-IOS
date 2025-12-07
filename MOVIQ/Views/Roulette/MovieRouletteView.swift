@@ -280,18 +280,18 @@ struct MovieRouletteView: View {
                     .fill(Color(hex: "FFD700").opacity(0.2))
                     .frame(width: 100, height: 100)
                 
-                Image(systemName: "brain.head.profile")
+                Image(systemName: "hourglass.circle.fill")
                     .font(.system(size: 50))
                     .foregroundColor(Color(hex: "FFD700"))
             }
             .padding(.top, 20)
             
             VStack(spacing: 8) {
-                Text("Analyse terminée !")
+                Text("Daily Limit Reached")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundColor(.white)
                 
-                Text("Vous avez swipé 20 films.\nMOVIQ a analysé vos préférences.")
+                Text("You've used your 20 swipes for today.\nMOVIQ had a great time!")
                     .font(.system(size: 16))
                     .foregroundColor(.white.opacity(0.8))
                     .multilineTextAlignment(.center)
@@ -300,7 +300,7 @@ struct MovieRouletteView: View {
             
             if let info = viewModel.cooldownInfo {
                VStack(spacing: 12) {
-                   Text("Prochaine session dans")
+                   Text("Next session in")
                        .font(.system(size: 14, weight: .medium))
                        .foregroundColor(.white.opacity(0.6))
                        
@@ -316,13 +316,13 @@ struct MovieRouletteView: View {
             Button(action: {
                 showPreferences = true
             }) {
-                Text("Voir mon profil ciné")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 16)
-                    .background(Color(hex: "FFD700"))
-                    .cornerRadius(16)
+                 Text("View my cinema profile")
+                     .font(.system(size: 16, weight: .semibold))
+                     .foregroundColor(.black)
+                     .padding(.horizontal, 32)
+                     .padding(.vertical, 16)
+                     .background(Color(hex: "FFD700"))
+                     .cornerRadius(16)
             }
             .padding(.top, 20)
             
@@ -336,7 +336,7 @@ struct MovieRouletteView: View {
             }) {
                 HStack {
                     Image(systemName: "film.stack.fill")
-                    Text("Voir mes suggestions")
+                    Text("View my suggestions")
                 }
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(.white)
@@ -353,9 +353,9 @@ struct MovieRouletteView: View {
             Button(action: {
                 dismiss()
             }) {
-                Text("Revenir plus tard")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.white.opacity(0.6))
+                 Text("Come back later")
+                     .font(.system(size: 14, weight: .medium))
+                     .foregroundColor(.white.opacity(0.6))
             }
         }
         .padding(32)
@@ -668,13 +668,8 @@ struct MovieRouletteView: View {
             }
         }
         .task {
-            // Charger le statut de limite quotidienne d'abord
-            await viewModel.loadDailyLimitStatus()
-            
-            // Charger le film seulement si la limite n'est pas atteinte
-            if viewModel.dailyLimitStatus?.canSpin != false {
-                await viewModel.loadNextMovie()
-            }
+            // Charger le film au démarrage
+            await viewModel.loadNextMovie()
         }
         .sheet(isPresented: $showDetails) {
             if let movie = selectedMovie {

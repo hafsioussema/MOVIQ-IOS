@@ -122,6 +122,12 @@ class RouletteViewModel: ObservableObject {
     }
     
     func loadNextMovie() async {
+        // Empêcher de charger si le cooldown est actif
+        guard !showCooldown else {
+            print("⏳ Cooldown actif, chargement annulé")
+            return
+        }
+        
         // Empêcher les chargements multiples simultanés
         guard !isLoading else { return }
         
@@ -131,7 +137,93 @@ class RouletteViewModel: ObservableObject {
         do {
             // Synchroniser les stats au chargement initial si nécessaire
             if totalSwipes == 0 {
+                print("[Roulette] 📊 Fetching stats at startup (totalSwipes=0)...")
                 await fetchStats()
+                print("[Roulette] 📊 Stats loaded: totalSwipes=\(totalSwipes), totalLikes=\(totalLikes), totalDislikes=\(totalDislikes)")
+                
+                // Vérifier le statut de la limite quotidienne via l'API
+                print("[Roulette] 🔍 Checking daily limit status...")
+                do {
+                    let limitStatus = try await rouletteService.getDailyLimitStatus()
+                    dailyLimitStatus = limitStatus
+                    print("[Roulette] 📊 Daily limit status: canSpin=\(limitStatus.canSpin), spinsUsed=\(limitStatus.spinsUsed)/\(limitStatus.dailyLimit)")
+                    
+                    // Si l'utilisateur ne peut plus swiper, afficher le cooldown
+                    if !limitStatus.canSpin {
+                        print("[Roulette] 🚫 Daily limit ALREADY REACHED! spinsUsed=\(limitStatus.spinsUsed)")
+                        showCooldown = true
+                        currentMovie = nil
+                        nextMovie = nil
+                        
+                        // Mettre à jour totalSwipes avec la valeur réelle
+                        totalSwipes = limitStatus.spinsUsed
+                        
+                        // Créer un cooldown par défaut (jusqu'à minuit)
+                        let calendar = Calendar.current
+                        let now = Date()
+                        var components = calendar.dateComponents([.year, .month, .day], from: now)
+                        components.day! += 1
+                        components.hour = 0
+                        components.minute = 0
+                        components.second = 0
+                        let tomorrow = calendar.date(from: components) ?? now.addingTimeInterval(86400)
+                        let remainingSeconds = Int(tomorrow.timeIntervalSince(now))
+                        
+                        cooldownInfo = RouletteCooldown(
+                            active: true,
+                            remainingTimeMs: remainingSeconds * 1000,
+                            hours: remainingSeconds / 3600,
+                            minutes: (remainingSeconds % 3600) / 60,
+                            seconds: remainingSeconds % 60,
+                            canSwipeAgainAt: tomorrow.ISO8601Format()
+                        )
+                        
+                        startCooldownTimer()
+                        print("[Roulette] ⏳ Cooldown set: \(cooldownInfo?.hours ?? 0)h \(cooldownInfo?.minutes ?? 0)m remaining")
+                        
+                        isLoading = false
+                        return
+                    } else {
+                        print("[Roulette] ✅ Swipes available: \(limitStatus.spinsUsed)/\(limitStatus.dailyLimit)")
+                        // Mettre à jour totalSwipes avec la valeur réelle
+                        totalSwipes = limitStatus.spinsUsed
+                    }
+                } catch {
+                    print("[Roulette] ⚠️ Error checking daily limit status: \(error)")
+                    // En cas d'erreur, continuer avec la vérification basée sur les stats
+                    if totalSwipes >= 20 {
+                        print("[Roulette] 🚫 Daily limit ALREADY REACHED! totalSwipes=\(totalSwipes)")
+                        showCooldown = true
+                        currentMovie = nil
+                        nextMovie = nil
+                        
+                        // Créer un cooldown par défaut (jusqu'à minuit)
+                        let calendar = Calendar.current
+                        let now = Date()
+                        var components = calendar.dateComponents([.year, .month, .day], from: now)
+                        components.day! += 1
+                        components.hour = 0
+                        components.minute = 0
+                        components.second = 0
+                        let tomorrow = calendar.date(from: components) ?? now.addingTimeInterval(86400)
+                        let remainingSeconds = Int(tomorrow.timeIntervalSince(now))
+                        
+                        cooldownInfo = RouletteCooldown(
+                            active: true,
+                            remainingTimeMs: remainingSeconds * 1000,
+                            hours: remainingSeconds / 3600,
+                            minutes: (remainingSeconds % 3600) / 60,
+                            seconds: remainingSeconds % 60,
+                            canSwipeAgainAt: tomorrow.ISO8601Format()
+                        )
+                        
+                        startCooldownTimer()
+                        print("[Roulette] ⏳ Cooldown set: \(cooldownInfo?.hours ?? 0)h \(cooldownInfo?.minutes ?? 0)m remaining")
+                        
+                        isLoading = false
+                        return
+                    }
+                }
             }
             
             // Exclure le dernier film chargé pour éviter les répétitions
@@ -146,6 +238,7 @@ class RouletteViewModel: ObservableObject {
             }
             
             // Mettre à jour le film actuel
+            print("[Roulette] 🎬 Loading movie: \(movie.title) (ID: \(movie.id))")
             currentMovie = movie
             errorMessage = nil // Réinitialiser l'erreur si on a un film
             showCooldown = false // Réinitialiser le cooldown
@@ -165,6 +258,7 @@ class RouletteViewModel: ObservableObject {
                 showCooldown = true
                 errorMessage = nil
                 currentMovie = nil
+                nextMovie = nil
                 
                 // Si cooldown est actif, on considère que l'utilisateur a atteint 20 swipes
                 if totalSwipes < 20 { totalSwipes = 20 }
@@ -227,14 +321,85 @@ class RouletteViewModel: ObservableObject {
             await addMovieToWatchlist(movieId: movie.id, movieTitle: movie.title)
         }
         
+        // ⚡ OPTIMISATION : Afficher immédiatement le film préchargé si disponible
+        if let preloaded = nextMovie, preloaded.id != swipedMovieId {
+            // Afficher le film préchargé instantanément
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                currentMovie = preloaded
+                nextMovie = nil
+                swipeOffset = .zero
+                rotationAngle = 0
+            }
+            
+            // Arrêter l'animation immédiatement
+            isSwiping = false
+            isLoading = false
+            
+            // Haptic feedback
+            let generator = UIImpactFeedbackGenerator(style: .medium)
+            generator.impactOccurred()
+            
+            // Appeler l'API en arrière-plan pour enregistrer le swipe et précharger
+            Task {
+                do {
+                    let response = try await rouletteService.swipeMovie(movieId: swipedMovieId, action: action)
+                    
+                    // Vérifier le cooldown
+                    if let cooldown = response.cooldown, cooldown.active {
+                        await MainActor.run {
+                            cooldownInfo = cooldown
+                            showCooldown = true
+                            currentMovie = nil
+                            nextMovie = nil
+                            if totalSwipes < 20 { totalSwipes = 20 }
+                            startCooldownTimer()
+                        }
+                        
+                        // Charger les insights si nécessaire
+                        if preferenceInsights == nil {
+                            await loadPreferenceInsights()
+                        }
+                        return
+                    }
+                    
+                    // Précharger le film suivant
+                    if let next = response.movie {
+                        await MainActor.run {
+                            nextMovie = next
+                        }
+                    } else {
+                        // Précharger un film depuis l'API
+                        await preloadNextMovie(excluding: [swipedMovieId, preloaded.id])
+                    }
+                    
+                    // Load insights if we have enough swipes
+                    if totalSwipes >= 20 && preferenceInsights == nil {
+                        await loadPreferenceInsights()
+                    }
+                } catch {
+                    print("⚠️ Erreur lors de l'enregistrement du swipe en arrière-plan: \(error)")
+                    // Précharger quand même un film
+                    await preloadNextMovie(excluding: [swipedMovieId, preloaded.id])
+                }
+            }
+            
+            return
+        }
+        
+        // Pas de film préchargé, utiliser l'ancienne méthode (attendre l'API)
+        
         do {
             // Enregistrer le swipe et obtenir le prochain film
             let response = try await rouletteService.swipeMovie(movieId: movie.id, action: action)
-            let next = response.movie
-            
-            // Capturer le dailyLimit depuis la réponse
-            if let dailyLimit = response.dailyLimit {
-                self.dailyLimitStatus = dailyLimit
+            guard let next = response.movie else {
+                // Aucun film disponible
+                withAnimation {
+                    currentMovie = nil
+                    nextMovie = nil
+                }
+                isSwiping = false
+                isLoading = false
+                return
             }
             
             // Vérification critique : le film retourné ne doit pas être le même que celui swipé
@@ -280,6 +445,28 @@ class RouletteViewModel: ObservableObject {
                 return
             }
             
+            // Capturer les informations depuis la réponse
+            if let cooldown = response.cooldown, cooldown.active {
+                self.cooldownInfo = cooldown
+                self.showCooldown = true
+                self.currentMovie = nil
+                self.nextMovie = nil
+                
+                // Si cooldown est actif, on considère que l'utilisateur a atteint 20 swipes
+                if totalSwipes < 20 { totalSwipes = 20 }
+                
+                startCooldownTimer()
+                
+                // Charger les insights si nécessaire
+                if preferenceInsights == nil {
+                    await loadPreferenceInsights()
+                }
+                
+                isSwiping = false
+                isLoading = false
+                return
+            }
+            
             // Le film retourné est différent, procéder normalement
             // Utiliser nextMovie préchargé s'il existe et est différent du film swipé et du next retourné
             let finalMovie: Movie
@@ -303,18 +490,24 @@ class RouletteViewModel: ObservableObject {
                 rotationAngle = 0
             }
             
-            // Précharger le film suivant si nextMovie est nil
-            if nextMovie == nil {
-                await preloadNextMovie(excluding: [swipedMovieId, finalMovie.id])
-            }
+            // ✅ Arrêter le chargement immédiatement pour masquer l'animation
+            isSwiping = false
+            isLoading = false
             
             // Haptic feedback
             let generator = UIImpactFeedbackGenerator(style: .medium)
             generator.impactOccurred()
             
-            // Load insights if we have enough swipes
-            if totalSwipes >= 20 && preferenceInsights == nil {
-                await loadPreferenceInsights()
+            // Précharger le film suivant en arrière-plan (non bloquant)
+            Task {
+                if nextMovie == nil {
+                    await preloadNextMovie(excluding: [swipedMovieId, finalMovie.id])
+                }
+                
+                // Load insights if we have enough swipes (en arrière-plan)
+                if totalSwipes >= 20 && preferenceInsights == nil {
+                    await loadPreferenceInsights()
+                }
             }
             
         } catch let error as RouletteError {
@@ -323,6 +516,7 @@ class RouletteViewModel: ObservableObject {
                 showCooldown = true
                 errorMessage = nil
                 currentMovie = nil
+                nextMovie = nil
                 
                 // Si cooldown est actif, on considère que l'utilisateur a atteint 20 swipes
                 if totalSwipes < 20 { totalSwipes = 20 }
@@ -367,6 +561,7 @@ class RouletteViewModel: ObservableObject {
     // MARK: - Fetch Stats
     func fetchStats() async {
         do {
+            print("[Roulette] 📡 Fetching stats from API...")
             let stats = try await rouletteService.getStats()
             totalLikes = stats.totalLikes
             totalDislikes = stats.totalDislikes
@@ -374,9 +569,9 @@ class RouletteViewModel: ObservableObject {
             if totalSwipes == 0 {
                 totalSwipes = totalLikes + totalDislikes
             }
-            print("✅ Stats loaded: \(totalSwipes) swipes (L:\(totalLikes) / D:\(totalDislikes))")
+            print("[Roulette] ✅ Stats API response: totalLikes=\(totalLikes), totalDislikes=\(totalDislikes), computed totalSwipes=\(totalSwipes)")
         } catch {
-            print("❌ Error fetching stats: \(error)")
+            print("[Roulette] ❌ Error fetching stats: \(error)")
         }
     }
     
@@ -523,6 +718,12 @@ class RouletteViewModel: ObservableObject {
     
     // Helper pour précharger le film suivant en excluant certains IDs
     private func preloadNextMovie(excluding excludedIds: [String] = []) async {
+        // Ne pas précharger si le cooldown est actif
+        guard !showCooldown else {
+            print("⏳ Cooldown actif, préchargement annulé")
+            return
+        }
+        
         do {
             // Exclure le film actuellement affiché pour éviter les répétitions
             let currentMovieId = currentMovie?.id
