@@ -3,6 +3,7 @@ import SwiftUI
 struct PostDetailView: View {
     @StateObject private var viewModel: PostDetailViewModel
     @Environment(\.presentationMode) var presentationMode
+    @State private var showModerationAlert = false
     
     init(post: Post) {
         _viewModel = StateObject(wrappedValue: PostDetailViewModel(post: post))
@@ -332,6 +333,18 @@ struct PostDetailView: View {
             }
         }
         .navigationBarHidden(true)
+        .alert("Inappropriate Content", isPresented: $showModerationAlert) {
+            Button("OK", role: .cancel) {
+                viewModel.moderationError = nil
+            }
+        } message: {
+            Text(viewModel.moderationError ?? "Your content contains inappropriate language and cannot be posted")
+        }
+        .onChange(of: viewModel.moderationError) { oldValue, newValue in
+            if newValue != nil {
+                showModerationAlert = true
+            }
+        }
     }
 }
 

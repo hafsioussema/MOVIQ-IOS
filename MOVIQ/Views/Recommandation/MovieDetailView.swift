@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import WebKit
 
 struct MovieDetailView: View {
     let movie: Movie
@@ -7,6 +8,7 @@ struct MovieDetailView: View {
     @State private var selectedTab = 0
     @State private var isFavorite = false
     @State private var offsetY: CGFloat = 0
+    @Namespace private var tabNamespace
     @Environment(\.dismiss) private var dismiss
     @StateObject private var similarMoviesViewModel = SimilarMoviesViewModel()
     @StateObject private var movieDetailsViewModel = MovieDetailsViewModel()
@@ -76,10 +78,23 @@ struct MovieDetailView: View {
                 if let fullMovie = movieDetailsViewModel.movie {
                     displayMovie = fullMovie
                 }
+                // Load watch providers
+                await movieDetailsViewModel.loadWatchProviders(movieId: movie.id)
+                // Load movie videos/trailers
+                await movieDetailsViewModel.loadMovieVideos(movieId: movie.id)
+                // Load Rotten Tomatoes reviews
+                let year = extractYear(from: movie.releaseDate)
+                await movieDetailsViewModel.loadRottenTomatoesReviews(movieTitle: movie.title, year: year)
                 // Load similar movies
                 await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
             }
         }
+    }
+    
+    private func extractYear(from dateString: String?) -> Int? {
+        guard let date = dateString else { return nil }
+        let components = date.split(separator: "-")
+        return Int(components.first ?? "")
     }
     
     // MARK: - UI Components
@@ -206,6 +221,26 @@ struct MovieDetailView: View {
                 }
             }
             
+            NavigationLink(destination: CineTalkView(movieId: movie.id, movieTitle: movie.title)) {
+                VStack(spacing: 8) {
+                    Image(systemName: "message")
+                        .font(.title2)
+                    Text("Chat")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
+            NavigationLink(destination: CinematicUniverseView(movieId: movie.id)) {
+                VStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.title2)
+                    Text("Univers")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
             Button(action: { /* Share */ }) {
                 VStack(spacing: 8) {
                     Image(systemName: "square.and.arrow.up")
@@ -225,21 +260,21 @@ struct MovieDetailView: View {
     
     private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(["Synopsis", "Details", "Similar"], id: \.self) { tab in
+            ForEach(["Synopsis", "Details", "Watch", "Reviews", "Similar"], id: \.self) { tab in
                 Button(action: {
-                    withAnimation { selectedTab = ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ?? 0 }
+                    withAnimation { selectedTab = ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) ?? 0 }
                 }) {
                     VStack(spacing: 8) {
                         Text(tab)
                             .font(.subheadline)
-                            .fontWeight(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
-                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
+                            .fontWeight(selectedTab == ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
+                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
                         
-                        if selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) {
+                        if selectedTab == ["Synopsis", "Details", "Watch", "Reviews", "Similar"].firstIndex(of: tab) {
                             Capsule()
                                 .fill(Color.white)
                                 .frame(height: 3)
-                                .matchedGeometryEffect(id: "tab", in: Namespace().wrappedValue)
+                                .matchedGeometryEffect(id: "tab", in: tabNamespace)
                         } else {
                             Capsule()
                                 .fill(Color.clear)
@@ -258,6 +293,11 @@ struct MovieDetailView: View {
         switch selectedTab {
         case 0: // Synopsis
             VStack(alignment: .leading, spacing: 15) {
+                // Trailer section
+                if let mainTrailer = movieDetailsViewModel.movieVideos?.mainTrailer {
+                    TrailerPlayerView(trailer: mainTrailer)
+                }
+                
                 Text("Synopsis")
                     .font(.title3)
                     .fontWeight(.semibold)
@@ -401,7 +441,116 @@ struct MovieDetailView: View {
             }
             .transition(.opacity)
             
-        default: // Similar
+        case 2: // Watch
+            watchProvidersSection
+            
+        case 3: // Reviews (Rotten Tomatoes)
+            if movieDetailsViewModel.isLoadingRottenTomatoes {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .tint(.white)
+                    Spacer()
+                }
+                .frame(height: 200)
+            } else if let rtData = movieDetailsViewModel.rottenTomatoesData, rtData.rottenTomatoesScore > 0 || rtData.audienceScore > 0 || !rtData.reviews.isEmpty {
+                RottenTomatoesView(rottenTomatoesData: rtData)
+            } else {
+                VStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.circle")
+                        .font(.title)
+                        .foregroundColor(.gray)
+                    Text("No reviews available")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+            }
+            
+        case 4: // Similar
+            VStack(alignment: .leading, spacing: 15) {
+                Text("Similar Movies")
+                    .font(.title3)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                
+                if similarMoviesViewModel.isLoading {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                            .tint(.white)
+                        Spacer()
+                    }
+                    .frame(height: 200)
+                } else if let errorMessage = similarMoviesViewModel.errorMessage {
+                    VStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle")
+                            .font(.title)
+                            .foregroundColor(.red)
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else if similarMoviesViewModel.similarMovies.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "film")
+                            .font(.title)
+                            .foregroundColor(.white.opacity(0.5))
+                        Text("No similar movies found")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 15) {
+                            ForEach(similarMoviesViewModel.similarMovies, id: \.id) { similarMovie in
+                                NavigationLink(destination: MovieDetailView(movie: similarMovie)) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        if let posterUrl = similarMovie.posterUrl, let url = URL(string: posterUrl) {
+                                            AsyncImage(url: url) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                        .frame(width: 120, height: 180)
+                                                        .cornerRadius(10)
+                                                        .clipped()
+                                                case .empty:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(ProgressView().tint(.white.opacity(0.5)))
+                                                default:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(Image(systemName: "film").font(.title2).foregroundColor(.white.opacity(0.5)))
+                                                }
+                                            }
+                                        }
+                                        Text(similarMovie.title)
+                                            .font(.caption2)
+                                            .fontWeight(.semibold)
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, -16)
+                        .padding(.leading, 16)
+                    }
+                }
+            }
+            
+        default:
             VStack(alignment: .leading, spacing: 15) {
                 Text("Similar Movies")
                     .font(.title3)
@@ -515,6 +664,312 @@ struct MovieDetailView: View {
             .transition(.opacity)
         }
     }
+    
+    // MARK: - Watch Providers Section
+    private var watchProvidersSection: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 10) {
+                Image(systemName: "play.tv.fill")
+                    .font(.title2)
+                    .foregroundColor(.white)
+                
+                Text("Où regarder")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .foregroundColor(.white)
+            }
+            
+            if movieDetailsViewModel.isLoadingProviders {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .tint(.white)
+                    Spacer()
+                }
+                .frame(height: 150)
+            } else if let providers = movieDetailsViewModel.watchProviders {
+                // Streaming (Flatrate)
+                if !providers.flatrate.isEmpty {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "play.circle.fill")
+                                .font(.title3)
+                                .foregroundColor(.green)
+                            Text("Streaming")
+                                .font(.title3)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                        }
+                        
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(providers.flatrate) { provider in
+                                    WatchProviderCard(provider: provider)
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                        }
+                    }
+                }
+                
+                // Rent
+                if !providers.rent.isEmpty {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "dollarsign.circle.fill")
+                                .font(.title3)
+                                .foregroundColor(.orange)
+                            Text("Location")
+                                .font(.title3)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                        }
+                        
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(providers.rent) { provider in
+                                    let isLowestPrice = isLowestPriceProvider(provider, in: providers.rent)
+                                    WatchProviderCard(
+                                        provider: provider,
+                                        showPrice: true,
+                                        priceType: "rent",
+                                        isLowestPrice: isLowestPrice
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                        }
+                    }
+                }
+                
+                // Buy
+                if !providers.buy.isEmpty {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "cart.fill")
+                                .font(.title3)
+                                .foregroundColor(.blue)
+                            Text("Achat")
+                                .font(.title3)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                        }
+                        
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(providers.buy) { provider in
+                                    let isLowestPrice = isLowestPriceProvider(provider, in: providers.buy)
+                                    WatchProviderCard(
+                                        provider: provider,
+                                        showPrice: true,
+                                        priceType: "buy",
+                                        isLowestPrice: isLowestPrice
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                        }
+                    }
+                }
+                
+                if providers.flatrate.isEmpty && providers.rent.isEmpty && providers.buy.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "tv.slash")
+                            .font(.system(size: 48))
+                            .foregroundColor(.white.opacity(0.5))
+                        Text("No platforms available")
+                            .font(.subheadline)
+                            .foregroundColor(.white.opacity(0.7))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+                }
+            } else {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 48))
+                        .foregroundColor(.white.opacity(0.5))
+                    Text("Unable to load platforms")
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+            }
+        }
+        .transition(.opacity)
+    }
+}
+
+// MARK: - Watch Provider Card
+struct WatchProviderCard: View {
+    let provider: WatchProvider
+    let showPrice: Bool
+    let priceType: String?
+    let isLowestPrice: Bool
+    
+    @State private var isAnimating = false
+    
+    init(provider: WatchProvider, showPrice: Bool = false, priceType: String? = nil, isLowestPrice: Bool = false) {
+        self.provider = provider
+        self.showPrice = showPrice
+        self.priceType = priceType
+        self.isLowestPrice = isLowestPrice
+    }
+    
+    var body: some View {
+        Button(action: {
+            openProviderLink()
+        }) {
+            ZStack(alignment: .topTrailing) {
+                VStack(spacing: 10) {
+                    // Logo container with fixed size for alignment
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.white.opacity(0.08))
+                            .frame(width: 80, height: 80)
+                        
+                        if let logoUrl = provider.logoUrl, let url = URL(string: logoUrl) {
+                            AsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 70, height: 70)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                                case .empty:
+                                    ProgressView()
+                                        .tint(.white.opacity(0.5))
+                                default:
+                                    Image(systemName: "tv")
+                                        .font(.system(size: 28))
+                                        .foregroundColor(.white.opacity(0.5))
+                                }
+                            }
+                        } else {
+                            Image(systemName: "tv")
+                                .font(.system(size: 28))
+                                .foregroundColor(.white.opacity(0.5))
+                        }
+                    }
+                    
+                    // Provider name with fixed height for perfect alignment
+                    Text(provider.name)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .frame(width: 80, height: showPrice ? 24 : 32)
+                        .fixedSize(horizontal: false, vertical: false)
+                    
+                    // Price display
+                    if showPrice {
+                        if let price = provider.displayPrice {
+                            HStack(spacing: 4) {
+                                Image(systemName: priceType == "rent" ? "dollarsign.circle.fill" : "cart.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(isLowestPrice ? .yellow : .green)
+                                Text(price)
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundColor(isLowestPrice ? .yellow : .green)
+                            }
+                            .frame(height: 16)
+                        } else {
+                            HStack(spacing: 4) {
+                                Image(systemName: priceType == "rent" ? "dollarsign.circle.fill" : "cart.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.orange)
+                                Text("View Price")
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundColor(.orange.opacity(0.9))
+                            }
+                            .frame(height: 16)
+                        }
+                    }
+                }
+                .frame(width: 90, height: showPrice ? 130 : 130)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 4)
+                
+                // "Meilleur prix" badge with enhanced animation
+                if isLowestPrice && showPrice {
+                    VStack(spacing: 1) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 12, weight: .bold))
+                        Text("Meilleur")
+                            .font(.system(size: 8, weight: .bold))
+                        Text("prix")
+                            .font(.system(size: 8, weight: .bold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(width: 42, height: 42)
+                    .background(
+                        ZStack {
+                            // Outer pulsing circle
+                            Circle()
+                                .stroke(Color.yellow.opacity(isAnimating ? 0.3 : 0.0), lineWidth: 2)
+                                .scaleEffect(isAnimating ? 1.3 : 1.0)
+                            
+                            // Main circle with gradient
+                            Circle()
+                                .fill(LinearGradient(
+                                    gradient: Gradient(colors: [.yellow, .orange]),
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ))
+                        }
+                    )
+                    .offset(x: 15, y: -15)
+                    .scaleEffect(isAnimating ? 1.15 : 1.0)
+                    .shadow(color: .yellow.opacity(isAnimating ? 1.0 : 0.5), radius: isAnimating ? 12 : 6, x: 0, y: isAnimating ? 4 : 2)
+                }
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
+        .onAppear {
+            if isLowestPrice {
+                withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                    isAnimating = true
+                }
+            }
+        }
+    }
+    
+    private func openProviderLink() {
+        // Open the provider-specific link (not TMDB)
+        if let platformLink = provider.platformLink, !platformLink.isEmpty {
+            if let url = URL(string: platformLink) {
+                UIApplication.shared.open(url)
+                return
+            }
+        }
+        
+        // Fallback: Try deep link to app
+        if let deepLink = provider.deepLinkUrl {
+            if UIApplication.shared.canOpenURL(deepLink) {
+                UIApplication.shared.open(deepLink)
+                return
+            }
+        }
+    }
+}
+
+// MARK: - Helper Functions
+private func isLowestPriceProvider(_ provider: WatchProvider, in providers: [WatchProvider]) -> Bool {
+    guard let providerPrice = provider.price else { return false }
+    guard let providerValue = Double(providerPrice) else { return false }
+    
+    for otherProvider in providers {
+        guard let otherPrice = otherProvider.price else { continue }
+        guard let otherValue = Double(otherPrice) else { continue }
+        
+        if otherValue < providerValue {
+            return false
+        }
+    }
+    
+    return true
 }
 
 // View for a detail row
@@ -546,24 +1001,192 @@ struct DetailRow: View {
     }
 }
 
-// Extension for rounding specific corners
-extension View {
-    func cornerRadius(_ radius: CGFloat, corners: UIRectCorner) -> some View {
-        clipShape(RoundedCorner(radius: radius, corners: corners))
+// MARK: - Trailer Player View
+struct TrailerPlayerView: View {
+    let trailer: MovieVideo
+    @State private var showPlayer = false
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Bande-annonce")
+                .font(.title3)
+                .fontWeight(.semibold)
+                .foregroundColor(.white)
+            
+            if showPlayer {
+                // YouTube Player embedded
+                ZStack(alignment: .topTrailing) {
+                    YouTubeWebView(videoKey: trailer.key)
+                        .frame(height: 220)
+                        .cornerRadius(12)
+                    
+                    VStack {
+                        Spacer()
+                        HStack {
+                            // Fallback button to open YouTube
+                            Button(action: {
+                                if let url = URL(string: trailer.youtubeUrl ?? "https://www.youtube.com/watch?v=\(trailer.key)") {
+                                    UIApplication.shared.open(url)
+                                }
+                            }) {
+                                Text("Open on YouTube")
+                                    .font(.caption)
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(Color.black.opacity(0.6))
+                                    .cornerRadius(8)
+                            }
+                            .padding(.leading, 8)
+                            .padding(.bottom, 8)
+                            
+                            Spacer()
+                        }
+                    }
+                    
+                    // Close button
+                    Button(action: {
+                        showPlayer = false
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 28))
+                            .foregroundColor(.white)
+                            .background(Color.black.opacity(0.6))
+                            .clipShape(Circle())
+                    }
+                    .padding(8)
+                }
+            } else {
+                // Thumbnail with play button
+                Button(action: {
+                    showPlayer = true
+                }) {
+                    ZStack(alignment: .bottomLeading) {
+                        // Thumbnail
+                        if let thumbnailUrl = trailer.thumbnailUrl, let url = URL(string: thumbnailUrl) {
+                            AsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(height: 200)
+                                        .clipped()
+                                default:
+                                    Rectangle()
+                                        .fill(Color.gray.opacity(0.3))
+                                        .frame(height: 200)
+                                }
+                            }
+                        } else {
+                            Rectangle()
+                                .fill(Color.gray.opacity(0.3))
+                                .frame(height: 200)
+                        }
+                        
+                        // Overlay
+                        Rectangle()
+                            .fill(Color.black.opacity(0.3))
+                            .frame(height: 200)
+                        
+                        // Play button
+                        Image(systemName: "play.circle.fill")
+                            .font(.system(size: 64))
+                            .foregroundColor(.white)
+                        
+                        // Trailer name
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(trailer.name)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(
+                            LinearGradient(
+                                gradient: Gradient(colors: [Color.clear, Color.black.opacity(0.8)]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    }
+                    .cornerRadius(12)
+                }
+            }
+        }
     }
 }
 
-struct RoundedCorner: Shape {
-    var radius: CGFloat = .infinity
-    var corners: UIRectCorner = .allCorners
+// MARK: - YouTube WebView
+struct YouTubeWebView: UIViewRepresentable {
+    let videoKey: String
     
-    func path(in rect: CGRect) -> Path {
-        let path = UIBezierPath(
-            roundedRect: rect,
-            byRoundingCorners: corners,
-            cornerRadii: CGSize(width: radius, height: radius)
-        )
-        return Path(path.cgPath)
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.preferences.javaScriptEnabled = true
+        configuration.allowsAirPlayForMediaPlayback = true
+        
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = context.coordinator
+        webView.scrollView.isScrollEnabled = false
+        webView.isOpaque = false
+        webView.backgroundColor = .black
+        
+        // Use youtube-nocookie.com for better embedding support
+        let embedUrl = "https://www.youtube-nocookie.com/embed/\(videoKey)?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&controls=1&fs=1&iv_load_policy=3&origin=https://www.youtube.com"
+        
+        // Load HTML with iframe instead of direct embed URL
+        let htmlString = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+            <style>
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+                iframe { width: 100%; height: 100%; border: none; display: block; position: absolute; top: 0; left: 0; }
+            </style>
+        </head>
+        <body>
+            <iframe 
+                src="\(embedUrl)" 
+                frameborder="0" 
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture" 
+                allowfullscreen>
+            </iframe>
+        </body>
+        </html>
+        """
+        
+        webView.loadHTMLString(htmlString, baseURL: URL(string: "https://www.youtube-nocookie.com"))
+        
+        return webView
+    }
+    
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        // No update needed
+    }
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+    
+    class Coordinator: NSObject, WKNavigationDelegate {
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            // Video loaded successfully
+        }
+        
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            print("❌ YouTube WebView error: \(error.localizedDescription)")
+        }
+        
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            print("❌ YouTube WebView provisional error: \(error.localizedDescription)")
+        }
     }
 }
 

@@ -133,7 +133,11 @@ extension MoviePostersService {
 class RecommendationService {
     static let shared = RecommendationService()
     
+<<<<<<< HEAD
     private let baseURL = "http://localhost:3000/api"
+=======
+    private let baseURL = "\(AppConfig.baseURL)/api"
+>>>>>>> origin/main
     private let session = URLSession.shared
     
     private init() {}
@@ -184,6 +188,19 @@ class RecommendationService {
         return movies
     }
     
+<<<<<<< HEAD
+=======
+    // MARK: - Get AI Recommendations for Surprise Box (basées sur l'analyse IA de la roulette)
+    func getAIRecommendations(limit: Int = 5) async throws -> [Movie] {
+        // Utiliser l'endpoint spécifique de la roulette qui utilise l'analyse IA des swipes
+        let movies: [Movie] = try await makeRequest(
+            endpoint: "/roulette/recommendations?limit=\(limit)",
+            method: "GET"
+        )
+        return movies
+    }
+    
+>>>>>>> origin/main
     // MARK: - Submit Movie Feedback
     func submitMovieFeedback(movieId: String, feedback: String) async throws -> Bool {
         let feedbackData: [String: Any] = [
@@ -240,11 +257,123 @@ class RecommendationService {
     // MARK: - Get Trending Movies
     func getTrendingMovies(timeframe: String = "week", limit: Int = 10) async throws -> [Movie] {
         return try await makeRequest(
+<<<<<<< HEAD
             endpoint: "/movies/trending?timeframe=\(timeframe)&limit=\(limit)",
+=======
+            endpoint: "/recommendations/movies/trending?timeframe=\(timeframe)&limit=\(limit)",
+>>>>>>> origin/main
             method: "GET"
         )
     }
     
+<<<<<<< HEAD
+=======
+    // MARK: - Get Upcoming Movies
+    func getUpcomingMovies(limit: Int = 20) async throws -> [Movie] {
+        return try await makeRequest(
+            endpoint: "/recommendations/movies/upcoming?limit=\(limit)",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Get Movies by Actor
+    /// Get all movies (not just trending) where an actor has participated
+    /// Pass limit: 0 or nil to get all movies without limit
+    func getMoviesByActor(actorName: String, limit: Int? = nil) async throws -> [Movie] {
+        guard let encodedActorName = actorName.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        // If limit is nil or 0, don't include limit parameter to get all movies
+        let endpoint = if let limit = limit, limit > 0 {
+            "/recommendations/movies/by-actor?actorName=\(encodedActorName)&limit=\(limit)"
+        } else {
+            "/recommendations/movies/by-actor?actorName=\(encodedActorName)&limit=0"
+        }
+        return try await makeRequest(
+            endpoint: endpoint,
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Get Actor Details
+    /// Get detailed information about an actor by TMDB ID
+    func getActorDetails(actorId: Int) async throws -> ActorDetails {
+        return try await makeRequest(
+            endpoint: "/recommendations/actor/\(actorId)",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Search Actor Details
+    /// Search for an actor by name and return detailed information
+    func searchActorDetails(actorName: String) async throws -> ActorDetails {
+        guard let encodedActorName = actorName.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        return try await makeRequest(
+            endpoint: "/recommendations/actor/search/\(encodedActorName)",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Get Actor Rumors
+    /// Get rumors/news for followed actors
+    func getActorRumors(actorIds: [Int]) async throws -> [ActorRumor] {
+        let idsParam = actorIds.map { String($0) }.joined(separator: ",")
+        return try await makeRequest(
+            endpoint: "/recommendations/actor/rumors?actorIds=\(idsParam)",
+            method: "GET"
+        )
+    }
+    
+    // MARK: - Saved Rumors
+    /// Save a rumor for the current user
+    func saveRumor(_ rumor: ActorRumor) async throws -> Bool {
+        guard let jsonData = try? JSONEncoder().encode(rumor) else {
+            throw APIError.invalidURL
+        }
+        
+        let _: ActorRumor = try await makeRequest(
+            endpoint: "/recommendations/rumors/save",
+            method: "POST",
+            body: jsonData
+        )
+        return true
+    }
+    
+    /// Remove a saved rumor for the current user
+    func removeSavedRumor(rumorId: String) async throws -> Bool {
+        struct DeleteResponse: Decodable {
+            let message: String
+        }
+        let _: DeleteResponse = try await makeRequest(
+            endpoint: "/recommendations/rumors/\(rumorId)",
+            method: "DELETE"
+        )
+        return true
+    }
+    
+    /// Get all saved rumors for the current user
+    func getSavedRumors() async throws -> [ActorRumor] {
+        return try await makeRequest(
+            endpoint: "/recommendations/rumors/saved",
+            method: "GET"
+        )
+    }
+    
+    /// Check if a rumor is saved by the current user
+    func isRumorSaved(rumorId: String) async throws -> Bool {
+        struct SavedResponse: Decodable {
+            let saved: Bool
+        }
+        let response: SavedResponse = try await makeRequest(
+            endpoint: "/recommendations/rumors/\(rumorId)/saved",
+            method: "GET"
+        )
+        return response.saved
+    }
+    
+>>>>>>> origin/main
     // MARK: - Get Top Genres
     func getTopGenres(limit: Int = 5) async throws -> [String: Int] {
         struct GenresResponse: Decodable {
@@ -335,6 +464,21 @@ class RecommendationService {
         return movie
     }
     
+<<<<<<< HEAD
+=======
+    // MARK: - Get Watch Providers
+    func getWatchProviders(movieId: String) async throws -> WatchProvidersResponse {
+        let response: WatchProvidersResponse = try await makeRequest(
+            endpoint: "/recommendations/watch-providers/\(movieId)",
+            method: "GET"
+        )
+        
+        print("📺 Loaded watch providers: \(response.flatrate.count) streaming, \(response.rent.count) rent, \(response.buy.count) buy")
+        
+        return response
+    }
+    
+>>>>>>> origin/main
     // MARK: - Watchlist Methods
     func createWatchlist(name: String, description: String? = nil) async throws -> Watchlist {
         let request = CreateWatchlistRequest(name: name, description: description)
@@ -468,6 +612,60 @@ class RecommendationService {
         return response.success
     }
     
+<<<<<<< HEAD
+=======
+    // MARK: - Advanced Search
+    func advancedSearch(request: AdvancedSearchRequest) async throws -> AdvancedSearchResponse {
+        guard let jsonData = try? JSONEncoder().encode(request) else {
+            throw APIError.invalidURL
+        }
+        
+        let response: AdvancedSearchResponse = try await makeRequest(
+            endpoint: "/recommendations/search/advanced",
+            method: "POST",
+            body: jsonData
+        )
+        
+        return response
+    }
+    
+    // MARK: - Search Suggestions
+    func getSearchSuggestions(query: String, limit: Int = 10) async throws -> [SearchSuggestion] {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else {
+            return []
+        }
+        
+        guard let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        
+        let suggestions: [SearchSuggestion] = try await makeRequest(
+            endpoint: "/recommendations/search/suggestions?query=\(encodedQuery)&limit=\(limit)",
+            method: "GET"
+        )
+        
+        return suggestions
+    }
+    
+    // MARK: - Search Person (Actors/Directors)
+    func searchPerson(query: String, limit: Int = 10) async throws -> [PersonSuggestion] {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else {
+            return []
+        }
+        
+        guard let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
+            throw APIError.invalidURL
+        }
+        
+        let suggestions: [PersonSuggestion] = try await makeRequest(
+            endpoint: "/recommendations/search/person?query=\(encodedQuery)&limit=\(limit)",
+            method: "GET"
+        )
+        
+        return suggestions
+    }
+    
+>>>>>>> origin/main
     // MARK: - Private Helper Methods
     private func makeRequest<T: Decodable>(
         endpoint: String,

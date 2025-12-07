@@ -31,7 +31,11 @@ enum MovieGenre: String, CaseIterable, Hashable, Codable {
         case .action: return "bolt.fill"
         case .comedy: return "face.smiling"
         case .drama: return "heart.fill"
+<<<<<<< HEAD
         case .horror: return "skull.fill"
+=======
+        case .horror: return "eye.fill"
+>>>>>>> origin/main
         case .romance: return "heart.circle.fill"
         case .sciFi: return "moon.stars.fill"
         case .thriller: return "exclamationmark.triangle.fill"

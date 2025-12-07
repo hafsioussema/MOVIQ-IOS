@@ -1,5 +1,6 @@
 import Foundation
 
+<<<<<<< HEAD
 // MARK: - Leaderboard Models (matching Android)
 struct LeaderboardEntry: Codable, Identifiable {
     var id: String { userId }
@@ -29,14 +30,19 @@ struct UserRankResponse: Codable {
     let rank: Int?
 }
 
+=======
+>>>>>>> origin/main
 class ScoreService {
 
     static let shared = ScoreService()
     private init() {}
+<<<<<<< HEAD
     
     private var baseURL: String {
         APIService.shared.baseURL
     }
+=======
+>>>>>>> origin/main
 
     func saveScore(
         userId: String,
@@ -45,7 +51,11 @@ class ScoreService {
         completion: @escaping (Bool) -> Void
     ) {
 
+<<<<<<< HEAD
         let urlString = "\(baseURL)/scores"
+=======
+        let urlString = "\(AppConfig.baseURL)/scores"
+>>>>>>> origin/main
 
         guard let url = URL(string: urlString) else {
             print("❌ Invalid score URL:", urlString)
@@ -88,6 +98,7 @@ class ScoreService {
 
         }.resume()
     }
+<<<<<<< HEAD
     
     // MARK: - Leaderboard
     func getLeaderboard(gameMode: String = "emoji-movie") async throws -> [LeaderboardEntry] {
@@ -162,4 +173,6 @@ class ScoreService {
         let rankResponse = try decoder.decode(UserRankResponse.self, from: data)
         return rankResponse.rank
     }
+=======
+>>>>>>> origin/main
 }

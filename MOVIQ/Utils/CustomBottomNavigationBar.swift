@@ -187,6 +187,7 @@ struct MainView: View {
     @State private var currentRoute = "home"
     @EnvironmentObject var appViewModel: AppViewModel
 
+<<<<<<< HEAD
     @ViewBuilder
     private var contentView: some View {
         switch currentRoute {
@@ -224,6 +225,8 @@ struct MainView: View {
         }
     }
 
+=======
+>>>>>>> origin/main
     var body: some View {
         ZStack {
             // 🎬 Fond vidéo global MOVIQ
@@ -245,9 +248,35 @@ struct MainView: View {
             NavigationStack {
                 VStack(spacing: 0) {
                     // 🌟 Contenu dynamique selon la page sélectionnée
+<<<<<<< HEAD
                     contentView
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.clear) // Assurer que le fond est transparent
+=======
+                    Group {
+                        switch currentRoute {
+                        case "home":
+                            RecommandationHomeView(embeddedInMainView: true)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        case "discover":
+                            DiscoverView(currentRoute: $currentRoute)
+                        case "community":
+                            CommunityHubView()
+                            .environmentObject(appViewModel)
+                        case "games":
+                            // ✅ Plug your Games screen here
+                            GamesView()
+                        case "profile":
+                            ProfileView()
+                                .environmentObject(appViewModel)
+                        default:
+                            Text("Page not found")
+                                .foregroundColor(.white)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.clear) // Assurer que le fond est transparent
+>>>>>>> origin/main
 
                     // 🔹 Barre de navigation inférieure (fixe en bas)
                     CustomBottomNavigationBar(selectedRoute: $currentRoute) { route in
@@ -263,7 +292,10 @@ struct MainView: View {
             }
             .background(Color.clear) // NavigationStack transparent
             .scrollContentBackground(.hidden)
+<<<<<<< HEAD
             .edgesIgnoringSafeArea(.bottom)
+=======
+>>>>>>> origin/main
             .transparentNavigationStack() // Forcer la transparence du NavigationStack
             .onAppear {
                 // Forcer la transparence immédiatement
@@ -274,8 +306,13 @@ struct MainView: View {
                         makeAllViewsTransparent(rootViewController)
                     }
                 }
+<<<<<<< HEAD
                 
             }
+=======
+            }                .edgesIgnoringSafeArea(.bottom)
+
+>>>>>>> origin/main
         }
     }
 }

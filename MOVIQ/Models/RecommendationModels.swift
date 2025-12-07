@@ -64,7 +64,11 @@ struct Movie: Codable, Identifiable {
     let relevanceScore: Int?
     
     // Propriétés calculées
+<<<<<<< HEAD
     var overview: String { synopsis ?? "Aucune description disponible." }
+=======
+    var overview: String { synopsis ?? "No description available." }
+>>>>>>> origin/main
     var genres: [String] { genre }
     
     // Initialiseur pour les prévisualisations
@@ -401,3 +405,637 @@ struct RemoveFromWatchlistRequest: Codable {
     let movieId: String
     let watchlistId: String
 }
+<<<<<<< HEAD
+=======
+
+// MARK: - Rotten Tomatoes Review
+struct RottenTomatoesReview: Codable, Identifiable {
+    let id: UUID = UUID()
+    let criticName: String
+    let criticSource: String
+    let rating: String
+    let reviewText: String
+    let url: String?
+    let date: String?
+    let isFresh: Bool?
+    
+    enum CodingKeys: String, CodingKey {
+        case criticName
+        case criticSource
+        case rating
+        case reviewText
+        case url
+        case date
+        case isFresh
+    }
+}
+
+// MARK: - Advanced Search Models
+enum SortBy: String, Codable {
+    case popularity = "popularity"
+    case rating = "rating"
+    case releaseDate = "releaseDate"
+    case title = "title"
+    case duration = "duration"
+}
+
+enum SortOrder: String, Codable {
+    case asc = "asc"
+    case desc = "desc"
+}
+
+enum AvailabilityType: String, Codable {
+    case streaming = "streaming"
+    case rent = "rent"
+    case buy = "buy"
+    case free = "free"
+}
+
+struct AdvancedSearchRequest: Codable, Equatable {
+    let query: String?
+    let genres: [String]?
+    let actors: [String]?
+    let director: String?
+    let yearFrom: Int?
+    let yearTo: Int?
+    let minRating: Double?
+    let maxRating: Double?
+    let minDuration: Int?
+    let maxDuration: Int?
+    let countries: [String]?
+    let languages: [String]?
+    let availability: String?
+    let minRottenTomatoesScore: Int?
+    let sortBy: String?
+    let sortOrder: String?
+    let page: Int?
+    let limit: Int?
+    
+    init(
+        query: String? = nil,
+        genres: [String]? = nil,
+        actors: [String]? = nil,
+        director: String? = nil,
+        yearFrom: Int? = nil,
+        yearTo: Int? = nil,
+        minRating: Double? = nil,
+        maxRating: Double? = nil,
+        minDuration: Int? = nil,
+        maxDuration: Int? = nil,
+        countries: [String]? = nil,
+        languages: [String]? = nil,
+        availability: String? = nil,
+        minRottenTomatoesScore: Int? = nil,
+        sortBy: String? = nil,
+        sortOrder: String? = nil,
+        page: Int? = nil,
+        limit: Int? = nil
+    ) {
+        self.query = query
+        self.genres = genres
+        self.actors = actors
+        self.director = director
+        self.yearFrom = yearFrom
+        self.yearTo = yearTo
+        self.minRating = minRating
+        self.maxRating = maxRating
+        self.minDuration = minDuration
+        self.maxDuration = maxDuration
+        self.countries = countries
+        self.languages = languages
+        self.availability = availability
+        self.minRottenTomatoesScore = minRottenTomatoesScore
+        self.sortBy = sortBy
+        self.sortOrder = sortOrder
+        self.page = page
+        self.limit = limit
+    }
+}
+
+struct AdvancedSearchResponse: Codable {
+    let movies: [Movie]
+    let total: Int
+    let page: Int
+    let totalPages: Int
+}
+
+struct SearchSuggestion: Codable, Identifiable {
+    let id: String
+    let title: String
+    let releaseDate: String?
+    let posterUrl: String?
+}
+
+struct PersonSuggestion: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let knownFor: String? // "Acting" or "Directing"
+    let profilePath: String?
+    let popularity: Double
+    
+    var profileUrl: String? {
+        guard let profilePath = profilePath else { return nil }
+        return "https://image.tmdb.org/t/p/w185\(profilePath)"
+    }
+}
+
+// MARK: - Rotten Tomatoes Data
+struct RottenTomatoesData: Codable {
+    let rottenTomatoesScore: Int
+    let audienceScore: Int
+    let reviews: [RottenTomatoesReview]
+    let url: String
+    let consensus: String?
+    let totalReviewsCount: Int?
+    
+    enum CodingKeys: String, CodingKey {
+        case rottenTomatoesScore
+        case audienceScore
+        case reviews
+        case url
+        case consensus
+        case totalReviewsCount
+    }
+}
+
+// MARK: - Watch Provider
+struct WatchProvider: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let logoPath: String?
+    let link: String?
+    let displayPriority: Int?
+    let price: String?
+    let currency: String?
+    let formattedPrice: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case id = "provider_id"
+        case name = "provider_name"
+        case logoPath = "logo_path"
+        case link
+        case displayPriority = "display_priority"
+        case price
+        case currency
+        case formattedPrice
+    }
+    
+    var logoUrl: String? {
+        guard let logoPath = logoPath else { return nil }
+        return "https://image.tmdb.org/t/p/w300\(logoPath)"
+    }
+    
+    // Get platform-specific link (points to JustWatch which shows prices)
+    var platformLink: String? {
+        return link
+    }
+    
+    // Display price if available
+    var displayPrice: String? {
+        if let formatted = formattedPrice {
+            return formatted
+        }
+        if let price = price, let currency = currency {
+            let symbol = currency == "USD" ? "$" : currency
+            return "\(symbol)\(price)"
+        }
+        return nil
+    }
+    
+    // Deep link URLs for popular platforms
+    var deepLinkUrl: URL? {
+        guard let link = link else { return nil }
+        
+        // Map provider names to app deep links
+        let providerDeepLinks: [String: String] = [
+            "Netflix": "nflx://",
+            "Disney Plus": "disneyplus://",
+            "Amazon Prime Video": "intent://play/",
+            "Hulu": "hulu://",
+            "HBO Max": "hbomax://",
+            "Apple TV Plus": "tv.apple.com",
+            "Paramount Plus": "paramountplus://",
+            "Peacock": "peacocktv://"
+        ]
+        
+        // Try to find deep link for this provider
+        for (providerName, deepLink) in providerDeepLinks {
+            if name.contains(providerName) {
+                return URL(string: deepLink)
+            }
+        }
+        
+        // Fallback to web link
+        return URL(string: link)
+    }
+}
+
+struct WatchProvidersResponse: Codable {
+    let flatrate: [WatchProvider]
+    let rent: [WatchProvider]
+    let buy: [WatchProvider]
+    let link: String?
+    let allRegions: [String: WatchProviderRegion]?
+    
+    enum CodingKeys: String, CodingKey {
+        case flatrate, rent, buy, link, allRegions
+    }
+}
+
+struct WatchProviderRegion: Codable {
+    let link: String?
+    let flatrate: [WatchProvider]?
+    let rent: [WatchProvider]?
+    let buy: [WatchProvider]?
+}
+
+// MARK: - Movie Video/Trailer
+struct MovieVideo: Codable, Identifiable {
+    let id: String
+    let key: String
+    let name: String
+    let site: String
+    let type: String
+    let size: Int?
+    let official: Bool
+    let publishedAt: String?
+    let youtubeUrl: String?
+    let thumbnailUrl: String?
+    
+    var embedUrl: String {
+        return "https://www.youtube.com/embed/\(key)"
+    }
+}
+
+struct MovieVideosResponse: Codable {
+    let videos: [MovieVideo]
+    let trailers: [MovieVideo]
+    let teasers: [MovieVideo]
+    let mainTrailer: MovieVideo?
+}
+
+// MARK: - Daily Trailer
+struct DailyTrailer: Codable, Identifiable {
+    let movieId: String
+    let movieTitle: String
+    let moviePoster: String?
+    let movieBackdrop: String?
+    let movieRating: Double
+    let movieReleaseDate: String?
+    let trailerId: String
+    let trailerKey: String
+    let trailerName: String
+    let trailerThumbnail: String
+    let youtubeUrl: String
+    let publishedAt: String?
+    
+    var id: String { movieId }
+}
+
+// MARK: - Actor Details
+struct ActorDetails: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let biography: String?
+    let birthday: String?
+    let deathday: String?
+    let placeOfBirth: String?
+    let knownForDepartment: String?
+    let profilePath: String?
+    let profileUrl: String?
+    let popularity: Double
+    let gender: Int
+    let alsoKnownAs: [String]
+    let totalMovies: Int
+    let averageRating: String
+    let topGenres: [String]
+    let profileImages: [ProfileImage]
+    let recentMovies: [ActorMovie]
+    
+    enum CodingKeys: String, CodingKey {
+        case id, name, biography, birthday, deathday, placeOfBirth
+        case knownForDepartment, profilePath, profileUrl
+        case popularity, gender, alsoKnownAs, totalMovies
+        case averageRating, topGenres, profileImages, recentMovies
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // Required fields - these MUST be in the JSON
+        id = try container.decode(Int.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        
+        // Optional fields - may or may not be present
+        biography = try container.decodeIfPresent(String.self, forKey: .biography)
+        birthday = try container.decodeIfPresent(String.self, forKey: .birthday)
+        deathday = try container.decodeIfPresent(String.self, forKey: .deathday)
+        placeOfBirth = try container.decodeIfPresent(String.self, forKey: .placeOfBirth)
+        knownForDepartment = try container.decodeIfPresent(String.self, forKey: .knownForDepartment)
+        profilePath = try container.decodeIfPresent(String.self, forKey: .profilePath)
+        profileUrl = try container.decodeIfPresent(String.self, forKey: .profileUrl)
+        
+        // Fields present in backend response - try to decode, fallback to defaults
+        if container.contains(.totalMovies) {
+            totalMovies = try container.decode(Int.self, forKey: .totalMovies)
+        } else {
+            totalMovies = 0
+        }
+        
+        if container.contains(.averageRating) {
+            averageRating = try container.decode(String.self, forKey: .averageRating)
+        } else {
+            averageRating = "0.0"
+        }
+        
+        if container.contains(.topGenres) {
+            topGenres = try container.decode([String].self, forKey: .topGenres)
+        } else {
+            topGenres = []
+        }
+        
+        // Fields NOT in backend response - decode if present, otherwise use defaults
+        if container.contains(.popularity) {
+            popularity = try container.decode(Double.self, forKey: .popularity)
+        } else {
+            popularity = 0.0
+        }
+        
+        if container.contains(.gender) {
+            gender = try container.decode(Int.self, forKey: .gender)
+        } else {
+            gender = 0
+        }
+        
+        if container.contains(.alsoKnownAs) {
+            alsoKnownAs = try container.decode([String].self, forKey: .alsoKnownAs)
+        } else {
+            alsoKnownAs = []
+        }
+        
+        if container.contains(.profileImages) {
+            profileImages = try container.decode([ProfileImage].self, forKey: .profileImages)
+        } else {
+            profileImages = []
+        }
+        
+        if container.contains(.recentMovies) {
+            recentMovies = try container.decode([ActorMovie].self, forKey: .recentMovies)
+        } else {
+            recentMovies = []
+        }
+    }
+    
+    init(
+        id: Int,
+        name: String,
+        biography: String? = nil,
+        birthday: String? = nil,
+        deathday: String? = nil,
+        placeOfBirth: String? = nil,
+        knownForDepartment: String? = nil,
+        profilePath: String? = nil,
+        profileUrl: String? = nil,
+        popularity: Double = 0.0,
+        gender: Int = 0,
+        alsoKnownAs: [String] = [],
+        totalMovies: Int = 0,
+        averageRating: String = "0.0",
+        topGenres: [String] = [],
+        profileImages: [ProfileImage] = [],
+        recentMovies: [ActorMovie] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.biography = biography
+        self.birthday = birthday
+        self.deathday = deathday
+        self.placeOfBirth = placeOfBirth
+        self.knownForDepartment = knownForDepartment
+        self.profilePath = profilePath
+        self.profileUrl = profileUrl
+        self.popularity = popularity
+        self.gender = gender
+        self.alsoKnownAs = alsoKnownAs
+        self.totalMovies = totalMovies
+        self.averageRating = averageRating
+        self.topGenres = topGenres
+        self.profileImages = profileImages
+        self.recentMovies = recentMovies
+    }
+}
+
+struct ProfileImage: Codable {
+    let url: String?
+    let aspectRatio: Double
+    let height: Int
+    let width: Int
+}
+
+struct ActorMovie: Codable, Identifiable {
+    let id: String
+    let title: String
+    let character: String
+    let releaseDate: String?
+    let posterPath: String?
+    let posterUrl: String?
+    let rating: Double
+}
+
+// MARK: - Actor Rumor
+struct ActorRumor: Codable, Identifiable {
+    let id: String
+    let actorId: Int
+    let actorName: String
+    let actorProfileUrl: String?
+    let type: String // "upcoming_project", "trending", "recent_release"
+    let title: String
+    let content: String
+    let imageUrl: String?
+    let date: String
+    let source: String
+    let verified: Bool
+    
+    enum CodingKeys: String, CodingKey {
+        case id, rumorId, _id
+        case actorId, actorName, actorProfileUrl
+        case type, title, content, imageUrl, date, source, verified
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // Handle id from either 'id', 'rumorId', or '_id' field
+        if let idValue = try? container.decode(String.self, forKey: .id) {
+            id = idValue
+        } else if let rumorId = try? container.decode(String.self, forKey: .rumorId) {
+            id = rumorId
+        } else {
+            // Fallback: try _id (MongoDB format)
+            let mongoId = try container.decode(String.self, forKey: ._id)
+            id = mongoId
+        }
+        
+        actorId = try container.decode(Int.self, forKey: .actorId)
+        actorName = try container.decode(String.self, forKey: .actorName)
+        actorProfileUrl = try container.decodeIfPresent(String.self, forKey: .actorProfileUrl)
+        type = try container.decode(String.self, forKey: .type)
+        title = try container.decode(String.self, forKey: .title)
+        content = try container.decode(String.self, forKey: .content)
+        imageUrl = try container.decodeIfPresent(String.self, forKey: .imageUrl)
+        date = try container.decode(String.self, forKey: .date)
+        source = try container.decodeIfPresent(String.self, forKey: .source) ?? "TMDB"
+        verified = try container.decodeIfPresent(Bool.self, forKey: .verified) ?? true
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(actorId, forKey: .actorId)
+        try container.encode(actorName, forKey: .actorName)
+        try container.encodeIfPresent(actorProfileUrl, forKey: .actorProfileUrl)
+        try container.encode(type, forKey: .type)
+        try container.encode(title, forKey: .title)
+        try container.encode(content, forKey: .content)
+        try container.encodeIfPresent(imageUrl, forKey: .imageUrl)
+        try container.encode(date, forKey: .date)
+        try container.encode(source, forKey: .source)
+        try container.encode(verified, forKey: .verified)
+    }
+}
+
+// MARK: - Cinematic Universe Explorer Models
+
+struct ProductionCompany: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let logoUrl: String?
+}
+
+struct Writer: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let job: String?
+}
+
+struct MovieWithProduction: Codable, Identifiable {
+    let id: String
+    let title: String
+    let synopsis: String?
+    let genre: [String]
+    let duration: Int
+    let releaseDate: String?
+    let posterUrl: String?
+    let backdropUrl: String?
+    let rating: Double
+    let actors: [String]?
+    let director: String?
+    let tmdbId: Int?
+    let productionCompanies: [ProductionCompany]
+    let writers: [Writer]
+    
+    var overview: String { synopsis ?? "No description available." }
+    var genres: [String] { genre }
+}
+
+struct ConstellationNode: Codable, Identifiable {
+    let id: String
+    let title: String
+    let x: Double
+    let y: Double
+    let size: Double
+    let rating: Double?
+    let posterUrl: String?
+    let releaseDate: String?
+    let isCenter: Bool?
+}
+
+struct ConstellationLink: Codable {
+    let source: String
+    let target: String
+    let strength: Double
+}
+
+struct Constellation: Codable {
+    let nodes: [ConstellationNode]
+    let links: [ConstellationLink]
+    let type: String
+}
+
+struct ProductionCompanyExploration: Codable {
+    let type: String
+    let id: Int
+    let name: String
+    let logoUrl: String?
+    let description: String?
+    let headquarters: String?
+    let movies: [MovieWithProduction]
+    let constellation: Constellation
+    let totalMovies: Int
+}
+
+struct WriterExploration: Codable {
+    let type: String
+    let id: Int
+    let name: String
+    let profileUrl: String?
+    let biography: String?
+    let movies: [MovieWithProduction]
+    let constellation: Constellation
+    let totalMovies: Int
+}
+
+struct CinematicCousins: Codable {
+    let sourceMovie: MovieWithProduction
+    let primaryCompany: ProductionCompany
+    let primaryWriter: Writer
+    let cousins: [MovieWithProduction]
+    let connectionStrength: String
+    let message: String
+}
+
+struct UniverseNode: Codable, Identifiable {
+    let id: String
+    let title: String
+    let x: Double
+    let y: Double
+    let size: Double
+    let rating: Double?
+    let posterUrl: String?
+    let releaseDate: String?
+    let genres: [String]
+    let year: Int?
+}
+
+struct UniverseLink: Codable {
+    let source: String
+    let target: String
+    let type: String
+    let strength: Double
+    let sharedGenres: [String]?
+}
+
+struct UniverseCluster: Codable {
+    let genre: String
+    let movieIds: [String]
+    let size: Int
+}
+
+struct YearRange: Codable {
+    let min: Int
+    let max: Int
+}
+
+struct UniverseStats: Codable {
+    let totalMovies: Int
+    let averageRating: Double
+    let yearRange: YearRange
+}
+
+struct CinematicUniverse: Codable {
+    let nodes: [UniverseNode]
+    let links: [UniverseLink]
+    let clusters: [UniverseCluster]
+    let stats: UniverseStats
+}
+>>>>>>> origin/main

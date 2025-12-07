@@ -10,7 +10,19 @@ enum APIError: Error {
 
 class APIService {
     static let shared = APIService()
+<<<<<<< HEAD
     let baseURL = "http://localhost:3000" // Remplacez par l'URL de votre API NestJS
+=======
+    let baseURL = AppConfig.baseURL
+    
+    // Configure URLSession with custom timeout
+    private let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 60.0 // 60 seconds
+        configuration.timeoutIntervalForResource = 120.0 // 120 seconds for resource
+        return URLSession(configuration: configuration)
+    }()
+>>>>>>> origin/main
     
     private init() {}
     
@@ -53,7 +65,11 @@ class APIService {
         while attempt < maxAttempts {
             attempt += 1
             do {
+<<<<<<< HEAD
                 let (data, response) = try await URLSession.shared.data(for: request)
+=======
+                let (data, response) = try await session.data(for: request)
+>>>>>>> origin/main
 
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw APIError.networkError(NSError(domain: "", code: -1))
@@ -66,6 +82,14 @@ class APIService {
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
                 
+<<<<<<< HEAD
+=======
+                // Configure decoder to ignore missing keys for custom decodable types
+                if #available(iOS 13.0, *) {
+                    // Use this strategy for better error handling
+                }
+                
+>>>>>>> origin/main
                 if let responseString = String(data: data, encoding: .utf8) {
                     print("📥 API Response: \(responseString.isEmpty ? "(empty)" : responseString)")
                 }
@@ -78,9 +102,34 @@ class APIService {
                     }
                     
                     return try decoder.decode(T.self, from: data)
+<<<<<<< HEAD
                 } catch let decodingError {
                     print("❌ Decoding Error: \(decodingError)")
                     print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+=======
+                } catch let decodingError as DecodingError {
+                    print("❌ Decoding Error: \(decodingError)")
+                    print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+                    
+                    // Print detailed decoding error info
+                    switch decodingError {
+                    case .keyNotFound(let key, let context):
+                        print("🔑 Key '\(key.stringValue)' not found at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .typeMismatch(let type, let context):
+                        print("🔴 Type mismatch for type \(type) at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .valueNotFound(let type, let context):
+                        print("🔵 Value not found for type \(type) at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    case .dataCorrupted(let context):
+                        print("🔴 Data corrupted at path: \(context.codingPath.map { $0.stringValue }.joined(separator: " -> "))")
+                    @unknown default:
+                        print("❓ Unknown decoding error")
+                    }
+                    
+                    throw APIError.decodingError
+                } catch {
+                    print("❌ Decoding Error: \(error)")
+                    print("📦 Raw data: \(String(data: data, encoding: .utf8) ?? "Unable to parse")")
+>>>>>>> origin/main
                     throw APIError.decodingError
                 }
             } catch _ as DecodingError {
@@ -136,7 +185,11 @@ class APIService {
         
         request.httpBody = jsonData
 
+<<<<<<< HEAD
         let (_, response) = try await URLSession.shared.data(for: request)
+=======
+        let (_, response) = try await session.data(for: request)
+>>>>>>> origin/main
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.networkError(NSError(domain: "", code: -1))
@@ -148,4 +201,54 @@ class APIService {
 
         return true
     }
+<<<<<<< HEAD
+=======
+    
+    // MARK: - TVDB Methods
+    func searchTvdb(query: String) async throws -> [TvdbMediaResult] {
+        return try await makeRequest(endpoint: "/tvdb/search?q=\(query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")")
+    }
+    
+    func getSeriesDetails(id: Int) async throws -> TvdbSeriesDetails {
+        return try await makeRequest(endpoint: "/tvdb/series/\(id)/details")
+    }
+    
+    // MARK: - Multipart Upload
+    func uploadImage(endpoint: String, data: Data, filename: String) async throws -> [String: String] {
+        guard let url = URL(string: baseURL + endpoint) else {
+            throw APIError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        
+        let boundary = UUID().uuidString
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+        if let token = AuthService.shared.getToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        var body = Data()
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"memeImage\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: image/png\r\n\r\n".data(using: .utf8)!)
+        body.append(data)
+        body.append("\r\n".data(using: .utf8)!)
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+        
+        request.httpBody = body
+        
+        let (responseData, response) = try await session.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
+             if let errorString = String(data: responseData, encoding: .utf8) {
+                print("Upload failed: \(errorString)")
+            }
+            throw APIError.httpError((response as? HTTPURLResponse)?.statusCode ?? 500)
+        }
+        
+        return try JSONDecoder().decode([String: String].self, from: responseData)
+    }
+>>>>>>> origin/main
 }
