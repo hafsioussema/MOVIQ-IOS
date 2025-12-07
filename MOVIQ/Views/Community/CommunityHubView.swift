@@ -48,7 +48,7 @@ struct CommunityHubView: View {
                         
                         // Main Grid
                         VStack(spacing: 16) {
-                            // Row 1: Feed and Community Chat
+                            // Row 1: Feed and Memes
                             HStack(spacing: 16) {
                                 NavigationLink(destination: CommunityFeedView()) {
                                     CommunityHubCard(
@@ -61,19 +61,19 @@ struct CommunityHubView: View {
                                 }
                                 .buttonStyle(PlainButtonStyle())
                                 
-                                NavigationLink(destination: CommunityChatView()) {
+                                NavigationLink(destination: MemesView()) {
                                     CommunityHubCard(
-                                        icon: "message.fill",
-                                        title: "Community Chat",
-                                        subtitle: "Discuss movies",
-                                        gradientColors: [Color(hex: "#FF006E"), Color(hex: "#C0008B")],
+                                        icon: "face.smiling.fill",
+                                        title: "Memes",
+                                        subtitle: "AI memes from your shows",
+                                        gradientColors: [Color(hex: "#8B5CF6"), Color(hex: "#EC4899")],
                                         size: .medium
                                     )
                                 }
                                 .buttonStyle(PlainButtonStyle())
                             }
                             
-                            // Row 2: AI Characters and News
+                            // Row 2: AI Characters and What If
                             HStack(spacing: 16) {
                                 NavigationLink(destination: AICharacterHubView()) {
                                     CommunityHubCard(
@@ -86,26 +86,26 @@ struct CommunityHubView: View {
                                 }
                                 .buttonStyle(PlainButtonStyle())
                                 
-                                NavigationLink(destination: NewsReviewsView()) {
+                                NavigationLink(destination: WhatIfView()) {
                                     CommunityHubCard(
-                                        icon: "newspaper.fill",
-                                        title: "News & Reviews",
-                                        subtitle: "Latest updates",
-                                        gradientColors: [Color(hex: "#3B82F6"), Color(hex: "#1E40AF")],
+                                        icon: "sparkles.rectangle.stack",
+                                        title: "What If?",
+                                        subtitle: "Explore alternate realities",
+                                        gradientColors: [Color(hex: "#A259FF"), Color(hex: "#FF006E")],
                                         size: .medium
                                     )
                                 }
                                 .buttonStyle(PlainButtonStyle())
                             }
                             
-                            // Row 3: Recap Videos and Quote Detector
+                            // Row 3: News and Quote Detector
                             HStack(spacing: 16) {
-                                NavigationLink(destination: SeriesRecapView()) {
+                                NavigationLink(destination: NewsReviewsView()) {
                                     CommunityHubCard(
-                                        icon: "play.rectangle.fill",
-                                        title: "Series Recaps",
-                                        subtitle: "Catch up quickly",
-                                        gradientColors: [Color(hex: "#EC4899"), Color(hex: "#BE185D")],
+                                        icon: "newspaper.fill",
+                                        title: "News",
+                                        subtitle: "Latest updates",
+                                        gradientColors: [Color(hex: "#3B82F6"), Color(hex: "#1E40AF")],
                                         size: .medium
                                     )
                                 }
@@ -123,25 +123,25 @@ struct CommunityHubView: View {
                                 .buttonStyle(PlainButtonStyle())
                             }
                             
-                            // Row 4: What If?
+                            // Row 4: Series Recaps and Movie Reviews
                             HStack(spacing: 16) {
-                                NavigationLink(destination: WhatIfView()) {
+                                NavigationLink(destination: SeriesRecapView()) {
                                     CommunityHubCard(
-                                        icon: "sparkles.rectangle.stack",
-                                        title: "What If?",
-                                        subtitle: "Explore alternate realities",
-                                        gradientColors: [Color(hex: "#A259FF"), Color(hex: "#FF006E")],
+                                        icon: "play.rectangle.fill",
+                                        title: "Series Recaps",
+                                        subtitle: "Catch up quickly",
+                                        gradientColors: [Color(hex: "#EC4899"), Color(hex: "#BE185D")],
                                         size: .medium
                                     )
                                 }
                                 .buttonStyle(PlainButtonStyle())
                                 
-                                NavigationLink(destination: MemesView()) {
+                                NavigationLink(destination: MovieReviewsView()) {
                                     CommunityHubCard(
-                                        icon: "face.smiling.fill",
-                                        title: "Memes",
-                                        subtitle: "AI memes from your shows",
-                                        gradientColors: [Color(hex: "#8B5CF6"), Color(hex: "#EC4899")],
+                                        icon: "play.circle.fill",
+                                        title: "Movie Reviews",
+                                        subtitle: "Curated video reviews",
+                                        gradientColors: [Color(hex: "#FF006E"), Color(hex: "#C0008B")],
                                         size: .medium
                                     )
                                 }
@@ -412,29 +412,6 @@ struct TrendingTopicCard: View {
 }
 
 // Placeholder views for navigation destinations
-struct CommunityChatView: View {
-    var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            
-            VStack {
-                Text("Community Chat")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(.white)
-                Text("Coming Soon")
-                    .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.6))
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 struct AIAssistantView: View {
     var body: some View {
         ZStack {
@@ -460,7 +437,6 @@ struct AIAssistantView: View {
 
 struct NewsReviewsView: View {
     @StateObject private var viewModel = CommunityNewsViewModel()
-    @StateObject private var videoReviewsViewModel = VideoReviewsViewModel()
     
     var body: some View {
         ZStack {
@@ -468,68 +444,22 @@ struct NewsReviewsView: View {
                 .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
-                tabBar
                 content
             }
             .padding(.horizontal, 20)
             .padding(.top, 16)
             .padding(.bottom, 24)
         }
-        .navigationTitle("Community Hub")
+        .navigationTitle("News")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await viewModel.loadArticles()
         }
     }
     
-    // MARK: - Tab Bar
-    private var tabBar: some View {
-        HStack(spacing: 12) {
-            tabButton(.news, label: "News")
-            tabButton(.videoReviews, label: "Video Reviews")
-        }
-    }
-    
-    private func tabButton(_ tab: CommunityNewsViewModel.Tab, label: String) -> some View {
-        Button {
-            viewModel.selectTab(tab)
-        } label: {
-            Text(label)
-                .font(.system(size: 14, weight: viewModel.selectedTab == tab ? .bold : .regular))
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 20)
-                .fill(Color.white.opacity(0.12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .opacity(viewModel.selectedTab == tab ? 1 : 0)
-                )
-        )
-    }
-    
     // MARK: - Content
     @ViewBuilder
     private var content: some View {
-        switch viewModel.selectedTab {
-        case .news:
-            newsContent
-        case .videoReviews:
-            videoReviewsContent
-        }
-    }
-    
-    @ViewBuilder
-    private var newsContent: some View {
         if viewModel.isLoading {
             Spacer()
             ProgressView()
@@ -568,121 +498,6 @@ struct NewsReviewsView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 40)
             }
-        }
-    }
-    
-    private var videoReviewsContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ZStack(alignment: .topLeading) {
-                VStack(spacing: 0) {
-                    TextField("Search movie title...", text: Binding(
-                        get: { videoReviewsViewModel.movieName },
-                        set: { videoReviewsViewModel.searchMovies(query: $0) }
-                    ))
-                    .foregroundColor(.white)
-                    .padding()
-                    .background(Color.white.opacity(0.12))
-                    .cornerRadius(16)
-                    .submitLabel(.search)
-                    .onSubmit {
-                        Task { await videoReviewsViewModel.search() }
-                    }
-                    
-                    if !videoReviewsViewModel.movieSearchResults.isEmpty {
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 0) {
-                                ForEach(videoReviewsViewModel.movieSearchResults) { movie in
-                                    Button {
-                                        videoReviewsViewModel.selectMovie(movie)
-                                    } label: {
-                                        HStack {
-                                            if let poster = movie.poster, let url = URL(string: poster) {
-                                                AsyncImage(url: url) { image in
-                                                    image.resizable()
-                                                } placeholder: {
-                                                    Color.gray
-                                                }
-                                                .frame(width: 40, height: 60)
-                                                .cornerRadius(4)
-                                            }
-                                            
-                                            Text(movie.name)
-                                                .foregroundColor(.white)
-                                                .padding(.vertical, 12)
-                                            
-                                            Spacer()
-                                        }
-                                        .padding(.horizontal)
-                                        .background(Color.black.opacity(0.9))
-                                    }
-                                    Divider().background(Color.white.opacity(0.2))
-                                }
-                            }
-                        }
-                        .frame(maxHeight: 200)
-                        .background(Color.black.opacity(0.9))
-                        .cornerRadius(12)
-                        .padding(.top, 4)
-                    }
-                }
-            }
-            .zIndex(1)
-            
-            Button {
-                Task { await videoReviewsViewModel.search() }
-            } label: {
-                Text("Search Reviews")
-                    .font(.system(size: 16, weight: .bold))
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(
-                        LinearGradient(
-                            colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .cornerRadius(16)
-            }
-            
-            Group {
-                if videoReviewsViewModel.isLoading {
-                    VStack {
-                        Spacer()
-                        ProgressView().tint(.white)
-                        Spacer()
-                    }
-                } else if let error = videoReviewsViewModel.errorMessage {
-                    VStack(spacing: 12) {
-                        Spacer()
-                        Text(error)
-                            .foregroundColor(.white)
-                            .multilineTextAlignment(.center)
-                        Button("Retry") {
-                            Task { await videoReviewsViewModel.search() }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Spacer()
-                    }
-                } else if videoReviewsViewModel.videos.isEmpty {
-                    Spacer()
-                    Text("Search for a movie to see curated video reviews.")
-                        .foregroundColor(.white.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                    Spacer()
-                } else {
-                    ScrollView(showsIndicators: false) {
-                        LazyVStack(spacing: 16) {
-                            ForEach(videoReviewsViewModel.videos) { video in
-                                YouTubeVideoCardView(video: video)
-                            }
-                        }
-                        .padding(.bottom, 40)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity)
         }
     }
     
@@ -754,6 +569,142 @@ struct NewsReviewsView: View {
     
     private func source(from link: String) -> String {
         URL(string: link)?.host ?? ""
+    }
+}
+
+struct MovieReviewsView: View {
+    @StateObject private var viewModel = VideoReviewsViewModel()
+    
+    var body: some View {
+        ZStack {
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
+            
+            VStack(alignment: .leading, spacing: 16) {
+                searchSection
+                content
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+        }
+        .navigationTitle("Movie Reviews")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+    
+    private var searchSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    TextField("Search movie title...", text: Binding(
+                        get: { viewModel.movieName },
+                        set: { viewModel.searchMovies(query: $0) }
+                    ))
+                    .foregroundColor(.white)
+                    .padding()
+                    .background(Color.white.opacity(0.12))
+                    .cornerRadius(16)
+                    .submitLabel(.search)
+                    .onSubmit {
+                        Task { await viewModel.search() }
+                    }
+                    
+                    if !viewModel.movieSearchResults.isEmpty {
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(viewModel.movieSearchResults) { movie in
+                                    Button {
+                                        viewModel.selectMovie(movie)
+                                    } label: {
+                                        HStack {
+                                            if let poster = movie.poster, let url = URL(string: poster) {
+                                                AsyncImage(url: url) { image in
+                                                    image.resizable()
+                                                } placeholder: {
+                                                    Color.gray
+                                                }
+                                                .frame(width: 40, height: 60)
+                                                .cornerRadius(4)
+                                            }
+                                            
+                                            Text(movie.name)
+                                                .foregroundColor(.white)
+                                                .padding(.vertical, 12)
+                                            
+                                            Spacer()
+                                        }
+                                        .padding(.horizontal)
+                                        .background(Color.black.opacity(0.9))
+                                    }
+                                    Divider().background(Color.white.opacity(0.2))
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 200)
+                        .background(Color.black.opacity(0.9))
+                        .cornerRadius(12)
+                        .padding(.top, 4)
+                    }
+                }
+            }
+            .zIndex(1)
+            
+            Button {
+                Task { await viewModel.search() }
+            } label: {
+                Text("Search Reviews")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        LinearGradient(
+                            colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(16)
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var content: some View {
+        if viewModel.isLoading {
+            VStack {
+                Spacer()
+                ProgressView().tint(.white)
+                Spacer()
+            }
+        } else if let error = viewModel.errorMessage {
+            VStack(spacing: 12) {
+                Spacer()
+                Text(error)
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                Button("Retry") {
+                    Task { await viewModel.search() }
+                }
+                .buttonStyle(.borderedProminent)
+                Spacer()
+            }
+        } else if viewModel.videos.isEmpty {
+            Spacer()
+            Text("Search for a movie to see curated video reviews.")
+                .foregroundColor(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Spacer()
+        } else {
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 16) {
+                    ForEach(viewModel.videos) { video in
+                        YouTubeVideoCardView(video: video)
+                    }
+                }
+                .padding(.bottom, 40)
+            }
+        }
     }
 }
 
