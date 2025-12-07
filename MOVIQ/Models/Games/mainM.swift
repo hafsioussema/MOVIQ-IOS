@@ -21,6 +21,15 @@ enum GameMode: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .emojiGuess:
+<<<<<<< HEAD
+            return "Guess the movie from emojis."
+        case .multiplayer:
+            return "Défis et quiz contre d'autres joueurs."
+        case .miniGames:
+            return "Mini-jeux cinématographiques."
+        case .visualQuiz:
+            return "Devine le film grâce aux images."
+=======
             return "Devine le film à partir des emojis"
         case .multiplayer:
             return "Compete with friends online."
@@ -28,6 +37,7 @@ enum GameMode: String, CaseIterable, Identifiable {
             return "Quick fun challenges."
         case .visualQuiz:
             return "Guess from images."
+>>>>>>> origin/main
         }
     }
     

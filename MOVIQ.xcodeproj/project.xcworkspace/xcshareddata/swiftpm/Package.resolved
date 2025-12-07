@@ -1,5 +1,9 @@
 {
+<<<<<<< HEAD
+  "originHash" : "2689f9e2586b55228eed3965e4be842c098dfc484978323bb9dc0de25d79665c",
+=======
   "originHash" : "edd957c44555923224baa239f130cf65ecf8c4874360da7ebf1f5410bc7329bf",
+>>>>>>> origin/main
   "pins" : [
     {
       "identity" : "lottie-spm",
@@ -9,6 +13,8 @@
         "revision" : "04f2fd18cc9404a0a0917265a449002674f24ec9",
         "version" : "4.5.2"
       }
+<<<<<<< HEAD
+=======
     },
     {
       "identity" : "socket.io-client-swift",
@@ -36,6 +42,7 @@
         "revision" : "0f9a98c58462686afc7d3a1355baf21f07e5d330",
         "version" : "2.0.4"
       }
+>>>>>>> origin/main
     }
   ],
   "version" : 3

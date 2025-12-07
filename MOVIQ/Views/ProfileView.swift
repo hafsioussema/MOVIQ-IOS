@@ -271,6 +271,16 @@ struct ProfileView: View {
                         }
 
                         // 🌍 Préférences et Paramètres
+<<<<<<< HEAD
+                        if hasPreferences {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("Preferences & Settings")
+                                    .font(.headline.bold())
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal)
+
+=======
                         VStack(alignment: .leading, spacing: 16) {
                             Text("Preferences & Settings")
                                 .font(.headline.bold())
@@ -289,6 +299,7 @@ struct ProfileView: View {
                             .padding(.horizontal)
                             
                             if hasPreferences {
+>>>>>>> origin/main
                                 if let country = appViewModel.userProfile?.country, !country.isEmpty {
                                     PremiumInfoRow(
                                         icon: "flag.fill",
@@ -384,8 +395,13 @@ struct ProfileView: View {
                                     .padding(.horizontal)
                                 }
                             }
+<<<<<<< HEAD
+                            .padding(.vertical, 8)
+                        }
+=======
                         }
                         .padding(.vertical, 8)
+>>>>>>> origin/main
 
                         // 🚪 Logout Button
                         Button {

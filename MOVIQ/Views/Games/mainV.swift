@@ -1,5 +1,14 @@
 import SwiftUI
 
+// Extension to chunk array into groups (matching Android's chunked function)
+extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        return stride(from: 0, to: count, by: size).map {
+            Array(self[$0..<Swift.min($0 + size, count)])
+        }
+    }
+}
+
 struct GamesView: View {
     @StateObject private var viewModel = GamesViewModel()
     @State private var animateTrophy = false
@@ -12,115 +21,117 @@ struct GamesView: View {
                     .ignoresSafeArea()
                 
                 VStack(spacing: 0) {
-                    // Top Bar with Title and Score
+                    // Top Bar - matching Android structure: Icon | Games | Ranking Button
                     HStack {
-                        HStack(spacing: 12) {
-                            Image(systemName: "gamecontroller.fill")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 40, height: 40)
-                                .foregroundColor(.white)
-                            
-                            Text("Games")
-                                .font(.system(size: 34, weight: .bold))
-                                .foregroundColor(.white)
-                        }
+                        // Left: Icon
+                        Image(systemName: "gamecontroller.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 60, height: 60)
+                            .foregroundColor(.white)
                         
                         Spacer()
                         
-                        // Score Circle Button
-                        Button(action: {
-                            viewModel.openRanking()
-                        }) {
+                        // Center: Games Text
+                        Text("Games")
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundColor(.white)
+                        
+                        Spacer()
+                        
+                        // Right: Floating Ranking Button - navigates to leaderboard (matching Android)
+                        NavigationLink(destination: RankingView(userId: AuthService.shared.getUserId())) {
                             ZStack {
                                 Circle()
-                                    .fill(Color.white.opacity(0.2))
+                                    .fill(Color.white.opacity(0.15))
                                     .frame(width: 56, height: 56)
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                            .stroke(Color.white.opacity(0.35), lineWidth: 2)
                                     )
                                 
                                 Image(systemName: "trophy.fill")
-                                    .font(.system(size: 24))
+                                    .font(.system(size: 28))
                                     .foregroundColor(.yellow)
                             }
+                            .scaleEffect(animateTrophy ? 1.08 : 0.92)
+                            .animation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true), value: animateTrophy)
                         }
-                        .scaleEffect(animateTrophy ? 1.1 : 1.0)
-                        .animation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true), value: animateTrophy)
+                        .buttonStyle(PlainButtonStyle())
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 12)
-                    .padding(.bottom, 32)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 40)
                     
+                    // Spacer matching Android's 160dp
                     Spacer()
+                        .frame(height: 160)
                     
-                    // GRID - Centered
-                    LazyVGrid(
-                        columns: [GridItem(.flexible()), GridItem(.flexible())],
-                        spacing: 30
-                    ) {
-                        ForEach(viewModel.modes) { mode in
-                            ZStack {
-                                // CARD
-                                GameModeCard(mode: mode) {
-                                    viewModel.select(mode: mode)
+                    // Categories in rows of 2 - matching Android structure
+                    VStack(spacing: 20) {
+                        ForEach(Array(viewModel.modes.chunked(into: 2)), id: \.self) { row in
+                            HStack(spacing: 20) {
+                                ForEach(row) { mode in
+                                    ZStack {
+                                        // CARD
+                                        GameModeCard(mode: mode) {
+                                            viewModel.select(mode: mode)
+                                        }
+                                        
+                                        // Navigation Links
+                                        if mode == .emojiGuess {
+                                            NavigationLink(
+                                                destination: EmojiMovieGameStartView(),
+                                                tag: mode,
+                                                selection: $viewModel.selectedMode,
+                                                label: { EmptyView() }
+                                            )
+                                            .hidden()
+                                        }
+                                        
+                                        if mode == .visualQuiz {
+                                            NavigationLink(
+                                                destination: VisualQuizView(),
+                                                tag: mode,
+                                                selection: $viewModel.selectedMode,
+                                                label: { EmptyView() }
+                                            )
+                                            .hidden()
+                                        }
+                                        
+                                        if mode == .miniGames {
+                                            NavigationLink(
+                                                destination: MiniGamesView(),
+                                                tag: mode,
+                                                selection: $viewModel.selectedMode,
+                                                label: { EmptyView() }
+                                            )
+                                            .hidden()
+                                        }
+                                        
+                                        if mode == .multiplayer {
+                                            NavigationLink(
+                                                destination: MultiplayerSelectionView(),
+                                                tag: mode,
+                                                selection: $viewModel.selectedMode,
+                                                label: { EmptyView() }
+                                            )
+                                            .hidden()
+                                        }
+                                    }
+                                    .frame(height: 150)
                                 }
                                 
-                                // SOLO
-                                if mode == .emojiGuess {
-                                    NavigationLink(
-                                        destination: EmojiMovieGameStartView(),
-                                        tag: mode,
-                                        selection: $viewModel.selectedMode,
-                                        label: { EmptyView() }
-                                    )
-                                    .hidden()
-                                }
-                                
-                                // VISUAL QUIZ
-                                if mode == .visualQuiz {
-                                    NavigationLink(
-                                        destination: VisualQuizView(),
-                                        tag: mode,
-                                        selection: $viewModel.selectedMode,
-                                        label: { EmptyView() }
-                                    )
-                                    .hidden()
-                                }
-                                
-                                // MINI GAMES
-                                if mode == .miniGames {
-                                    NavigationLink(
-                                        destination: MiniGamesView(),
-                                        tag: mode,
-                                        selection: $viewModel.selectedMode,
-                                        label: { EmptyView() }
-                                    )
-                                    .hidden()
-                                }
-                                
-                                // MULTIPLAYER
-                                if mode == .multiplayer {
-                                    NavigationLink(
-                                        destination: LocalMultiplayerFlowView(),
-                                        tag: mode,
-                                        selection: $viewModel.selectedMode,
-                                        label: { EmptyView() }
-                                    )
-                                    .hidden()
+                                // Add spacer if only one item in row (matching Android)
+                                if row.count == 1 {
+                                    Spacer()
                                 }
                             }
-                            .frame(height: 200)
                         }
                     }
                     .padding(.horizontal, 20)
                     
                     Spacer()
                 }
-            }
-            .sheet(isPresented: $viewModel.showRanking) {
-                RankingView()
             }
             .onAppear {
                 animateTrophy = true
@@ -129,58 +140,46 @@ struct GamesView: View {
     }
 }
 
-// Your GameModeCard unchanged
+// GameModeCard matching Android's GameCard styling exactly
 struct GameModeCard: View {
     let mode: GameMode
     let action: () -> Void
-    @State private var isPressed = false
     
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 12) {
-                // Icon with special logo for Visual Quiz
-                if mode == .visualQuiz {
-                    Image(systemName: "film.stack.fill")
-                        .font(.system(size: 36))
-                        .foregroundColor(.white.opacity(0.9))
-                } else {
-                    Image(systemName: mode.icon)
-                        .font(.system(size: 36))
-                        .foregroundColor(.white.opacity(0.9))
-                }
-
-                Text(mode.title)
-                    .font(.title2)
-                    .fontWeight(.bold)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer()
+                
+                // Icon - matching Android's 30dp size
+                Image(systemName: mode.icon)
+                    .font(.system(size: 30))
                     .foregroundColor(.white)
                 
-                Text(mode.subtitle)
-                    .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.7))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                
                 Spacer()
+                
+                // Title and Description
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(mode.title)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    Text(mode.subtitle)
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.8))
+                }
             }
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
-                RoundedRectangle(cornerRadius: 20)
-                    .stroke(Color.purple.opacity(0.6), lineWidth: 2)
-                    .background(
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(Color.white.opacity(0.05))
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(Color(red: 164/255, green: 106/255, blue: 245/255).opacity(0.25))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 22)
+                            .stroke(Color.white.opacity(0.28), lineWidth: 1)
                     )
             )
-            .scaleEffect(isPressed ? 0.95 : 1.0)
-            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isPressed)
         }
         .buttonStyle(PlainButtonStyle())
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in isPressed = true }
-                .onEnded { _ in isPressed = false }
-        )
     }
 }
 

@@ -18,7 +18,10 @@ class PostDetailViewModel: ObservableObject {
     @Published var isAddingReply: Bool = false
     
     @Published var shouldScrollToNewComment: Bool = false
+<<<<<<< HEAD
+=======
     @Published var moderationError: String? = nil
+>>>>>>> origin/main
     
     init(post: Post) {
         self.post = post
@@ -90,6 +93,9 @@ class PostDetailViewModel: ObservableObject {
     func addComment(_ text: String) async {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         
+<<<<<<< HEAD
+        isLoading = true
+=======
         // Check content moderation
         do {
             let isSafe = try await ModerationService.shared.checkContent(text)
@@ -104,6 +110,7 @@ class PostDetailViewModel: ObservableObject {
         
         isLoading = true
         moderationError = nil
+>>>>>>> origin/main
         
         do {
             let newComment = try await FeedService.shared.createComment(postId: post.id, content: text)
@@ -197,6 +204,9 @@ class PostDetailViewModel: ObservableObject {
     func addReply(to commentId: String, content: String) async {
         guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         
+<<<<<<< HEAD
+        isAddingReply = true
+=======
         // Check content moderation
         do {
             let isSafe = try await ModerationService.shared.checkContent(content)
@@ -211,6 +221,7 @@ class PostDetailViewModel: ObservableObject {
         
         isAddingReply = true
         moderationError = nil
+>>>>>>> origin/main
         
         do {
             let newReply = try await FeedService.shared.createReply(commentId: commentId, content: content)

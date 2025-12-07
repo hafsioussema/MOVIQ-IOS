@@ -15,7 +15,11 @@ class RecommendationViewModel: NSObject, ObservableObject {
     @Published var selectedMood: String = "all"
     @Published var selectedDuration: Int? = nil
     
+<<<<<<< HEAD
+    private let apiBaseURL = "http://localhost:3000" // À adapter selon votre config
+=======
     private let apiBaseURL = AppConfig.baseURL
+>>>>>>> origin/main
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Get Personalized Recommendations
@@ -250,23 +254,39 @@ class RecommendationViewModel: NSObject, ObservableObject {
                     self?.errorMessage = error.localizedDescription
                     print("❌ Error fetching user profile: \(error.localizedDescription)")
                 }
+<<<<<<< HEAD
+            } receiveValue: { [weak self] profile in
+                self?.userProfile = profile
+                print("✅ Loaded user profile: \(profile.username)")
+                // Load personalized recommendations
+                self?.getPersonalizedRecommendations()
+=======
             }             receiveValue: { [weak self] profile in
                 self?.userProfile = profile
                 print("✅ Loaded user profile: \(profile.username)")
                 // Load personalized recommendations
                 self?.getPersonalizedRecommendations(limit: 20)
+>>>>>>> origin/main
             }
             .store(in: &cancellables)
     }
     
     // MARK: - Get Personalized Recommendations
+<<<<<<< HEAD
+    func getPersonalizedRecommendations() {
+=======
     func getPersonalizedRecommendations(limit: Int = 20) {
+>>>>>>> origin/main
         isPersonalizedLoading = true
         errorMessage = nil
         
         var urlComponents = URLComponents(string: "\(apiBaseURL)/api/recommendations/personalized/advanced")
         var queryItems: [URLQueryItem] = [
+<<<<<<< HEAD
+            URLQueryItem(name: "limit", value: "5")
+=======
             URLQueryItem(name: "limit", value: String(limit))
+>>>>>>> origin/main
         ]
         
         urlComponents?.queryItems = queryItems

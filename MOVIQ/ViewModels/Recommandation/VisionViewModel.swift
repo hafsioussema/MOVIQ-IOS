@@ -5,10 +5,15 @@ import UIKit
 class VisionViewModel: ObservableObject {
     @Published var suggestedMovies: [Movie] = []
     @Published var isLoading = false
+<<<<<<< HEAD
+    @Published var errorMessage: String?
+    @Published var analysisType: String = "ambiance"
+=======
     @Published var isLoadingMovies = false
     @Published var errorMessage: String?
     @Published var infoMessage: String? // Messages informatifs (non-erreurs)
     @Published var analysisType: String = "actor"
+>>>>>>> origin/main
     @Published var detectedItems: [String] = []
     @Published var confidence: Double = 0.0
     @Published var selectedImage: UIImage?
@@ -17,6 +22,46 @@ class VisionViewModel: ObservableObject {
     @Published var colorPalette: [String] = []
     @Published var mood: String = ""
     @Published var analysisText: String = ""
+<<<<<<< HEAD
+    
+    private let recommendationService = RecommendationService.shared
+    private var cancellables = Set<AnyCancellable>()
+    
+    let analysisTypes = ["ambiance", "actor", "movie"]
+    
+    // MARK: - Analyze Image
+    func analyzeImage(_ image: UIImage, analysisType: String = "ambiance") {
+        isLoading = true
+        errorMessage = nil
+        selectedImage = image
+        self.analysisType = analysisType
+        
+        guard let imageData = image.jpegData(compressionQuality: 0.8) else {
+            errorMessage = "Unable to compress image"
+            isLoading = false
+            return
+        }
+        
+        let base64Image = imageData.base64EncodedString()
+        
+        Task {
+            do {
+                let result = try await recommendationService.analyzeImage(
+                    imageData: base64Image,
+                    mimeType: "image/jpeg",
+                    description: nil,
+                    analysisType: analysisType
+                )
+                
+                DispatchQueue.main.async {
+                    self.analysisResult = result
+                    self.suggestedMovies = result.recommendedMovies
+                    self.detectedItems = result.detectedElements
+                    self.confidence = Double(result.confidence) / 100.0
+                    self.colorPalette = result.colorPalette
+                    self.mood = result.mood
+                    self.analysisText = result.analysisText
+=======
 
     // New Gemini properties
     @Published var detectedActorName: String?
@@ -171,6 +216,7 @@ class VisionViewModel: ObservableObject {
                     self.detectedActorName = result.description
                     self.detectedSubjects = result.subjects
                     self.analysisText = result.description ?? "No film subjects detected"
+>>>>>>> origin/main
                     self.isLoading = false
                 }
             } catch {
@@ -182,7 +228,11 @@ class VisionViewModel: ObservableObject {
         }
     }
     
+<<<<<<< HEAD
+    // MARK: - Get Analysis History
+=======
     // MARK: - History
+>>>>>>> origin/main
     func getAnalysisHistory() {
         isLoading = true
         errorMessage = nil
@@ -225,11 +275,19 @@ class VisionViewModel: ObservableObject {
         }
     }
     
+<<<<<<< HEAD
+    // MARK: - Get Confidence Percentage
+=======
     // MARK: - Confidence Formatting
+>>>>>>> origin/main
     func getConfidencePercentage() -> String {
         return String(format: "%.0f%%", confidence * 100)
     }
     
+<<<<<<< HEAD
+    // MARK: - Get Confidence Label
+=======
+>>>>>>> origin/main
     func getConfidenceLabel() -> String {
         if confidence > 0.8 {
             return "Very confident"
@@ -242,6 +300,8 @@ class VisionViewModel: ObservableObject {
         }
     }
     
+<<<<<<< HEAD
+=======
     // MARK: - Validate Film Detection
     func validateFilmDetection(actorName: String) {
         Task {
@@ -399,6 +459,7 @@ class VisionViewModel: ObservableObject {
         return Double(matchingWords) / Double(keyWords.count)
     }
     
+>>>>>>> origin/main
     // MARK: - Reset
     func reset() {
         selectedImage = nil
@@ -406,11 +467,16 @@ class VisionViewModel: ObservableObject {
         detectedItems.removeAll()
         confidence = 0.0
         errorMessage = nil
+<<<<<<< HEAD
+=======
         infoMessage = nil
+>>>>>>> origin/main
         analysisResult = nil
         colorPalette.removeAll()
         mood = ""
         analysisText = ""
+<<<<<<< HEAD
+=======
         detectedActorName = nil
         detectedSubjects.removeAll()
         showValidationPrompt = false
@@ -445,6 +511,7 @@ class VisionViewModel: ObservableObject {
         analysisType = type
         
         print("VisionViewModel: Analysis type changed to: \(type)")
+>>>>>>> origin/main
     }
 }
 
