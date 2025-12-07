@@ -146,8 +146,7 @@ class MemeViewModel: ObservableObject {
                 tone: tone
             )
             generateState = .success(meme)
-            myMemes.insert(meme, at: 0)
-            myMemesState = .success(myMemes, hasMore: true)
+            // Meme will be prepended by onChange handler in UI
         } catch {
             generateState = .error("Failed to generate meme")
         }
@@ -182,8 +181,7 @@ class MemeViewModel: ObservableObject {
             
             let meme = try await service.createManualMeme(request: request)
             generateState = .success(meme)
-            myMemes.insert(meme, at: 0)
-            myMemesState = .success(myMemes, hasMore: true)
+            // Meme will be prepended by onChange handler in UI
             
         } catch {
             print("Error creating manual meme: \(error)")
@@ -199,8 +197,7 @@ class MemeViewModel: ObservableObject {
         do {
             let meme = try await service.createManualMeme(request: request)
             generateState = .success(meme)
-            myMemes.insert(meme, at: 0)
-            myMemesState = .success(myMemes, hasMore: true)
+            // Meme will be prepended by onChange handler in UI
         } catch {
             generateState = .error("Failed to create meme")
         }
@@ -215,6 +212,28 @@ class MemeViewModel: ObservableObject {
     func shareMeme(_ memeId: String) {
         Task {
             _ = try? await service.shareMeme(memeId: memeId)
+        }
+    }
+    
+    func prependNewMeme(_ meme: Meme) {
+        // 1. Add to My Memes
+        if !myMemes.contains(where: { $0._id == meme._id }) {
+            myMemes.insert(meme, at: 0)
+            if case .success(_, let hasMore) = myMemesState {
+                myMemesState = .success(myMemes, hasMore: hasMore)
+            } else {
+                myMemesState = .success(myMemes, hasMore: true)
+            }
+        }
+        
+        // 2. Add to Community Memes (if public)
+        if meme.isPublic && !communityMemes.contains(where: { $0._id == meme._id }) {
+            communityMemes.insert(meme, at: 0)
+            if case .success(_, let hasMore) = communityState {
+                communityState = .success(communityMemes, hasMore: hasMore)
+            } else {
+                communityState = .success(communityMemes, hasMore: true)
+            }
         }
     }
     

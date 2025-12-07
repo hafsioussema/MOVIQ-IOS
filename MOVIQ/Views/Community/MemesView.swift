@@ -11,15 +11,17 @@ struct MemesView: View {
     @State private var showMemeEditor = false
     @State private var selectedTemplateForEditor: MemeTemplate?
     @State private var createMode: String? = nil
+    @State private var createdMemeId: String? // Track ID to prevent duplicate showing
     @State private var expandedMeme: Meme?
     @State private var searchQuery = ""
-    
+
     var body: some View {
         ZStack {
-            Color(hex: "#0A0A0F").ignoresSafeArea()
+            VideoBackgroundView(videoName: "background_video")
+                .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // Navigation Bar
+                // Header
                 HStack {
                     Button(action: { dismiss() }) {
                         Image(systemName: "chevron.left")
@@ -37,17 +39,17 @@ struct MemesView: View {
                     
                     Spacer()
                     
+                    // Invisible spacer for balance
                     Color.clear.frame(width: 44, height: 44)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 
                 // Tabs
-                Picker("", selection: $selectedTab) {
-                    Text("Community").tag(0)
-                    Text("My Memes").tag(1)
+                HStack(spacing: 12) {
+                    TabButton(title: "Community", isSelected: selectedTab == 0) { selectedTab = 0 }
+                    TabButton(title: "My Memes", isSelected: selectedTab == 1) { selectedTab = 1 }
                 }
-                .pickerStyle(.segmented)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
                 
@@ -190,9 +192,21 @@ struct MemesView: View {
         }
         .onChange(of: viewModel.generateState) { _, newState in
             if case .success(let meme) = newState {
-                // Show created meme fullscreen
-                expandedMeme = meme
-                // Meme is already prepended by ViewModel's generateAiMeme/uploadManualMeme
+                // Ensure we don't process the same meme twice if state bounces
+                guard meme._id != createdMemeId else { return }
+                createdMemeId = meme._id
+
+                // Prepend new meme to list
+                viewModel.prependNewMeme(meme)
+                
+                // Only show fullscreen for AI created memes
+                if createMode == "ai" {
+                    expandedMeme = meme
+                } else {
+                    // For manual, just refresh the list
+                    Task { await viewModel.loadMyMemes(refresh: true) }
+                }
+                
                 viewModel.resetGenerateState()
             }
         }
@@ -261,18 +275,6 @@ private struct FullscreenMemeViewer: View {
                 
                 // Actions
                 HStack(spacing: 60) {
-                    // Like
-                    VStack(spacing: 8) {
-                        Button(action: onLike) {
-                            Image(systemName: "heart.fill")
-                                .font(.system(size: 28))
-                                .foregroundColor(Color(hex: "#EC4899"))
-                        }
-                        Text("\(meme.likes)")
-                            .foregroundColor(.white)
-                            .font(.system(size: 12))
-                    }
-                    
                     // Share Image
                     VStack(spacing: 8) {
                         ShareLink(item: URL(string: meme.fullMemeUrl)!) {
@@ -280,7 +282,7 @@ private struct FullscreenMemeViewer: View {
                                 .font(.system(size: 28))
                                 .foregroundColor(.white)
                         }
-                        .simultaneousGesture(TapGesture().onEnded { onShare() })
+                        .simultaneousGesture(TapGesture().onEnded { _ in onShare() })
                         Text("Share")
                             .foregroundColor(.white)
                             .font(.system(size: 12))
@@ -357,6 +359,38 @@ private struct MemeGridView: View {
     }
 }
 
+// MARK: - Tab Button
+private struct TabButton: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 14, weight: isSelected ? .bold : .regular))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Color.white.opacity(0.12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(hex: "#8B5CF6"), Color(hex: "#EC4899")],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .opacity(isSelected ? 1 : 0)
+                )
+        )
+    }
+}
+
 // MARK: - Meme Card View
 private struct MemeCardView: View {
     let meme: Meme
@@ -380,41 +414,46 @@ private struct MemeCardView: View {
                 .clipped()
                 .clipShape(RoundedCorner(radius: 16, corners: [.topLeft, .topRight]))
                 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text(meme.title)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.white)
                         .lineLimit(1)
                     
                     HStack {
-                        Button(action: { onLike(meme._id) }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "heart.fill")
-                                    .font(.system(size: 12))
-                                    .foregroundColor(Color(hex: "#EC4899"))
-                                Text("\(meme.likes)")
-                                    .font(.system(size: 12))
-                                    .foregroundColor(.gray)
-                            }
-                        }
-                        
                         Spacer()
                         
                         ShareLink(item: URL(string: meme.fullMemeUrl)!) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 12))
-                                .foregroundColor(.gray)
+                            HStack(spacing: 6) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.system(size: 12))
+                                Text("Share")
+                                    .font(.system(size: 12, weight: .medium))
+                            }
+                            .foregroundColor(.white.opacity(0.9))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.white.opacity(0.1))
+                            .clipShape(Capsule())
                         }
                         .simultaneousGesture(TapGesture().onEnded { onShare(meme._id) })
                     }
                 }
                 .padding(12)
-                .background(Color(hex: "#12121A"))
-                .clipShape(RoundedCorner(radius: 16, corners: [.bottomLeft, .bottomRight]))
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .buttonStyle(PlainButtonStyle())
-        .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.06))
+        )
+        .overlay(
+             RoundedRectangle(cornerRadius: 16)
+                 .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.2), radius: 8, y: 4)
     }
 }
 

@@ -74,14 +74,20 @@ struct ManualMemeEditorView: View {
     @State private var showingTextEditor = false
     
     // Colors
-    let accentColor = Color(red: 0, green: 1, blue: 1)
-    let backgroundColor = Color(red: 0.04, green: 0.04, blue: 0.06)
-    let surfaceColor = Color(red: 0.1, green: 0.1, blue: 0.12)
+    // Colors
+    let accentColor = Color(hex: "#8B5CF6") // Purple from hub
+    let accentPink = Color(hex: "#EC4899")
     
     var body: some View {
         NavigationView {
             ZStack {
-                backgroundColor.edgesIgnoringSafeArea(.all)
+                // Background Gradient
+                LinearGradient(
+                    colors: [Color(hex: "#1C0B2E"), Color(hex: "#0A0514")],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .edgesIgnoringSafeArea(.all)
                 
                 VStack(spacing: 0) {
                     topBar
@@ -178,7 +184,13 @@ struct ManualMemeEditorView: View {
                 .foregroundColor(.black)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .background(accentColor)
+                .background(
+                    LinearGradient(
+                        colors: [accentColor, accentPink],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
                 .clipShape(Capsule())
             }
             .disabled(isSaving || loadedImage == nil)
@@ -260,7 +272,13 @@ struct ManualMemeEditorView: View {
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundColor(.white)
                                 .frame(width: 56, height: 56)
-                                .background(Color(hex: "#8B5CF6"))
+                                .background(
+                                    LinearGradient(
+                                        colors: [accentColor, accentPink],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
                                 .clipShape(Circle())
                                 .shadow(color: .black.opacity(0.3), radius: 8)
                         }
@@ -269,8 +287,12 @@ struct ManualMemeEditorView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(surfaceColor)
+            // Removed surfaceColor background to show gradient
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                 RoundedRectangle(cornerRadius: 12)
+                     .stroke(Color.white.opacity(0.1), lineWidth: 1)
+            )
             .contentShape(Rectangle())
             .onAppear {
                 canvasSize = geometry.size
@@ -326,7 +348,10 @@ struct ManualMemeEditorView: View {
             }
         }
         .padding(16)
-        .background(surfaceColor)
+        .background(
+            Color(hex: "#12121A").opacity(0.9)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+        )
     }
     
     private func colorPickerSection(for selectedItem: NormalizedTextItem) -> some View {
@@ -358,7 +383,7 @@ struct ManualMemeEditorView: View {
     }
     
     private func colorPickerRow(for selectedItem: NormalizedTextItem) -> some View {
-        let colors: [Color] = [.white, .black, .yellow, .red, .green, .blue, .purple, Color(red: 0, green: 1, blue: 1), .orange]
+        let colors: [Color] = [.white, .black, .yellow, .red, .green, .blue, .purple, Color(hex: "#8B5CF6"), .orange]
         
         return HStack(spacing: 8) {
             ForEach(colors, id: \.self) { color in
