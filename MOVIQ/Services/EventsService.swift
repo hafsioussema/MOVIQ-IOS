@@ -32,6 +32,9 @@ class EventsService {
             queryItems.append(URLQueryItem(name: "type", value: typeMap[type] ?? type.rawValue))
         }
         
+        // Cache busting
+        queryItems.append(URLQueryItem(name: "_t", value: "\(Date().timeIntervalSince1970)"))
+        
         if !queryItems.isEmpty {
             var components = URLComponents(string: baseURL)
             components?.queryItems = queryItems
@@ -64,7 +67,7 @@ class EventsService {
     
     // MARK: - Get Event Details
     func getEventDetails(_ eventId: String) async throws -> EventDetails {
-        let endpoint = "\(baseURL)/\(eventId)/details"
+        let endpoint = "\(baseURL)/\(eventId)/details?_t=\(Date().timeIntervalSince1970)"
         return try await makeRequest(endpoint: endpoint)
     }
     
@@ -129,6 +132,7 @@ class EventsService {
         }
         
         var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
@@ -148,13 +152,44 @@ class EventsService {
         }
         
         guard (200...299).contains(httpResponse.statusCode) else {
+            // Try to decode server error message
+            // Try to decode server error message
+            if let errorJson = try? JSONDecoder().decode(APIErrorResponse.self, from: data) {
+                // Throw a custom error with the server message
+                throw NSError(domain: "MOVIQ.APIError", code: httpResponse.statusCode, userInfo: [NSLocalizedDescriptionKey: errorJson.message])
+            }
+
             throw APIError.httpError(httpResponse.statusCode)
+        }
+        
+        // Handle empty response for Optional types
+        if data.isEmpty {
+            // Force strict type checking or just return nil decoding attempt ?
+            // Since we can't easily return nil here generically for T: Codable...
+            // We check if it's supposed to be empty.
+            // A simple empty JSON object might be valid for some, but "" is not valid JSON.
+            // If T is optional, we might want to allow it.
+            // Best hack for now: try to decode empty JSON if data is empty, or throw specific error?
+            // Actually, if data is empty, let's treat it as valid JSON "null" if we can,
+            // or return a new empty object if applicable?
+            // Safer: if empty, try to decode from "null" string
+            if let _ = T.self as? AnyOptional.Type {
+                 return try JSONDecoder().decode(T.self, from: "null".data(using: .utf8)!)
+            }
         }
         
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         
-        return try decoder.decode(T.self, from: data)
+        do {
+            return try decoder.decode(T.self, from: data)
+        } catch {
+            print("Decoding Error for \(T.self): \(error)")
+            if let jsonString = String(data: data, encoding: .utf8) {
+                print("Raw JSON response: \(jsonString)")
+            }
+            throw error
+        }
     }
 }
 
@@ -162,5 +197,20 @@ struct RefreshResult: Codable {
     let event: String
     let status: String
     let error: String?
+}
+
+// Check for optional type
+protocol AnyOptional {
+    static var wrappedType: Any.Type { get }
+}
+
+extension Optional: AnyOptional {
+    static var wrappedType: Any.Type {
+        return Wrapped.self
+    }
+}
+
+struct APIErrorResponse: Codable {
+    let message: String
 }
 
