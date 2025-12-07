@@ -510,24 +510,34 @@ struct ManualMemeEditorView: View {
                 let scaleFactor = targetSize.width / canvasSize.width
                 let fontSize = item.effectiveFontSize * scaleFactor
                 
-                let paragraphStyle = NSMutableParagraphStyle()
-                paragraphStyle.alignment = .center
+                // DRAWING: Two passes (Stroke then Fill) for perfect overlapping
                 
                 let font = UIFont.systemFont(ofSize: fontSize, weight: .bold)
-                
-                // Determine stroke color
                 let textUIColor = UIColor(item.color)
                 let strokeUIColor: UIColor = (textUIColor == .black) ? .white : .black
                 
-                let attributes: [NSAttributedString.Key: Any] = [
+                // Prepare attributes
+                let paragraphStyle = NSMutableParagraphStyle()
+                paragraphStyle.alignment = .center
+                
+                // 1. Stroke Attributes
+                let strokeAttributes: [NSAttributedString.Key: Any] = [
                     .font: font,
-                    .foregroundColor: textUIColor,
+                    .foregroundColor: UIColor.clear,
                     .strokeColor: strokeUIColor,
-                    .strokeWidth: -fontSize / 10,
+                    .strokeWidth: fontSize / 12, // Positive = Stroke Only
                     .paragraphStyle: paragraphStyle
                 ]
                 
-                let textSize = item.text.size(withAttributes: attributes)
+                // 2. Fill Attributes
+                let fillAttributes: [NSAttributedString.Key: Any] = [
+                    .font: font,
+                    .foregroundColor: textUIColor,
+                    .paragraphStyle: paragraphStyle
+                ]
+                
+                // Calculate Rect using Fill Attributes (Standard size)
+                let textSize = item.text.size(withAttributes: fillAttributes)
                 let textRect = CGRect(
                     x: x - textSize.width / 2,
                     y: y - textSize.height / 2,
@@ -540,7 +550,8 @@ struct ManualMemeEditorView: View {
                 context.cgContext.rotate(by: CGFloat(item.rotation) * .pi / 180)
                 context.cgContext.translateBy(x: -x, y: -y)
                 
-                item.text.draw(in: textRect, withAttributes: attributes)
+                item.text.draw(in: textRect, withAttributes: strokeAttributes)
+                item.text.draw(in: textRect, withAttributes: fillAttributes)
                 
                 context.cgContext.restoreGState()
             }
