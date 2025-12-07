@@ -12,6 +12,9 @@ enum EventType: String, Codable {
     case oscars = "Oscars"
     case goldenGlobes = "Golden Globes"
     case cesar = "César"
+    case cannes = "Festival de Cannes"
+    case venice = "Mostra de Venise"
+    case berlin = "Berlinale"
 }
 
 // MARK: - Category Type
