@@ -8,14 +8,7 @@ struct CommunityFeedView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
                 // Background gradient
-                LinearGradient(
-                    colors: [
-                        Color(hex: "#1C0B2E"),
-                        Color(hex: "#0A0514")
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+            VideoBackgroundView(videoName: "background_video")
                 .ignoresSafeArea()
 
                 ScrollViewReader { scrollProxy in
