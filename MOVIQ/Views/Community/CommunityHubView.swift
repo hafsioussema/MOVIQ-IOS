@@ -980,6 +980,14 @@ struct QuoteDetectorView: View {
 struct QuoteWebView: UIViewRepresentable {
     let url: URL
     
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+    
+    class Coordinator: NSObject {
+        var lastLoadedURL: URL?
+    }
+    
     func makeUIView(context: Context) -> WKWebView {
         let source = "var videos = document.getElementsByTagName('video'); for (var i = 0; i < videos.length; i++) { videos[i].setAttribute('playsinline', ''); videos[i].setAttribute('webkit-playsinline', ''); }"
         let userScript = WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
@@ -995,15 +1003,20 @@ struct QuoteWebView: UIViewRepresentable {
         webView.scrollView.isScrollEnabled = false
         webView.backgroundColor = .clear
         webView.isOpaque = false
+        
+        // Initial load
         let request = URLRequest(url: url)
         webView.load(request)
+        context.coordinator.lastLoadedURL = url
+        
         return webView
     }
     
     func updateUIView(_ uiView: WKWebView, context: Context) {
-        if uiView.url != url {
+        if context.coordinator.lastLoadedURL != url {
             let request = URLRequest(url: url)
             uiView.load(request)
+            context.coordinator.lastLoadedURL = url
         }
     }
 }
