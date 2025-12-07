@@ -12,6 +12,10 @@ enum EventType: String, Codable {
     case oscars = "Oscars"
     case goldenGlobes = "Golden Globes"
     case cesar = "César"
+    case cannes = "Festival de Cannes"
+    case venice = "Mostra de Venise"
+    case berlin = "Berlinale"
+    case other = "Autre"
 }
 
 // MARK: - Category Type
@@ -30,6 +34,7 @@ enum CategoryType: String, Codable {
 }
 
 // MARK: - Event
+
 struct Event: Codable, Identifiable {
     let id: String
     let type: EventType
@@ -62,9 +67,41 @@ struct Event: Codable, Identifiable {
         case totalParticipants
         case totalPredictions
     }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        edition = try container.decode(Int.self, forKey: .edition)
+        description = try container.decode(String.self, forKey: .description)
+        history = try container.decodeIfPresent(String.self, forKey: .history)
+        officialLink = try container.decodeIfPresent(String.self, forKey: .officialLink)
+        startDate = try container.decode(String.self, forKey: .startDate)
+        endDate = try container.decode(String.self, forKey: .endDate)
+        logoUrl = try container.decodeIfPresent(String.self, forKey: .logoUrl)
+        bannerUrl = try container.decodeIfPresent(String.self, forKey: .bannerUrl)
+        totalParticipants = try container.decode(Int.self, forKey: .totalParticipants)
+        totalPredictions = try container.decode(Int.self, forKey: .totalPredictions)
+        
+        // Robust Enum Decoding
+        if let typeString = try? container.decode(String.self, forKey: .type),
+           let eventType = EventType(rawValue: typeString) {
+            type = eventType
+        } else {
+            type = .other // Default fallback
+        }
+        
+        if let statusString = try? container.decode(String.self, forKey: .status),
+           let eventStatus = EventStatus(rawValue: statusString) {
+            status = eventStatus
+        } else {
+            status = nil
+        }
+    }
 }
 
 // MARK: - Award Category
+
 struct AwardCategory: Codable, Identifiable {
     let id: String
     let eventId: String
@@ -81,14 +118,66 @@ struct AwardCategory: Codable, Identifiable {
         case description
         case pointsValue
     }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        eventId = try container.decode(String.self, forKey: .eventId)
+        name = try container.decode(String.self, forKey: .name)
+        description = try container.decodeIfPresent(String.self, forKey: .description)
+        pointsValue = try container.decode(Int.self, forKey: .pointsValue)
+        
+        // Robust decoding for type
+        if let typeString = try? container.decode(String.self, forKey: .type),
+           let categoryType = CategoryType(rawValue: typeString) {
+            type = categoryType
+        } else {
+            type = .other
+        }
+    }
 }
 
 // MARK: - Event Movie Data
+
 struct EventMovieData: Codable {
     let id: String
     let title: String
     let posterUrl: String?
     let tmdbId: Int?
+    
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case posterUrl
+        case tmdbId
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // Handle id being string or int
+        if let idString = try? container.decode(String.self, forKey: .id) {
+            id = idString
+        } else if let idInt = try? container.decode(Int.self, forKey: .id) {
+            id = String(idInt)
+        } else {
+            id = UUID().uuidString
+        }
+        
+        // Fallback for title if missing (shouldn't happen given it's required in TS, but safe)
+        title = (try? container.decode(String.self, forKey: .title)) ?? "Unknown Title"
+        
+        posterUrl = try container.decodeIfPresent(String.self, forKey: .posterUrl)
+        
+        // Handle tmdbId being int or string
+        if let tmdbInt = try? container.decode(Int.self, forKey: .tmdbId) {
+            tmdbId = tmdbInt
+        } else if let tmdbString = try? container.decode(String.self, forKey: .tmdbId) {
+            tmdbId = Int(tmdbString)
+        } else {
+            tmdbId = nil
+        }
+    }
 }
 
 // MARK: - Award Nomination
@@ -111,6 +200,37 @@ struct AwardNomination: Codable, Identifiable {
         case movieData
         case isWinner
         case predictionCount
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        id = try container.decode(String.self, forKey: .id)
+        eventId = try container.decode(String.self, forKey: .eventId)
+        categoryId = try container.decode(String.self, forKey: .categoryId)
+        nomineeName = try container.decode(String.self, forKey: .nomineeName)
+        
+        // Robust optional decoding
+        movieId = try container.decodeIfPresent(String.self, forKey: .movieId)
+        // Extract movieData safely; if it fails, just set nil
+        movieData = try? container.decodeIfPresent(EventMovieData.self, forKey: .movieData)
+        
+        // Handle boolean or string for isWinner (just in case)
+        if let isWinnerBool = try? container.decode(Bool.self, forKey: .isWinner) {
+            isWinner = isWinnerBool
+        } else {
+            isWinner = false
+        }
+        
+        // Handle string or int for predictionCount
+        if let count = try? container.decode(Int.self, forKey: .predictionCount) {
+            predictionCount = count
+        } else if let countString = try? container.decode(String.self, forKey: .predictionCount),
+                  let count = Int(countString) {
+            predictionCount = count
+        } else {
+            predictionCount = 0
+        }
     }
 }
 
@@ -149,6 +269,24 @@ struct UserPredictions: Codable {
     let correctPredictions: Int
     let totalPredictions: Int
     let rank: Int
+    
+    enum CodingKeys: String, CodingKey {
+        case predictions
+        case totalPoints
+        case correctPredictions
+        case totalPredictions
+        case rank
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        predictions = try container.decode([Prediction].self, forKey: .predictions)
+        totalPoints = try container.decode(Int.self, forKey: .totalPoints)
+        correctPredictions = try container.decode(Int.self, forKey: .correctPredictions)
+        // Default missing fields to 0
+        totalPredictions = try container.decodeIfPresent(Int.self, forKey: .totalPredictions) ?? 0
+        rank = try container.decodeIfPresent(Int.self, forKey: .rank) ?? 0
+    }
 }
 
 // MARK: - User Event Participation

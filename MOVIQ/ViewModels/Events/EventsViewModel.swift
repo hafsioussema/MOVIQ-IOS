@@ -181,7 +181,8 @@ class EventsViewModel: ObservableObject {
                 // Reload predictions
                 await loadUserPredictions(eventId: eventId)
             } catch {
-                errorMessage = "Erreur lors de la prédiction: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
+                print("❌ Prediction Error: \(error)")
             }
             
             isMakingPrediction = false

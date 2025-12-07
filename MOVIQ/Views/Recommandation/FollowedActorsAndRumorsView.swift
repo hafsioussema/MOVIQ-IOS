@@ -25,143 +25,150 @@ struct FollowedActorsAndRumorsView: View {
     }
     
     var body: some View {
-        NavigationView {
-            ZStack {
-                // Animated gradient background
-                AnimatedGradientBackground()
-                    .ignoresSafeArea()
+        ZStack {
+            // Animated gradient background
+            AnimatedGradientBackground()
+                .ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                // Magical Header with animated tabs
+                AnimatedTabsHeader(
+                    selectedTab: $selectedTab,
+                    followedActorsCount: followedActors.count,
+                    rumorsCount: rumors.count,
+                    upcomingMoviesCount: upcomingMovies.count,
+                    savedRumorsCount: savedRumorsCount,
+                    onBackClick: { dismiss() }
+                )
                 
-                VStack(spacing: 0) {
-                    // Magical Header with animated tabs
-                    AnimatedTabsHeader(
-                        selectedTab: $selectedTab,
-                        followedActorsCount: followedActors.count,
-                        rumorsCount: rumors.count,
-                        upcomingMoviesCount: upcomingMovies.count,
-                        savedRumorsCount: savedRumorsCount,
-                        onBackClick: { dismiss() }
-                    )
-                    
-                    // Content with smooth transitions
-                    Group {
-                        switch selectedTab {
-                        case .actors:
-                            if followedActors.isEmpty {
-                                EmptyActorsState()
-                            } else {
-                                MagicalActorsView(
-                                    actors: followedActors,
-                                    onActorClick: { actor in
-                                        selectedActor = CastMember(
-                                            id: actor.id,
-                                            name: actor.name,
-                                            character: "",
-                                            profilePath: actor.profilePath
-                                        )
-                                        showActorDetail = true
-                                    },
-                                    onUnfollow: { actor in
-                                        FollowedActorsManager.shared.removeFollowedActor(actorId: actor.id)
-                                        loadFollowedActors()
-                                    }
-                                )
-                            }
-                        case .rumors:
-                            if isLoadingRumors {
-                                LoadingRumorsState()
-                            } else if rumors.isEmpty {
-                                EmptyRumorsState(hasActors: !followedActors.isEmpty)
-                            } else {
-                                MagicalRumorsFeed(
-                                    rumors: rumors,
-                                    onRumorClick: { rumor in
-                                        selectedRumor = rumor
-                                        showRumorDetail = true
-                                    },
-                                    onActorClick: { rumor in
-                                        selectedActor = CastMember(
-                                            id: rumor.actorId,
-                                            name: rumor.actorName,
-                                            character: "",
-                                            profilePath: rumor.actorProfileUrl?.replacingOccurrences(of: "https://image.tmdb.org/t/p/w185", with: "")
-                                        )
-                                        showActorDetail = true
-                                    }
-                                )
-                            }
-                        case .upcoming:
-                            if isLoadingUpcoming {
-                                LoadingUpcomingState()
-                            } else if upcomingMovies.isEmpty {
-                                EmptyUpcomingState()
-                            } else {
-                                MagicalUpcomingMoviesView(
-                                    movies: upcomingMovies,
-                                    onMovieClick: { movie in
-                                        selectedMovie = movie
-                                        showMovieDetail = true
-                                    }
-                                )
-                            }
+                // Content with smooth transitions
+                ZStack {
+                    switch selectedTab {
+                    case .actors:
+                        if followedActors.isEmpty {
+                            EmptyActorsState()
+                                .transition(.opacity)
+                        } else {
+                            MagicalActorsView(
+                                actors: followedActors,
+                                onActorClick: { actor in
+                                    selectedActor = CastMember(
+                                        id: actor.id,
+                                        name: actor.name,
+                                        character: "",
+                                        profilePath: actor.profilePath
+                                    )
+                                    showActorDetail = true
+                                },
+                                onUnfollow: { actor in
+                                    FollowedActorsManager.shared.removeFollowedActor(actorId: actor.id)
+                                    loadFollowedActors()
+                                }
+                            )
+                            .transition(.opacity)
+                        }
+                    case .rumors:
+                        if isLoadingRumors {
+                            LoadingRumorsState()
+                                .transition(.opacity)
+                        } else if rumors.isEmpty {
+                            EmptyRumorsState(hasActors: !followedActors.isEmpty)
+                                .transition(.opacity)
+                        } else {
+                            MagicalRumorsFeed(
+                                rumors: rumors,
+                                onRumorClick: { rumor in
+                                    selectedRumor = rumor
+                                    showRumorDetail = true
+                                },
+                                onActorClick: { rumor in
+                                    selectedActor = CastMember(
+                                        id: rumor.actorId,
+                                        name: rumor.actorName,
+                                        character: "",
+                                        profilePath: rumor.actorProfileUrl?.replacingOccurrences(of: "https://image.tmdb.org/t/p/w185", with: "")
+                                    )
+                                    showActorDetail = true
+                                }
+                            )
+                            .transition(.opacity)
+                        }
+                    case .upcoming:
+                        if isLoadingUpcoming {
+                            LoadingUpcomingState()
+                                .transition(.opacity)
+                        } else if upcomingMovies.isEmpty {
+                            EmptyUpcomingState()
+                                .transition(.opacity)
+                        } else {
+                            MagicalUpcomingMoviesView(
+                                movies: upcomingMovies,
+                                onMovieClick: { movie in
+                                    selectedMovie = movie
+                                    showMovieDetail = true
+                                }
+                            )
+                            .transition(.opacity)
                         }
                     }
-                    .transition(.opacity)
-                    .animation(.easeInOut, value: selectedTab)
                 }
+                .animation(.easeInOut(duration: 0.3), value: selectedTab)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .navigationBarHidden(true)
-            .task {
-                // First, sync local actors to backend (migrate existing data)
-                let localActors = FollowedActorsManager.shared.getFollowedActors()
-                if !localActors.isEmpty {
-                    print("📤 Found \(localActors.count) local actors, syncing to backend first...")
-                    await FollowedActorsManager.shared.syncToBackend()
-                }
-                
-                // Then, load from backend (this will merge with local)
-                do {
-                    let syncedActors = await FollowedActorsManager.shared.syncFromBackend()
-                    await MainActor.run {
-                        followedActors = syncedActors
-                        print("✅ Loaded \(followedActors.count) actors (from backend)")
-                    }
-                } catch {
-                    // If sync fails, use local cache
-                    print("⚠️ Backend sync failed, using local cache: \(error)")
-                    followedActors = FollowedActorsManager.shared.getFollowedActors()
-                }
-                
-                // Load saved rumors count
-                do {
-                    let saved = try await RecommendationService.shared.getSavedRumors()
-                    await MainActor.run {
-                        savedRumorsCount = saved.count
-                    }
-                } catch {
-                    print("⚠️ Failed to load saved rumors count: \(error)")
-                }
+        }
+        .navigationBarHidden(true)
+        .navigationBarBackButtonHidden(true)
+        .task {
+            // First, sync local actors to backend (migrate existing data)
+            let localActors = FollowedActorsManager.shared.getFollowedActors()
+            if !localActors.isEmpty {
+                print("📤 Found \(localActors.count) local actors, syncing to backend first...")
+                await FollowedActorsManager.shared.syncToBackend()
             }
-            .onChange(of: selectedTab) { newTab in
-                if newTab == .rumors && rumors.isEmpty && !followedActors.isEmpty {
-                    loadRumors()
-                } else if newTab == .upcoming && upcomingMovies.isEmpty {
-                    loadUpcomingMovies()
+            
+            // Then, load from backend (this will merge with local)
+            do {
+                let syncedActors = await FollowedActorsManager.shared.syncFromBackend()
+                await MainActor.run {
+                    followedActors = syncedActors
+                    print("✅ Loaded \(followedActors.count) actors (from backend)")
                 }
+            } catch {
+                // If sync fails, use local cache
+                print("⚠️ Backend sync failed, using local cache: \(error)")
+                followedActors = FollowedActorsManager.shared.getFollowedActors()
             }
-            .navigationDestination(isPresented: $showActorDetail) {
-                if let actor = selectedActor {
-                    ActorDetailView(actor: actor)
+            
+            // Load saved rumors count
+            do {
+                let saved = try await RecommendationService.shared.getSavedRumors()
+                await MainActor.run {
+                    savedRumorsCount = saved.count
                 }
+            } catch {
+                print("⚠️ Failed to load saved rumors count: \(error)")
             }
-            .navigationDestination(isPresented: $showRumorDetail) {
-                if let rumor = selectedRumor {
-                    ActorRumorDetailView(rumor: rumor)
-                }
+        }
+        .onChange(of: selectedTab) { newTab in
+            if newTab == .rumors && rumors.isEmpty && !followedActors.isEmpty {
+                loadRumors()
+            } else if newTab == .upcoming && upcomingMovies.isEmpty {
+                loadUpcomingMovies()
             }
-            .navigationDestination(isPresented: $showMovieDetail) {
-                if let movie = selectedMovie {
-                    MovieDetailView(movie: movie)
-                }
+        }
+        .navigationDestination(isPresented: $showActorDetail) {
+            if let actor = selectedActor {
+                ActorDetailView(actor: actor)
+            }
+        }
+        .navigationDestination(isPresented: $showRumorDetail) {
+            if let rumor = selectedRumor {
+                ActorRumorDetailView(rumor: rumor)
+            }
+        }
+        .navigationDestination(isPresented: $showMovieDetail) {
+            if let movie = selectedMovie {
+                MovieDetailView(movie: movie)
             }
         }
     }
@@ -886,6 +893,8 @@ struct MagicalRumorCard: View {
 struct EmptyActorsState: View {
     var body: some View {
         VStack(spacing: 24) {
+            Spacer()
+            
             ZStack {
                 Circle()
                     .fill(
@@ -915,6 +924,8 @@ struct EmptyActorsState: View {
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
                 .padding(.horizontal, 32)
+            
+            Spacer()
         }
     }
 }
@@ -924,6 +935,8 @@ struct EmptyRumorsState: View {
     
     var body: some View {
         VStack(spacing: 24) {
+            Spacer()
+            
             ZStack {
                 Circle()
                     .fill(
@@ -955,6 +968,8 @@ struct EmptyRumorsState: View {
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
                 .padding(.horizontal, 32)
+            
+            Spacer()
         }
     }
 }
@@ -990,6 +1005,8 @@ struct LoadingUpcomingState: View {
 struct EmptyUpcomingState: View {
     var body: some View {
         VStack(spacing: 24) {
+            Spacer()
+            
             ZStack {
                 Circle()
                     .fill(
@@ -1019,6 +1036,8 @@ struct EmptyUpcomingState: View {
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
                 .padding(.horizontal, 32)
+            
+            Spacer()
         }
     }
 }
