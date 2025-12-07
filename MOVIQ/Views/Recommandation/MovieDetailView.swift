@@ -1,0 +1,589 @@
+import SwiftUI
+import AVKit
+
+struct MovieDetailView: View {
+    let movie: Movie
+    @State private var isAnimating = false
+    @State private var selectedTab = 0
+    @State private var isFavorite = false
+    @State private var offsetY: CGFloat = 0
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var similarMoviesViewModel = SimilarMoviesViewModel()
+    @StateObject private var movieDetailsViewModel = MovieDetailsViewModel()
+    @StateObject private var watchlistViewModel = WatchlistViewModel()
+    @State private var displayMovie: Movie
+    @State private var showWatchlistSheet = false
+    
+    init(movie: Movie) {
+        self.movie = movie
+        _displayMovie = State(initialValue: movie)
+    }
+    
+    var body: some View {
+        ZStack(alignment: .top) {
+            // Dynamic gradient background
+            backgroundGradient
+                .ignoresSafeArea()
+            
+            // Back button
+            backButton
+                .zIndex(1)
+            
+            // Scrollable content
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    // Header with image
+                    headerImage
+                    
+                    // Main content
+                    VStack(alignment: .leading, spacing: 20) {
+                        // Title and information
+                        titleSection
+                        
+                        // Action buttons
+                        actionButtons
+                        
+                        // Tabs
+                        tabBar
+                        
+                        // Tab content
+                        tabContent
+                            .padding(.top, 10)
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 30)
+                    .background(Color.black)
+                    .cornerRadius(30, corners: [.topLeft, .topRight])
+                    .offset(y: -30)
+                }
+            }
+            .ignoresSafeArea(.all, edges: .top)
+        }
+        .navigationBarHidden(true)
+        .sheet(isPresented: $showWatchlistSheet) {
+            AddToWatchlistSheet(
+                movie: displayMovie,
+                watchlistViewModel: watchlistViewModel,
+                isPresented: $showWatchlistSheet
+            )
+        }
+        .onAppear {
+            withAnimation { isAnimating = true }
+            Task {
+                // Load full movie details with cast
+                await movieDetailsViewModel.loadMovieDetails(movieId: movie.id)
+                // Update displayMovie with full details if available
+                if let fullMovie = movieDetailsViewModel.movie {
+                    displayMovie = fullMovie
+                }
+                // Load similar movies
+                await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
+            }
+        }
+    }
+    
+    // MARK: - UI Components
+    
+    private var backgroundGradient: some View {
+        LinearGradient(
+            gradient: Gradient(colors: [
+                Color(hex: movie.dominantColor ?? "1A1A2E"),
+                .black
+            ]),
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+    
+    private var backButton: some View {
+        Button(action: { dismiss() }) {
+            Image(systemName: "chevron.left")
+                .font(.title2)
+                .foregroundColor(.white)
+                .padding(10)
+                .background(Circle().fill(Color.black.opacity(0.6)))
+                .padding(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 50)
+    }
+    
+    private var headerImage: some View {
+        GeometryReader { geometry in
+            let minY = geometry.frame(in: .global).minY
+            
+            AsyncImage(url: URL(string: movie.backdropUrl ?? "")) { phase in
+                if let image = phase.image {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: 500 + (minY > 0 ? minY : 0))
+                        .offset(y: minY > 0 ? -minY : 0)
+                        .opacity(Double(1) - min(1, max(0, minY / 200)))
+                } else {
+                    Color.gray.opacity(0.3)
+                }
+            }
+            .overlay(
+                LinearGradient(
+                    gradient: Gradient(colors: [.clear, .black.opacity(0.7), .black]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+        }
+        .frame(height: 500)
+    }
+    
+    private var titleSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+        Text(movie.title)
+            .font(.headline)
+            .foregroundColor(.white)
+            .lineLimit(2)              // ⬅️ empêche le texte de dépasser
+            .frame(height: 40)         // ⬅️ fixe la hauteur pour aligner les films
+
+            
+            HStack(spacing: 16) {
+                HStack(spacing: 4) {
+                    Image(systemName: "star.fill")
+                        .foregroundColor(.yellow)
+                    Text(String(format: "%.1f", movie.rating))
+                        .fontWeight(.semibold)
+                }
+                
+                Text("\(movie.duration) min")
+                
+                if let releaseDate = movie.releaseDate, let year = releaseDate.split(separator: "-").first {
+                    Text(year)
+                }
+            }
+            .foregroundColor(.white.opacity(0.9))
+            .font(.subheadline)
+            
+            // Genres
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(movie.genres.prefix(5), id: \.self) { genre in
+                        Text(genre)
+                            .font(.caption)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.white.opacity(0.2))
+                            .foregroundColor(.white)
+                            .cornerRadius(15)
+                    }
+                }
+            }
+        }
+    }
+    
+    private var actionButtons: some View {
+        HStack(spacing: 20) {
+            Button(action: { isFavorite.toggle() }) {
+                VStack(spacing: 8) {
+                    Image(systemName: isFavorite ? "heart.fill" : "heart")
+                        .font(.title2)
+                        .foregroundColor(isFavorite ? .red : .white)
+                    Text("Favorite")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
+            Button(action: {
+                Task {
+                    await watchlistViewModel.loadWatchlists()
+                    showWatchlistSheet = true
+                }
+            }) {
+                VStack(spacing: 8) {
+                    Image(systemName: "plus")
+                        .font(.title2)
+                    Text("My List")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            
+            Button(action: { /* Share */ }) {
+                VStack(spacing: 8) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.title2)
+                    Text("Share")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+        }
+        .foregroundColor(.white)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical)
+        .background(Color.white.opacity(0.1))
+        .cornerRadius(15)
+    }
+    
+    private var tabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(["Synopsis", "Details", "Similar"], id: \.self) { tab in
+                Button(action: {
+                    withAnimation { selectedTab = ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ?? 0 }
+                }) {
+                    VStack(spacing: 8) {
+                        Text(tab)
+                            .font(.subheadline)
+                            .fontWeight(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .semibold : .regular)
+                            .foregroundColor(selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) ? .white : .white.opacity(0.7))
+                        
+                        if selectedTab == ["Synopsis", "Details", "Similar"].firstIndex(of: tab) {
+                            Capsule()
+                                .fill(Color.white)
+                                .frame(height: 3)
+                                .matchedGeometryEffect(id: "tab", in: Namespace().wrappedValue)
+                        } else {
+                            Capsule()
+                                .fill(Color.clear)
+                                .frame(height: 3)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .padding(.vertical, 10)
+    }
+    
+    @ViewBuilder
+    private var tabContent: some View {
+        switch selectedTab {
+        case 0: // Synopsis
+            VStack(alignment: .leading, spacing: 15) {
+                Text("Synopsis")
+                    .font(.title3)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                
+                Text(displayMovie.overview)
+                    .foregroundColor(.white.opacity(0.9))
+                    .lineSpacing(6)
+                
+                // Cast
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Cast")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                    
+                    if let cast = displayMovie.cast, !cast.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(cast.prefix(6), id: \.id) { member in
+                                    NavigationLink(destination: ActorDetailView(actor: member)) {
+                                    VStack(alignment: .center, spacing: 12) {
+                                        // Profile Image
+                                        if let profileUrl = member.profileUrl, let url = URL(string: profileUrl) {
+                                            AsyncImage(url: url) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                        .frame(width: 90, height: 90)
+                                                        .clipShape(Circle())
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                                .frame(width: 90, height: 90)
+                                                        )
+                                                case .empty:
+                                                    Circle()
+                                                        .fill(Color(hex: member.backgroundColor))
+                                                        .frame(width: 90, height: 90)
+                                                        .overlay(
+                                                            Text(member.initials)
+                                                                .font(.system(size: 28, weight: .bold))
+                                                                .foregroundColor(.white)
+                                                        )
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                                .frame(width: 90, height: 90)
+                                                        )
+                                                default:
+                                                    Circle()
+                                                        .fill(Color(hex: member.backgroundColor))
+                                                        .frame(width: 90, height: 90)
+                                                        .overlay(
+                                                            Text(member.initials)
+                                                                .font(.system(size: 28, weight: .bold))
+                                                                .foregroundColor(.white)
+                                                        )
+                                                        .overlay(
+                                                            Circle()
+                                                                .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                                .frame(width: 90, height: 90)
+                                                        )
+                                                }
+                                            }
+                                        } else {
+                                            Circle()
+                                                .fill(Color(hex: member.backgroundColor))
+                                                .frame(width: 90, height: 90)
+                                                .overlay(
+                                                    Text(member.initials)
+                                                        .font(.system(size: 28, weight: .bold))
+                                                        .foregroundColor(.white)
+                                                )
+                                                .overlay(
+                                                    Circle()
+                                                        .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                                        .frame(width: 90, height: 90)
+                                                )
+                                        }
+                                        
+                                        // Actor Name
+                                        Text(member.name)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: 130)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        
+                                        // Character Name
+                                        Text(member.character)
+                                            .font(.system(size: 11, weight: .regular))
+                                            .foregroundColor(.white.opacity(0.7))
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: 130)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .frame(minWidth: 140)
+                                    }
+                                    .buttonStyle(PlainButtonStyle())
+                                }
+                            }
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 10)
+                        }
+                    } else {
+                        Text("No cast information available")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.6))
+                            .padding(.vertical, 10)
+                    }
+                }
+                .padding(.top, 10)
+            }
+            .transition(.opacity)
+            
+        case 1: // Details
+            VStack(alignment: .leading, spacing: 15) {
+                if let releaseDate = movie.releaseDate {
+                    DetailRow(icon: "calendar", title: "Release Date", value: releaseDate)
+                }
+                if let duration = movie.duration {
+                    DetailRow(icon: "clock", title: "Duration", value: "\(duration) minutes")
+                }
+                DetailRow(icon: "film", title: "Genre", value: movie.genres.joined(separator: ", "))
+                if let language = movie.originalLanguage {
+                    DetailRow(icon: "globe", title: "Original Language", value: language.uppercased())
+                }
+                DetailRow(icon: "star.fill", title: "Average Rating", value: String(format: "%.1f/10", movie.rating))
+                
+                if let budget = movie.budget, budget > 0 {
+                    DetailRow(icon: "dollarsign.circle", title: "Budget", value: "$\(budget.formatted())")
+                }
+                
+                if let revenue = movie.revenue, revenue > 0 {
+                    DetailRow(icon: "chart.bar", title: "Revenue", value: "$\(revenue.formatted())")
+                }
+            }
+            .transition(.opacity)
+            
+        default: // Similar
+            VStack(alignment: .leading, spacing: 15) {
+                Text("Similar Movies")
+                    .font(.title3)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                
+                if similarMoviesViewModel.isLoading {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                            .tint(.white)
+                        Spacer()
+                    }
+                    .frame(height: 200)
+                } else if let errorMessage = similarMoviesViewModel.errorMessage {
+                    VStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle")
+                            .font(.title)
+                            .foregroundColor(.red)
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else if similarMoviesViewModel.similarMovies.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "film")
+                            .font(.title)
+                            .foregroundColor(.white.opacity(0.5))
+                        Text("No similar movies found")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.8))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 15) {
+                            ForEach(similarMoviesViewModel.similarMovies, id: \.id) { similarMovie in
+                                NavigationLink(destination: MovieDetailView(movie: similarMovie)) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        // Poster
+                                        if let posterUrl = similarMovie.posterUrl, let url = URL(string: posterUrl) {
+                                            AsyncImage(url: url) { phase in
+                                                switch phase {
+                                                case .success(let image):
+                                                    image
+                                                        .resizable()
+                                                        .scaledToFill()
+                                                        .frame(width: 120, height: 180)
+                                                        .cornerRadius(10)
+                                                        .clipped()
+                                                case .empty:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(
+                                                            ProgressView()
+                                                                .tint(.white.opacity(0.5))
+                                                        )
+                                                default:
+                                                    RoundedRectangle(cornerRadius: 10)
+                                                        .fill(Color.gray.opacity(0.3))
+                                                        .frame(width: 120, height: 180)
+                                                        .overlay(
+                                                            Image(systemName: "film")
+                                                                .font(.title2)
+                                                                .foregroundColor(.white.opacity(0.5))
+                                                        )
+                                                }
+                                            }
+                                        } else {
+                                            RoundedRectangle(cornerRadius: 10)
+                                                .fill(Color.gray.opacity(0.3))
+                                                .frame(width: 120, height: 180)
+                                                .overlay(
+                                                    Image(systemName: "film")
+                                                        .font(.title2)
+                                                        .foregroundColor(.white.opacity(0.5))
+                                                )
+                                        }
+                                        
+                                        // Title
+                                        Text(movie.title)
+                                            .font(.headline)
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)              // ⬅️ empêche le texte de dépasser
+                                            .frame(height: 40)         // ⬅️ fixe la hauteur pour aligner les films
+
+                                        
+                                        // Rating
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "star.fill")
+                                                .font(.caption2)
+                                                .foregroundColor(.yellow)
+                                            Text(String(format: "%.1f", similarMovie.rating))
+                                                .font(.caption2)
+                                                .fontWeight(.semibold)
+                                                .foregroundColor(.white.opacity(0.9))
+                                        }
+                                    }
+                                    .frame(width: 120)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .transition(.opacity)
+        }
+    }
+}
+
+// View for a detail row
+struct DetailRow: View {
+    let icon: String
+    let title: String
+    let value: String
+    
+    var body: some View {
+        HStack(alignment: .top, spacing: 15) {
+            Image(systemName: icon)
+                .frame(width: 24)
+                .foregroundColor(.white.opacity(0.7))
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundColor(.white.opacity(0.7))
+                
+                Text(value)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .foregroundColor(.white)
+            }
+            
+            Spacer()
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// Extension for rounding specific corners
+extension View {
+    func cornerRadius(_ radius: CGFloat, corners: UIRectCorner) -> some View {
+        clipShape(RoundedCorner(radius: radius, corners: corners))
+    }
+}
+
+struct RoundedCorner: Shape {
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
+    
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(
+            roundedRect: rect,
+            byRoundingCorners: corners,
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
+        return Path(path.cgPath)
+    }
+}
+
+// Preview
+struct MovieDetailView_Previews: PreviewProvider {
+    static var previews: some View {
+        MovieDetailView(movie: Movie(
+            id: "1",
+            title: "Inception",
+            overview: "Dom Cobb is an experienced thief, the best in the dangerous art of extraction: his specialty is to appropriate the most precious secrets of an individual, buried deep within their subconscious, while they dream.",
+            genres: ["Science-Fiction", "Action", "Thriller", "Adventure"],
+            duration: 148,
+            releaseDate: "2010-07-15",
+            posterPath: "/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
+            backdropPath: "/s3TBrRGBYiavz000C1HetQbzqhg.jpg",
+            rating: 8.4,
+            budget: 160000000,
+            revenue: 836836967,
+            originalLanguage: "en"
+        ))
+        .preferredColorScheme(.dark)
+    }
+}
