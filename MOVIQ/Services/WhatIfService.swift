@@ -28,8 +28,40 @@ class WhatIfService {
         )
     }
     
+    // MARK: - Fetch Saved Stories
+    func fetchSavedStories() async throws -> [SavedScenario] {
+        do {
+            let stories: [SavedScenario] = try await APIService.shared.makeRequest(
+                endpoint: "/whatif/stories",
+                method: "GET"
+            )
+            print("✅ Fetched \(stories.count) saved stories")
+            return stories
+        } catch {
+            print("❌ Error fetching saved stories: \(error)")
+            // To debug decoding errors specifically, we might need a custom decoding attempt here if APIService hides it
+            // checking decoding error details:
+            if let decodingError = error as? DecodingError {
+                switch decodingError {
+                case .keyNotFound(let key, let context):
+                    print("❌ Key not found: \(key) in \(context.codingPath)")
+                case .typeMismatch(let type, let context):
+                    print("❌ Type mismatch: \(type) in \(context.codingPath)")
+                case .valueNotFound(let type, let context):
+                    print("❌ Value not found: \(type) in \(context.codingPath)")
+                case .dataCorrupted(let context):
+                    print("❌ Data corrupted: \(context)")
+                @unknown default:
+                    print("❌ Unknown decoding error")
+                }
+            }
+            throw error
+        }
+    }
+
     // MARK: - Fetch Text from URL (for TTS)
     func fetchNarrationText(from url: String) async throws -> String {
+        // ... (existing implementation)
         guard let textUrl = URL(string: url) else {
             throw APIError.invalidURL
         }

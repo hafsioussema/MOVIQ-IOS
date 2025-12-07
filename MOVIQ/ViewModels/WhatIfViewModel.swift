@@ -2,17 +2,35 @@ import Foundation
 import AVFoundation
 import Combine
 
-enum WhatIfState {
+enum WhatIfState: Equatable {
     case idle
     case loading
     case success(WhatIfResponse)
     case error(String)
+    
+    static func == (lhs: WhatIfState, rhs: WhatIfState) -> Bool {
+        switch (lhs, rhs) {
+        case (.idle, .idle), (.loading, .loading):
+            return true
+        case (.success(let lhsResponse), .success(let rhsResponse)):
+            return lhsResponse.id == rhsResponse.id
+        case (.error(let lhsMessage), .error(let rhsMessage)):
+            return lhsMessage == rhsMessage
+        default:
+            return false
+        }
+    }
 }
 
 enum AudioPlaybackState {
     case idle
     case playingNarration
     case playingPreview(String) // choiceId
+}
+
+enum WhatIfTab {
+    case create
+    case saved
 }
 
 @MainActor
@@ -23,6 +41,8 @@ class WhatIfViewModel: ObservableObject {
     @Published var whatIfPrompt: String = ""
     @Published var audioState: AudioPlaybackState = .idle
     @Published var storyHistory: [WhatIfResponse] = []
+    @Published var stories: [SavedScenario] = []
+    @Published var currentTab: WhatIfTab = .create
     
     // MARK: - Private Properties
     private let service = WhatIfService.shared
@@ -54,7 +74,8 @@ class WhatIfViewModel: ObservableObject {
     }
     
     func chooseOption(_ choice: WhatIfChoice) {
-        guard case .success(let currentResponse) = state else { return }
+        guard case .success(let currentResponse) = state,
+              let choiceId = choice.id else { return }
         
         Task {
             state = .loading
@@ -63,7 +84,7 @@ class WhatIfViewModel: ObservableObject {
             do {
                 let response = try await service.continueStory(
                     whatIfId: currentResponse.whatIfId,
-                    chosenId: choice.id
+                    chosenId: choiceId
                 )
                 storyHistory.append(response)
                 state = .success(response)
@@ -73,6 +94,28 @@ class WhatIfViewModel: ObservableObject {
                 state = .error("Failed to continue story. Please try again.")
                 print("❌ What-If continuation error: \(error)")
             }
+        }
+    }
+    
+    func fetchStories() {
+        Task {
+            do {
+                stories = try await service.fetchSavedStories()
+            } catch {
+                print("❌ Failed to fetch stories: \(error)")
+            }
+        }
+    }
+    
+    func resumeStory(_ story: SavedScenario) {
+        if let response = story.lastResponse {
+            state = .success(response)
+            storyHistory = [response]
+        } else {
+            // Fallback if lastResponse is missing - maybe fetch details or error
+            // For now, let's treat it as error or just ignore
+            print("⚠️ Story has no last response to resume from")
+            // Optionally fetch full story details from a new endpoint `GET /whatif/:id` if we implemented it
         }
     }
     
@@ -97,10 +140,13 @@ class WhatIfViewModel: ObservableObject {
     }
     
     func playChoicePreview(_ choice: WhatIfChoice) {
-        stopAudio()
-        audioState = .playingPreview(choice.id)
+        guard let choiceId = choice.id,
+              let previewLine = choice.previewLine else { return }
         
-        speak(text: choice.previewLine) {
+        stopAudio()
+        audioState = .playingPreview(choiceId)
+        
+        speak(text: previewLine) {
             self.audioState = .idle
         }
     }

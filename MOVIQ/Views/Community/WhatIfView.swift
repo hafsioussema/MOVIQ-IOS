@@ -44,10 +44,30 @@ struct WhatIfView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 
+                // Tab Picker
+                if viewModel.state == .idle {
+                    Picker("Tab", selection: $viewModel.currentTab) {
+                        Text("Create").tag(WhatIfTab.create)
+                        Text("Saved").tag(WhatIfTab.saved)
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 10)
+                    .onChange(of: viewModel.currentTab) {
+                        if viewModel.currentTab == .saved {
+                            viewModel.fetchStories()
+                        }
+                    }
+                }
+                
                 // Content
                 switch viewModel.state {
                 case .idle:
-                    InputView(viewModel: viewModel)
+                    if viewModel.currentTab == .create {
+                        InputView(viewModel: viewModel)
+                    } else {
+                        SavedStoriesView(viewModel: viewModel)
+                    }
                 case .loading:
                     WhatIfLoadingView()
                 case .success(let response):
@@ -58,6 +78,56 @@ struct WhatIfView: View {
             }
         }
         .navigationBarHidden(true)
+    }
+}
+
+// MARK: - Saved Stories View
+struct SavedStoriesView: View {
+    @ObservedObject var viewModel: WhatIfViewModel
+    
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                if viewModel.stories.isEmpty {
+                    VStack(spacing: 16) {
+                        Spacer().frame(height: 50)
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 48))
+                            .foregroundColor(.white.opacity(0.3))
+                        Text("No saved stories yet")
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                } else {
+                    ForEach(viewModel.stories) { story in
+                        Button(action: { viewModel.resumeStory(story) }) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(story.showName)
+                                        .font(.caption)
+                                        .foregroundColor(Color(hex: "#A259FF"))
+                                    Text(story.title)
+                                        .font(.headline)
+                                        .foregroundColor(.white)
+                                    Text((story.isEnded ?? false) ? "Completed" : "In Progress")
+                                        .font(.caption2)
+                                        .foregroundColor(.white.opacity(0.5))
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill((story.isEnded ?? false) ? Color.green.opacity(0.2) : Color.blue.opacity(0.2)))
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.white.opacity(0.3))
+                            }
+                            .padding()
+                            .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: "#12121A")))
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .onAppear { viewModel.fetchStories() }
     }
 }
 
@@ -315,13 +385,33 @@ struct StoryView: View {
                 // Scene Card with Audio Controls
                 SceneCard(viewModel: viewModel, response: response)
                 
-                // Choices
-                Text("Choose your path:")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.white.opacity(0.6))
-                
-                ForEach(Array(response.choices.enumerated()), id: \.element.id) { index, choice in
-                    ChoiceCard(viewModel: viewModel, choice: choice, index: index)
+                // Choices or The End
+                if let isEnded = response.isEnded, isEnded {
+                    VStack(spacing: 20) {
+                        Text("THE END")
+                            .font(.system(size: 32, weight: .black))
+                            .foregroundColor(.white)
+                            .padding(.top, 20)
+                            
+                        Button(action: { viewModel.reset() }) {
+                            Text("Start New Story")
+                                .fontWeight(.bold)
+                                .foregroundColor(.white)
+                                .padding()
+                                .frame(maxWidth: .infinity)
+                                .background(Color(hex: "#A259FF"))
+                                .cornerRadius(16)
+                        }
+                    }
+                } else {
+                    Text("Choose your path:")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(.white.opacity(0.6))
+                    if let choices = response.choices, !choices.isEmpty {
+                        ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
+                            ChoiceCard(viewModel: viewModel, choice: choice, index: index)
+                        }
+                    }
                 }
                 
                 Spacer(minLength: 100)
@@ -444,42 +534,30 @@ struct ChoiceCard: View {
                             )
                         )
                     
-                    Text(choice.text)
+                    Text(choice.text ?? "Unknown Choice")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(.white)
                         .multilineTextAlignment(.leading)
                     
-                    Spacer()
-                    
-                    // Preview Button
-                    Button(action: { viewModel.playChoicePreview(choice) }) {
-                        Image(systemName: isPreviewPlaying ? "speaker.wave.2.fill" : "play.fill")
-                            .foregroundColor(.white)
-                            .padding(8)
-                            .background(
-                                Circle().fill(
-                                    LinearGradient(
-                                        colors: isPreviewPlaying ? gradients[index] : gradients[index].map { $0.opacity(0.5) },
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                            )
+                }
+                
+                if let preview = choice.previewLine, !preview.isEmpty {
+                    Text("\"\(preview)\"")
+                        .font(.system(size: 13, weight: .regular))
+                        .italic()
+                        .foregroundColor(.white.opacity(0.7))
+                        .padding(.top, 4)
+                }
+                
+                if let consequence = choice.consequence, !consequence.isEmpty {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12))
+                        Text(consequence)
+                            .font(.system(size: 12))
                     }
+                    .foregroundColor(gradients[index][0])
                 }
-                
-                Text("\"\(choice.previewLine)\"")
-                    .font(.system(size: 13))
-                    .italic()
-                    .foregroundColor(.white.opacity(0.7))
-                
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 12))
-                    Text(choice.consequence)
-                        .font(.system(size: 12))
-                }
-                .foregroundColor(gradients[index][0])
             }
             .padding(16)
             .background(
