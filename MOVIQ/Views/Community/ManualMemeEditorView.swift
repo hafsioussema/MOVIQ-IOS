@@ -70,10 +70,8 @@ struct ManualMemeEditorView: View {
     @State private var lastDragTranslation: CGSize = .zero
     
     // Text editing
-    @State private var editingText = ""
-    @State private var showingTextEditor = false
+    // Removed editingText and showingTextEditor as we now edit inline
     
-    // Colors
     // Colors
     let accentColor = Color(hex: "#8B5CF6") // Purple from hub
     let accentPink = Color(hex: "#EC4899")
@@ -99,19 +97,7 @@ struct ManualMemeEditorView: View {
             }
             .navigationBarHidden(true)
             .onAppear { loadImage() }
-            .alert("Edit Text", isPresented: $showingTextEditor) {
-                TextField("Caption", text: $editingText)
-                Button("Done") {
-                    if let id = editingItemId,
-                       let index = textItems.firstIndex(where: { $0.id == id }) {
-                        textItems[index].text = editingText
-                    }
-                    editingItemId = nil
-                }
-                Button("Cancel", role: .cancel) {
-                    editingItemId = nil
-                }
-            }
+            // Removed Alert for inline editing
             .overlay(savingOverlay)
         }
     }
@@ -236,8 +222,10 @@ struct ManualMemeEditorView: View {
                         onStartEdit: {
                             selectedItemId = item.id
                             editingItemId = item.id
-                            editingText = item.text
-                            showingTextEditor = true
+                            // No longer set editingText or showingTextEditor
+                        },
+                        onTextChange: { newText in
+                            textItems[index].text = newText
                         },
                         onPositionChange: { dx, dy in
                             let currentPixel = normalizedToPixel(textItems[index].centerX, textItems[index].centerY)
@@ -319,8 +307,7 @@ struct ManualMemeEditorView: View {
             if distance <= hitRadius {
                 if selectedItemId == item.id {
                     editingItemId = item.id
-                    editingText = item.text
-                    showingTextEditor = true
+                    // showingTextEditor = true // Removed
                 } else {
                     selectedItemId = item.id
                     editingItemId = nil
@@ -480,6 +467,7 @@ struct ManualMemeEditorView: View {
     private func deselectAll() {
         selectedItemId = nil
         editingItemId = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
     
     // ========================================================================
@@ -606,6 +594,7 @@ struct DraggableTextItemView: View {
     let accentColor: Color
     let onSelect: () -> Void
     let onStartEdit: () -> Void
+    let onTextChange: (String) -> Void // New callback
     let onPositionChange: (CGFloat, CGFloat) -> Void
     let onScaleChange: (CGFloat) -> Void
     let onRotationChange: (Double) -> Void
@@ -629,8 +618,10 @@ struct DraggableTextItemView: View {
         .position(x: pixelX + dragOffset.width, y: pixelY + dragOffset.height)
         .scaleEffect(item.scale * gestureScale)
         .rotationEffect(.degrees(item.rotation) + gestureRotation)
+        .rotationEffect(.degrees(item.rotation) + gestureRotation)
         .zIndex(isSelected ? 1000 : 0)
-        .highPriorityGesture(dragGesture)
+        // Only enable drag if NOT editing to avoid conflict with text selection
+        .highPriorityGesture(isEditing ? nil : dragGesture)
         .simultaneousGesture(magnificationGesture)
         .simultaneousGesture(rotationGesture)
         .onTapGesture(count: 2) { onStartEdit() }
@@ -727,20 +718,39 @@ struct DraggableTextItemView: View {
         let strokeColor: Color = (item.color == .black) ? .white : .black
         
         return ZStack {
-            // Stroke layer
-            Text(item.text)
-                .font(.system(size: item.effectiveFontSize, weight: .black))
-                .foregroundColor(strokeColor)
-                .offset(x: 1.5, y: 1.5)
-            
-            // Fill layer
-            Text(item.text)
+            if isEditing {
+                // Inline Editor
+                TextField("", text: Binding(
+                    get: { item.text },
+                    set: { onTextChange($0) }
+                ))
                 .font(.system(size: item.effectiveFontSize, weight: .black))
                 .foregroundColor(item.color)
+                .multilineTextAlignment(.center)
+                .fixedSize() // Allow growing
+                .background(Color.black.opacity(0.5)) // Contrast for editing
+            } else {
+                // View Mode (Stroke + Fill)
+                ZStack {
+                    Text(item.text)
+                        .font(.system(size: item.effectiveFontSize, weight: .black))
+                        .foregroundColor(.clear)
+                        .overlay(
+                            Text(item.text)
+                                .font(.system(size: item.effectiveFontSize, weight: .black))
+                                .foregroundColor(strokeColor)
+                                .offset(x: 1.5, y: 1.5) // Simple shadow/stroke sim for preview
+                        )
+                    
+                    Text(item.text)
+                        .font(.system(size: item.effectiveFontSize, weight: .black))
+                        .foregroundColor(item.color)
+                }
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(isEditing ? Color.white.opacity(0.95) : Color.clear)
+        .background(isEditing ? Color.white.opacity(0.2) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .shadow(color: .black.opacity(isSelected ? 0.3 : 0.1), radius: isSelected ? 8 : 2)
     }
