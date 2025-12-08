@@ -12,7 +12,7 @@ struct LeaderboardEntryR: Codable, Identifiable {
     let lastPlayed: String
 }
 
-struct UserStats: Codable {
+struct GameUserStats: Codable {
     let userId: String
     let username: String?
     let totalScore: Int
@@ -114,7 +114,7 @@ class ScoreService {
         return try decoder.decode([LeaderboardEntryR].self, from: data)
     }
     
-    func getUserStats(userId: String) async throws -> UserStats? {
+    func getUserStats(userId: String) async throws -> GameUserStats? {
         guard let url = URL(string: "\(baseURL)/scores/stats/\(userId)") else {
             throw NSError(domain: "Invalid URL", code: -1)
         }
@@ -135,7 +135,7 @@ class ScoreService {
         }
         
         let decoder = JSONDecoder()
-        return try decoder.decode(UserStats.self, from: data)
+        return try decoder.decode(GameUserStats.self, from: data)
     }
     
     func getUserRank(userId: String, gameMode: String = "emoji-movie") async throws -> Int? {
