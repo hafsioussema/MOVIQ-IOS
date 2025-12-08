@@ -23,77 +23,61 @@ struct LocalMultiplayerSummaryView: View {
                         .font(.system(size: 26, weight: .bold))
                         .foregroundColor(.white)
                     
-                    Text("Rounds: \(viewModel.selectedRounds) • Players: \(viewModel.players.count)")
+                    Text("Rounds: \(viewModel.selectedRounds) • Groups: \(viewModel.groups.count)")
                         .font(.system(size: 14))
                         .foregroundColor(.white.opacity(0.8))
                     
-                    // Leaderboard
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Leaderboard")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(.white)
-                        
-                        VStack(spacing: 8) {
-                            ForEach(ranking, id: \.0) { name, score in
-                                PlayerScoreRow(
-                                    name: name,
-                                    score: score,
-                                    maxScore: viewModel.selectedRounds
-                                )
-                            }
-                        }
-                    }
-                    .padding(16)
-                    .background(
-                        RoundedRectangle(cornerRadius: 22)
-                            .fill(Color.white.opacity(0.08))
-                    )
-                    .padding(.horizontal, 20)
                 }
                 .padding(.top, 24)
                 .padding(.bottom, 20)
                 
-                // Scrollable Answers Section
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text("All Answers")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(.white)
-                        
-                        Spacer()
-                        
-                        Text("\(viewModel.history.count) total")
-                            .font(.system(size: 12))
-                            .foregroundColor(.white.opacity(0.6))
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 16)
-                    .padding(.bottom, 12)
-                    
-                    if viewModel.history.isEmpty {
-                        Text("No answers recorded")
-                            .font(.system(size: 14))
-                            .foregroundColor(.white.opacity(0.5))
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 40)
-                            .frame(height: 200)
+                // Podium Display
+                HStack(alignment: .bottom, spacing: 12) {
+                    // Left Column: 2nd Place (or Spacer if single player)
+                    if ranking.count >= 2 {
+                        PodiumPosition(
+                            place: 2,
+                            groupName: ranking[1].0,
+                            score: ranking[1].1,
+                            maxScore: viewModel.selectedRounds,
+                            color: viewModel.groups.first(where: { $0.name == ranking[1].0 })?.color ?? .gray,
+                            playerCount: viewModel.groups.first(where: { $0.name == ranking[1].0 })?.playerCount ?? 0,
+                            height: 120
+                        )
                     } else {
-                        ScrollView {
-                            VStack(spacing: 12) {
-                                ForEach(viewModel.history) { result in
-                                    AnswerResultCard(result: result)
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 16)
-                        }
+                        Spacer()
+                    }
+                    
+                    // Center Column: 1st Place
+                    if ranking.count >= 1 {
+                        PodiumPosition(
+                            place: 1,
+                            groupName: ranking[0].0,
+                            score: ranking[0].1,
+                            maxScore: viewModel.selectedRounds,
+                            color: viewModel.groups.first(where: { $0.name == ranking[0].0 })?.color ?? .gray,
+                            playerCount: viewModel.groups.first(where: { $0.name == ranking[0].0 })?.playerCount ?? 0,
+                            height: 160
+                        )
+                    }
+                    
+                    // Right Column: 3rd Place (or Spacer if single player)
+                    if ranking.count >= 3 {
+                        PodiumPosition(
+                            place: 3,
+                            groupName: ranking[2].0,
+                            score: ranking[2].1,
+                            maxScore: viewModel.selectedRounds,
+                            color: viewModel.groups.first(where: { $0.name == ranking[2].0 })?.color ?? .gray,
+                            playerCount: viewModel.groups.first(where: { $0.name == ranking[2].0 })?.playerCount ?? 0,
+                            height: 90
+                        )
+                    } else if ranking.count == 1 {
+                        Spacer()
                     }
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: 22)
-                        .fill(Color.white.opacity(0.08))
-                )
                 .padding(.horizontal, 20)
+                .padding(.vertical, 20)
                 
                 // Fixed Back Button
                 Button(action: onExit) {
@@ -115,89 +99,115 @@ struct LocalMultiplayerSummaryView: View {
     }
 }
 
-// MARK: - Player Score Row
-private struct PlayerScoreRow: View {
-    let name: String
+// MARK: - Podium Position
+private struct PodiumPosition: View {
+    let place: Int
+    let groupName: String
     let score: Int
     let maxScore: Int
+    let color: Color
+    let playerCount: Int
+    let height: CGFloat
+    
+    var trophy: String {
+        switch place {
+        case 1: return "🥇"
+        case 2: return "🥈"
+        case 3: return "🥉"
+        default: return "\(place)"
+        }
+    }
+    
+    var medalColor: Color {
+        switch place {
+        case 1: return Color(red: 1.0, green: 0.84, blue: 0.0) // Gold
+        case 2: return Color(red: 0.75, green: 0.75, blue: 0.75) // Silver
+        case 3: return Color(red: 0.8, green: 0.5, blue: 0.2) // Bronze
+        default: return .gray
+        }
+    }
     
     var body: some View {
-        HStack {
-            Text(name)
-                .font(.system(size: 16, weight: .medium))
+        VStack(spacing: 0) {
+            // Team name above podium
+            Text(groupName)
+                .font(.system(size: place == 1 ? 18 : 15, weight: .bold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.bottom, 8)
+            
+            // Avatar/Icon placeholder (using color circle for now)
+            Circle()
+                .fill(color)
+                .frame(width: place == 1 ? 50 : 40, height: place == 1 ? 50 : 40)
+                .overlay(
+                    Circle()
+                        .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                )
+                .padding(.bottom, 12)
+            
+            // Pentagon Shield with place number
+            ZStack {
+                // Pentagon shape (approximated with rounded rectangle for simplicity)
+                PentagonShape()
+                    .fill(medalColor)
+                    .frame(width: place == 1 ? 120 : 90, height: place == 1 ? 110 : 85)
+                    .shadow(color: medalColor.opacity(0.5), radius: 10, x: 0, y: 5)
+                
+                // Place number
+                Text("\(place)")
+                    .font(.system(size: place == 1 ? 56 : 44, weight: .black))
+                    .foregroundColor(.white)
+            }
+            .padding(.bottom, 16)
+            
+            // Score
+            Text("\(score)")
+                .font(.system(size: place == 1 ? 28 : 22, weight: .bold))
                 .foregroundColor(.white)
             
-            Spacer()
-            
-            Text("\(score) / \(maxScore)")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(.white)
+            // Podium base
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.15, green: 0.1, blue: 0.3),
+                            Color(red: 0.1, green: 0.05, blue: 0.2)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(height: height)
+                .overlay(
+                    Rectangle()
+                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                )
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white.opacity(0.06))
-        )
+        .frame(maxWidth: .infinity)
     }
 }
 
-// MARK: - Answer Result Card
-private struct AnswerResultCard: View {
-    let result: LocalAnswerResult
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Round \(result.roundIndex + 1)")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white.opacity(0.7))
-                
-                Spacer()
-                
-                Text(result.isCorrect ? "✓ Correct" : "✗ Wrong")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(result.isCorrect ? Color(red: 0.49, green: 0.99, blue: 0.0) : Color(red: 1.0, green: 0.42, blue: 0.42))
-            }
-            
-            Text(result.question.emojis)
-                .font(.system(size: 28))
-            
-            Text("Player: \(result.playerName)")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundColor(.white)
-            
-            HStack {
-                Text("Answer: ")
-                    .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.7))
-                
-                Text(result.userAnswer.isEmpty ? "(no answer)" : result.userAnswer)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.white)
-            }
-            
-            if !result.isCorrect {
-                HStack {
-                    Text("Correct: ")
-                        .font(.system(size: 13))
-                        .foregroundColor(.white.opacity(0.7))
-                    
-                    Text(result.question.answer)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(Color(red: 0.49, green: 0.99, blue: 0.0))
-                }
-            }
-        }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(
-                    result.isCorrect
-                    ? Color(red: 0.18, green: 0.31, blue: 0.09).opacity(0.3)
-                    : Color(red: 0.36, green: 0.10, blue: 0.10).opacity(0.3)
-                )
-        )
+// MARK: - Pentagon Shape
+struct PentagonShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        
+        let width = rect.width
+        let height = rect.height
+        
+        // Pentagon points (approximation)
+        path.move(to: CGPoint(x: width * 0.5, y: 0))
+        path.addLine(to: CGPoint(x: width, y: height * 0.38))
+        path.addLine(to: CGPoint(x: width * 0.82, y: height))
+        path.addLine(to: CGPoint(x: width * 0.18, y: height))
+        path.addLine(to: CGPoint(x: 0, y: height * 0.38))
+        path.closeSubpath()
+        
+        return path
     }
 }
+
+
 

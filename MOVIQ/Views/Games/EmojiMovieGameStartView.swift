@@ -31,9 +31,8 @@ struct EmojiMovieGameStartView: View {
             // Background
             LinearGradient(
                 colors: [
-                    Color.black,
-                    Color(red: 0.23, green: 0.0, blue: 0.27),
-                    Color(red: 0.29, green: 0.0, blue: 0.51)
+                    Color(red: 26/255, green: 0, blue: 40/255), // 0xFF1A0028
+                    Color(red: 60/255, green: 0, blue: 97/255)  // 0xFF3C0061
                 ],
                 startPoint: .top,
                 endPoint: .bottom

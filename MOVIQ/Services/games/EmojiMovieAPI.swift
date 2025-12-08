@@ -23,6 +23,20 @@ struct EmojiQuestionWrapper: Codable {
     let questions: [EmojiPuzzleDto]?
 }
 
+struct ScoreSubmission: Codable {
+    let userId: String
+    let username: String
+    let gameMode: String
+    let totalScore: Int
+    let difficulty: String
+    let baseScore: Int
+    let difficultyMultiplier: Double
+    let timeBonus: Int
+    let timeTaken: Double?
+    let correctAnswers: Int
+    let totalQuestions: Int
+}
+
 // MARK: - API Service
 class EmojiMovieAPI {
     static let shared = EmojiMovieAPI()
@@ -157,5 +171,38 @@ class EmojiMovieAPI {
             print("❌ ERROR PARSING VALIDATION JSON: \(error)")
             return ValidationResponseDto(correct: false, similarity: 0.0)
         }
+    }
+    
+    // MARK: - Submit Score
+    func submitScore(_ submission: ScoreSubmission) async throws -> Bool {
+        print("\n==============================")
+        print("➡️ API CALL: /scores")
+        print("➡️ Sending Score: \(submission.totalScore) for \(submission.username)")
+        print("==============================\n")
+        
+        guard let url = URL(string: "\(baseURL)/scores") else {
+            throw APIError.invalidURL
+        }
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Add auth token if available
+        if let token = AuthService.shared.getToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        request.httpBody = try JSONEncoder().encode(submission)
+        
+        let (_, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw APIError.networkError(NSError(domain: "", code: -1))
+        }
+        
+        print("⬅️ SUBMIT SCORE STATUS: \(httpResponse.statusCode)")
+        
+        return (200...299).contains(httpResponse.statusCode)
     }
 }

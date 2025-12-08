@@ -2,15 +2,26 @@ import Foundation
 
 // MARK: - Roulette Models
 
+struct RouletteCooldown: Codable {
+    let active: Bool
+    let remainingTimeMs: Int
+    let hours: Int
+    let minutes: Int
+    let seconds: Int
+    let canSwipeAgainAt: String
+}
+
 struct RouletteMovieResponse: Codable {
-    let movie: Movie
+    let movie: Movie?
     let hasMore: Bool
     let remainingCount: Int?
+    let cooldown: RouletteCooldown?
     
     enum CodingKeys: String, CodingKey {
         case movie
         case hasMore
         case remainingCount
+        case cooldown
     }
 }
 

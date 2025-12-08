@@ -127,7 +127,8 @@ extension VisualQuizView {
                 AsyncImage(url: question.imageURL) { phase in
                     switch phase {
                     case .empty:
-                        ProgressView().tint(.white)
+                        LottieView(filename: "The panda eats popcorn")
+                            .frame(width: 150, height: 150)
                     case .success(let img):
                         img.resizable()
                             .scaledToFill()

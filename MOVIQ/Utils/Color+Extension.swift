@@ -5,7 +5,6 @@ extension Color {
     static let primaryPurple = Color(hex: "#A259FF")
     static let lightBackground = Color(hex: "#F7F2FF")
 }
-
 extension Color {
     init(hex: String) {
         var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)

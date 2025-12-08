@@ -706,11 +706,17 @@ struct ActorDetails: Codable, Identifiable {
     let profileImages: [ProfileImage]
     let recentMovies: [ActorMovie]
     
+    // Enhanced statistics
+    let genreDistribution: [GenreCount]
+    let careerMilestones: [CareerMilestone]
+    let decadeStats: [DecadeStats]
+    
     enum CodingKeys: String, CodingKey {
         case id, name, biography, birthday, deathday, placeOfBirth
         case knownForDepartment, profilePath, profileUrl
         case popularity, gender, alsoKnownAs, totalMovies
         case averageRating, topGenres, profileImages, recentMovies
+        case genreDistribution, careerMilestones, decadeStats
     }
     
     init(from decoder: Decoder) throws {
@@ -778,6 +784,24 @@ struct ActorDetails: Codable, Identifiable {
         } else {
             recentMovies = []
         }
+        
+        if container.contains(.genreDistribution) {
+            genreDistribution = try container.decode([GenreCount].self, forKey: .genreDistribution)
+        } else {
+            genreDistribution = []
+        }
+        
+        if container.contains(.careerMilestones) {
+            careerMilestones = try container.decode([CareerMilestone].self, forKey: .careerMilestones)
+        } else {
+            careerMilestones = []
+        }
+        
+        if container.contains(.decadeStats) {
+            decadeStats = try container.decode([DecadeStats].self, forKey: .decadeStats)
+        } else {
+            decadeStats = []
+        }
     }
     
     init(
@@ -797,7 +821,10 @@ struct ActorDetails: Codable, Identifiable {
         averageRating: String = "0.0",
         topGenres: [String] = [],
         profileImages: [ProfileImage] = [],
-        recentMovies: [ActorMovie] = []
+        recentMovies: [ActorMovie] = [],
+        genreDistribution: [GenreCount] = [],
+        careerMilestones: [CareerMilestone] = [],
+        decadeStats: [DecadeStats] = []
     ) {
         self.id = id
         self.name = name
@@ -816,6 +843,9 @@ struct ActorDetails: Codable, Identifiable {
         self.topGenres = topGenres
         self.profileImages = profileImages
         self.recentMovies = recentMovies
+        self.genreDistribution = genreDistribution
+        self.careerMilestones = careerMilestones
+        self.decadeStats = decadeStats
     }
 }
 
@@ -834,6 +864,36 @@ struct ActorMovie: Codable, Identifiable {
     let posterPath: String?
     let posterUrl: String?
     let rating: Double
+}
+
+// MARK: - Genre Count
+struct GenreCount: Codable, Identifiable {
+    let genre: String
+    let count: Int
+    let percentage: Double
+    
+    var id: String { genre }
+}
+
+// MARK: - Career Milestone
+struct CareerMilestone: Codable, Identifiable {
+    let year: Int
+    let title: String
+    let description: String
+    let type: String // "breakthrough", "award", "peak", "comeback"
+    
+    var id: String { "\(year)-\(title)" }
+}
+
+// MARK: - Decade Stats
+struct DecadeStats: Codable, Identifiable {
+    let decade: String // "1990s", "2000s", etc.
+    let movieCount: Int
+    let averageRating: Double
+    let topGenre: String
+    let bestMovie: String?
+    
+    var id: String { decade }
 }
 
 // MARK: - Actor Rumor

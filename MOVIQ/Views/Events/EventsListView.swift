@@ -131,6 +131,39 @@ struct EventsListView: View {
                                     }
                                 }
                             )
+                            PremiumFilterChip(
+                                title: "Cannes",
+                                isSelected: selectedEventType == .cannes,
+                                color: Color(hex: "FFD700"), // Gold
+                                action: {
+                                    withAnimation {
+                                        selectedEventType = .cannes
+                                        viewModel.loadAllEvents(type: .cannes)
+                                    }
+                                }
+                            )
+                            PremiumFilterChip(
+                                title: "Venice",
+                                isSelected: selectedEventType == .venice,
+                                color: Color(hex: "D32F2F"), // Red
+                                action: {
+                                    withAnimation {
+                                        selectedEventType = .venice
+                                        viewModel.loadAllEvents(type: .venice)
+                                    }
+                                }
+                            )
+                            PremiumFilterChip(
+                                title: "Berlin",
+                                isSelected: selectedEventType == .berlin,
+                                color: Color(hex: "B71C1C"), // Dark Red
+                                action: {
+                                    withAnimation {
+                                        selectedEventType = .berlin
+                                        viewModel.loadAllEvents(type: .berlin)
+                                    }
+                                }
+                            )
                         }
                         .padding(.horizontal, 20)
                     }
@@ -181,11 +214,13 @@ struct EventsListView: View {
     }
     
     private var eventsToShow: [Event] {
+        let events: [Event]
         switch selectedTab {
-        case 0: return viewModel.upcomingEvents
-        case 1: return viewModel.finishedEvents
-        default: return []
+        case 0: events = viewModel.upcomingEvents
+        case 1: events = viewModel.finishedEvents
+        default: events = []
         }
+        return events.filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }
 
@@ -241,50 +276,8 @@ struct PremiumEventCard: View {
         VStack(spacing: 0) {
             // Banner Image
             ZStack(alignment: .top) {
-                if let bannerUrl = event.bannerUrl, !bannerUrl.isEmpty, let url = URL(string: bannerUrl) {
-                    AsyncImage(url: url) { phase in
-                        switch phase {
-                        case .empty:
-                            Color(hex: "2D2D3A")
-                                .frame(height: 200)
-                                .overlay(ProgressView().tint(.white))
-                        case .success(let image):
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(height: 200)
-                                .frame(maxWidth: .infinity, alignment: .top) // Align top to keep heads/logos visible
-                                .clipped()
-                                .background(Color(hex: "1E1E2C")) // Fallback background
-                        case .failure(_):
-                            Color(hex: "2D2D3A")
-                                .frame(height: 200)
-                                .overlay(
-                                    Image(systemName: "exclamationmark.triangle")
-                                        .foregroundStyle(.white.opacity(0.5))
-                                )
-                        @unknown default:
-                            Color(hex: "2D2D3A").frame(height: 200)
-                        }
-                    }
+                PremiumEventBannerView(urlString: event.bannerUrl)
                     .frame(height: 200)
-                    .clipped()
-                } else {
-                    Color(hex: "2D2D3A")
-                        .frame(height: 200)
-                        .overlay(
-                            Image(systemName: "photo")
-                                .foregroundStyle(.white.opacity(0.2))
-                                .font(.system(size: 40))
-                        )
-                }
-                
-                // Gradient Overlay
-                LinearGradient(
-                    colors: [.clear, Color(hex: "1E1E2C").opacity(0.9)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
                 
                 // Badges
                 HStack {
@@ -309,13 +302,16 @@ struct PremiumEventCard: View {
                 }
                 .padding(16)
             }
+            .frame(height: 200)
             
             // Content
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(event.name)
+                    Text(event.name.isEmpty ? "Unknown Event" : event.name)
                         .font(.system(size: 24, weight: .bold))
                         .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 29)
                     
                     HStack(spacing: 16) {
                         HStack(spacing: 6) {
@@ -338,10 +334,13 @@ struct PremiumEventCard: View {
                     }
                 }
                 
-                Text(event.description)
+                Text(event.description.isEmpty ? "No description available for this event." : event.description)
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 40)
                 
                 // Stats
                 HStack(spacing: 0) {
@@ -380,7 +379,7 @@ struct PremiumEventCard: View {
             }
             .padding(20)
         }
-        .background(Color(hex: "1E1E2C").opacity(0.8))
+        .background(Color(hex: "1E1E2C").opacity(0.95))
         .clipShape(RoundedRectangle(cornerRadius: 24))
         .shadow(color: Color(hex: "9C27B0").opacity(0.3), radius: 16, x: 0, y: 8)
     }
@@ -410,6 +409,62 @@ struct PremiumEventCard: View {
         }
         
         return String(dateString.prefix(10))
+    }
+}
+
+struct PremiumEventBannerView: View {
+    let urlString: String?
+    
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                Color(hex: "2D2D3A")
+                
+                if let validUrl = getValidUrl() {
+                    AsyncImage(url: validUrl) { phase in
+                        switch phase {
+                        case .empty:
+                            ProgressView().tint(.white)
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(width: geometry.size.width, height: geometry.size.height)
+                                .clipped()
+                        case .failure:
+                            Image(systemName: "photo")
+                                .font(.system(size: 40))
+                                .foregroundStyle(.white.opacity(0.3))
+                        @unknown default:
+                            EmptyView()
+                        }
+                    }
+                } else {
+                    Image(systemName: "photo")
+                        .font(.system(size: 40))
+                        .foregroundStyle(.white.opacity(0.3))
+                }
+                
+                LinearGradient(
+                    colors: [.clear, Color(hex: "1E1E2C").opacity(0.9)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+        }
+        .frame(height: 200)
+        .clipped()
+    }
+    
+    private func getValidUrl() -> URL? {
+        guard let urlString = urlString else { return nil }
+        let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return nil }
+        
+        if let url = URL(string: trimmed) { return url }
+        if let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+           let url = URL(string: encoded) { return url }
+        return nil
     }
 }
 

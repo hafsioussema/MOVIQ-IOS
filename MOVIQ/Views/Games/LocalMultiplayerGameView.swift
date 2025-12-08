@@ -35,9 +35,16 @@ struct LocalMultiplayerGameView: View {
         .navigationBarHidden(true)
         .navigationBarBackButtonHidden(true)
         .onAppear {
-            if viewModel.questions.isEmpty {
-                print("🎬 First time entering → calling startLocalGame()")
-                viewModel.startLocalGame()
+            if viewModel.selectedGameMode == "9 Guess" {
+                if viewModel.nineGuessQuestions.isEmpty {
+                    print("🎬 First time entering 9 Guess → calling startLocalGame()")
+                    viewModel.startLocalGame()
+                }
+            } else {
+                if viewModel.questions.isEmpty {
+                    print("🎬 First time entering Emoji Movie → calling startLocalGame()")
+                    viewModel.startLocalGame()
+                }
             }
         }
     }
@@ -46,10 +53,9 @@ struct LocalMultiplayerGameView: View {
 // MARK: - Loading View
 private struct LocalGameLoadingView: View {
     var body: some View {
-        VStack(spacing: 12) {
-            ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                .scaleEffect(1.5)
+        VStack(spacing: 20) {
+            LottieView(filename: "The panda eats popcorn")
+                .frame(width: 300, height: 300)
             
             Text("Generating emoji puzzles...")
                 .foregroundColor(.white.opacity(0.8))
@@ -64,16 +70,35 @@ private struct LocalMultiplayerGameContent: View {
     let onExit: () -> Void
     
     var body: some View {
+        if viewModel.selectedGameMode == "9 Guess" {
+            // 9 Guess Mode
+            if viewModel.currentRoundIndex < viewModel.nineGuessQuestions.count {
+                NineGuessGameView(
+                    viewModel: viewModel,
+                    question: viewModel.nineGuessQuestions[viewModel.currentRoundIndex],
+                    onComplete: {
+                        viewModel.advanceNineGuessRound()
+                    },
+                    onBack: onExit
+                )
+            }
+        } else {
+            // Emoji Movie Mode
+            emojiMovieContent
+        }
+    }
+    
+    private var emojiMovieContent: some View {
         let question = viewModel.questions.indices.contains(viewModel.currentRoundIndex) 
             ? viewModel.questions[viewModel.currentRoundIndex] 
             : nil
         let totalRounds = viewModel.selectedRounds
         let currentRound = viewModel.currentRoundIndex + 1
-        let currentPlayerName = viewModel.players.indices.contains(viewModel.currentPlayerIndex)
-            ? viewModel.players[viewModel.currentPlayerIndex]
-            : "Player"
+        let currentGroup = viewModel.groups.indices.contains(viewModel.currentPlayerIndex)
+            ? viewModel.groups[viewModel.currentPlayerIndex]
+            : PlayerGroup(name: "Group", members: [], color: .gray)
         
-        VStack(spacing: 18) {
+        return VStack(spacing: 18) {
             // Header
             HStack {
                 Button(action: onExit) {
@@ -84,7 +109,7 @@ private struct LocalMultiplayerGameContent: View {
                 
                 Spacer()
                 
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(spacing: 4) {
                     Text("Local Multiplayer")
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundColor(.white)
@@ -93,14 +118,26 @@ private struct LocalMultiplayerGameContent: View {
                         .font(.system(size: 13))
                         .foregroundColor(.white.opacity(0.75))
                 }
+                
+                Spacer()
+                
+                // Invisible spacer to balance the back button
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundColor(.clear)
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
             
-            // Current Player
-            Text("🎮 \(currentPlayerName)'s turn")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(.white)
+            // Current Group
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(currentGroup.color)
+                    .frame(width: 12, height: 12)
+                Text("🎮 \(currentGroup.name)'s turn")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(.white)
+            }
             
             Text("Category: \(viewModel.selectedCategory) • Difficulty: \(viewModel.selectedDifficulty)")
                 .font(.system(size: 13))
@@ -145,7 +182,7 @@ private struct LocalMultiplayerGameContent: View {
                 }
             
             // Submit Button
-            let isLastPlayer = viewModel.currentPlayerIndex == viewModel.players.count - 1
+            let isLastPlayer = viewModel.currentPlayerIndex == viewModel.groups.count - 1
             let isLastRound = viewModel.currentRoundIndex == viewModel.selectedRounds - 1
             
             let buttonLabel = if isLastPlayer && isLastRound {
@@ -157,13 +194,13 @@ private struct LocalMultiplayerGameContent: View {
             }
             
             Button(action: {
-                print("🚀 SUBMIT pressed by \(currentPlayerName) → \(viewModel.userAnswer)")
+                print("🚀 SUBMIT pressed by \(currentGroup.name) → \(viewModel.userAnswer)")
                 viewModel.submitAnswerAndNext()
             }) {
                 HStack {
-                    if viewModel.isSubmitting {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    if viewModel.isLoading {
+                        LottieView(filename: "The panda eats popcorn")
+                            .frame(width: 300, height: 300)
                             .scaleEffect(0.8)
                     } else {
                         Text(buttonLabel)
@@ -188,4 +225,3 @@ private struct LocalMultiplayerGameContent: View {
         }
     }
 }
-

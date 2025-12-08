@@ -50,10 +50,11 @@ class EventsViewModel: ObservableObject {
                 let eventsList = try await eventsService.getAllEvents(status: nil, type: type)
                 events = eventsList
                 
-                // Separate by status - use actual status, only include if status matches
-                upcomingEvents = eventsList.filter { $0.status == .upcoming }
-                ongoingEvents = eventsList.filter { $0.status == .ongoing }
-                finishedEvents = eventsList.filter { $0.status == .finished }
+                // Filtrer par statut calculé basé sur les dates
+                // Au lieu de se fier uniquement au statut de l'API, on vérifie les dates
+                upcomingEvents = eventsList.filter { $0.calculatedStatus == .upcoming }
+                ongoingEvents = eventsList.filter { $0.calculatedStatus == .ongoing }
+                finishedEvents = eventsList.filter { $0.calculatedStatus == .finished }
                 
                 print("📊 Loaded \(eventsList.count) events")
                 print("📊 Upcoming: \(upcomingEvents.count), Ongoing: \(ongoingEvents.count), Finished: \(finishedEvents.count)")
@@ -99,13 +100,17 @@ class EventsViewModel: ObservableObject {
                     eventsList = try await eventsService.getEventsByStatus(status)
                 }
                 
+                // Filtrer côté client par statut calculé basé sur les dates
+                // pour s'assurer que les dates correspondent au statut demandé
+                let filteredEvents = eventsList.filter { $0.calculatedStatus == status }
+                
                 switch status {
                 case .upcoming:
-                    upcomingEvents = eventsList
+                    upcomingEvents = filteredEvents
                 case .ongoing:
-                    ongoingEvents = eventsList
+                    ongoingEvents = filteredEvents
                 case .finished:
-                    finishedEvents = eventsList
+                    finishedEvents = filteredEvents
                 }
             } catch {
                 errorMessage = "Erreur lors du chargement: \(error.localizedDescription)"
@@ -181,7 +186,8 @@ class EventsViewModel: ObservableObject {
                 // Reload predictions
                 await loadUserPredictions(eventId: eventId)
             } catch {
-                errorMessage = "Erreur lors de la prédiction: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
+                print("❌ Prediction Error: \(error)")
             }
             
             isMakingPrediction = false
