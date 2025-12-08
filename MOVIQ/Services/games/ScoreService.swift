@@ -1,8 +1,7 @@
 import Foundation
 
-<<<<<<< HEAD
 // MARK: - Leaderboard Models (matching Android)
-struct LeaderboardEntry: Codable, Identifiable {
+struct LeaderboardEntryR: Codable, Identifiable {
     var id: String { userId }
     let rank: Int
     let userId: String
@@ -30,19 +29,14 @@ struct UserRankResponse: Codable {
     let rank: Int?
 }
 
-=======
->>>>>>> origin/main
 class ScoreService {
 
     static let shared = ScoreService()
     private init() {}
-<<<<<<< HEAD
     
     private var baseURL: String {
         APIService.shared.baseURL
     }
-=======
->>>>>>> origin/main
 
     func saveScore(
         userId: String,
@@ -51,11 +45,7 @@ class ScoreService {
         completion: @escaping (Bool) -> Void
     ) {
 
-<<<<<<< HEAD
         let urlString = "\(baseURL)/scores"
-=======
-        let urlString = "\(AppConfig.baseURL)/scores"
->>>>>>> origin/main
 
         guard let url = URL(string: urlString) else {
             print("❌ Invalid score URL:", urlString)
@@ -98,10 +88,9 @@ class ScoreService {
 
         }.resume()
     }
-<<<<<<< HEAD
     
     // MARK: - Leaderboard
-    func getLeaderboard(gameMode: String = "emoji-movie") async throws -> [LeaderboardEntry] {
+    func getLeaderboard(gameMode: String = "emoji-movie") async throws -> [LeaderboardEntryR] {
         guard let url = URL(string: "\(baseURL)/scores/leaderboard?gameMode=\(gameMode)") else {
             throw NSError(domain: "Invalid URL", code: -1)
         }
@@ -122,7 +111,7 @@ class ScoreService {
         }
         
         let decoder = JSONDecoder()
-        return try decoder.decode([LeaderboardEntry].self, from: data)
+        return try decoder.decode([LeaderboardEntryR].self, from: data)
     }
     
     func getUserStats(userId: String) async throws -> UserStats? {
@@ -173,6 +162,4 @@ class ScoreService {
         let rankResponse = try decoder.decode(UserRankResponse.self, from: data)
         return rankResponse.rank
     }
-=======
->>>>>>> origin/main
 }

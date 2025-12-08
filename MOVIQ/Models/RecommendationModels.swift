@@ -64,11 +64,7 @@ struct Movie: Codable, Identifiable {
     let relevanceScore: Int?
     
     // Propriétés calculées
-<<<<<<< HEAD
-    var overview: String { synopsis ?? "Aucune description disponible." }
-=======
     var overview: String { synopsis ?? "No description available." }
->>>>>>> origin/main
     var genres: [String] { genre }
     
     // Initialiseur pour les prévisualisations
@@ -405,8 +401,6 @@ struct RemoveFromWatchlistRequest: Codable {
     let movieId: String
     let watchlistId: String
 }
-<<<<<<< HEAD
-=======
 
 // MARK: - Rotten Tomatoes Review
 struct RottenTomatoesReview: Codable, Identifiable {
@@ -1038,4 +1032,3 @@ struct CinematicUniverse: Codable {
     let clusters: [UniverseCluster]
     let stats: UniverseStats
 }
->>>>>>> origin/main

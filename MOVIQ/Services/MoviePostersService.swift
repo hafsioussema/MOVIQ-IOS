@@ -133,11 +133,7 @@ extension MoviePostersService {
 class RecommendationService {
     static let shared = RecommendationService()
     
-<<<<<<< HEAD
-    private let baseURL = "http://localhost:3000/api"
-=======
     private let baseURL = "\(AppConfig.baseURL)/api"
->>>>>>> origin/main
     private let session = URLSession.shared
     
     private init() {}
@@ -188,8 +184,6 @@ class RecommendationService {
         return movies
     }
     
-<<<<<<< HEAD
-=======
     // MARK: - Get AI Recommendations for Surprise Box (basées sur l'analyse IA de la roulette)
     func getAIRecommendations(limit: Int = 5) async throws -> [Movie] {
         // Utiliser l'endpoint spécifique de la roulette qui utilise l'analyse IA des swipes
@@ -200,7 +194,6 @@ class RecommendationService {
         return movies
     }
     
->>>>>>> origin/main
     // MARK: - Submit Movie Feedback
     func submitMovieFeedback(movieId: String, feedback: String) async throws -> Bool {
         let feedbackData: [String: Any] = [
@@ -257,17 +250,11 @@ class RecommendationService {
     // MARK: - Get Trending Movies
     func getTrendingMovies(timeframe: String = "week", limit: Int = 10) async throws -> [Movie] {
         return try await makeRequest(
-<<<<<<< HEAD
-            endpoint: "/movies/trending?timeframe=\(timeframe)&limit=\(limit)",
-=======
             endpoint: "/recommendations/movies/trending?timeframe=\(timeframe)&limit=\(limit)",
->>>>>>> origin/main
             method: "GET"
         )
     }
     
-<<<<<<< HEAD
-=======
     // MARK: - Get Upcoming Movies
     func getUpcomingMovies(limit: Int = 20) async throws -> [Movie] {
         return try await makeRequest(
@@ -373,7 +360,6 @@ class RecommendationService {
         return response.saved
     }
     
->>>>>>> origin/main
     // MARK: - Get Top Genres
     func getTopGenres(limit: Int = 5) async throws -> [String: Int] {
         struct GenresResponse: Decodable {
@@ -464,8 +450,6 @@ class RecommendationService {
         return movie
     }
     
-<<<<<<< HEAD
-=======
     // MARK: - Get Watch Providers
     func getWatchProviders(movieId: String) async throws -> WatchProvidersResponse {
         let response: WatchProvidersResponse = try await makeRequest(
@@ -478,7 +462,6 @@ class RecommendationService {
         return response
     }
     
->>>>>>> origin/main
     // MARK: - Watchlist Methods
     func createWatchlist(name: String, description: String? = nil) async throws -> Watchlist {
         let request = CreateWatchlistRequest(name: name, description: description)
@@ -612,8 +595,6 @@ class RecommendationService {
         return response.success
     }
     
-<<<<<<< HEAD
-=======
     // MARK: - Advanced Search
     func advancedSearch(request: AdvancedSearchRequest) async throws -> AdvancedSearchResponse {
         guard let jsonData = try? JSONEncoder().encode(request) else {
@@ -665,7 +646,6 @@ class RecommendationService {
         return suggestions
     }
     
->>>>>>> origin/main
     // MARK: - Private Helper Methods
     private func makeRequest<T: Decodable>(
         endpoint: String,

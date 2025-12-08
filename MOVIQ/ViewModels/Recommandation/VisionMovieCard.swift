@@ -14,45 +14,6 @@ struct VisionMovieCard: View {
                         image
                             .resizable()
                             .scaledToFill()
-<<<<<<< HEAD
-                            .frame(width: 90, height: 130)
-                            .cornerRadius(8)
-                            .clipped()
-
-                    case .empty:
-                        ProgressView()
-                            .frame(width: 90, height: 130)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(8)
-
-                    default:
-                        Image(systemName: "film")
-                            .frame(width: 90, height: 130)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(8)
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(movie.title)
-                    .font(.caption2)
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .frame(width: 90)
-
-                HStack(spacing: 2) {
-                    Image(systemName: "star.fill")
-                        .font(.caption2)
-                        .foregroundColor(.yellow)
-
-                    Text(String(format: "%.1f", movie.rating))
-                        .font(.caption2)
-                        .foregroundColor(.white.opacity(0.8))
-                }
-            }
-        }
-=======
                             .frame(width: 120, height: 180)
                             .cornerRadius(12)
                             .clipped()
@@ -107,7 +68,6 @@ struct VisionMovieCard: View {
             .frame(width: 120)
         }
         .frame(height: 220)
->>>>>>> origin/main
     }
 }
 

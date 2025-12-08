@@ -3,7 +3,7 @@ import Foundation
 
 class LeaderboardViewModel: ObservableObject {
     
-    @Published var leaderboard: [LeaderboardEntry] = []
+    @Published var leaderboard: [LeaderboardEntryR] = []
     @Published var userStats: UserStats? = nil
     @Published var userRank: Int? = nil
     @Published var isLoading: Bool = false

@@ -25,10 +25,7 @@ class CreatePostViewModel: ObservableObject {
     
     @Published var isCreating: Bool = false
     @Published var error: String? = nil
-<<<<<<< HEAD
-=======
     @Published var moderationError: String? = nil
->>>>>>> origin/main
     
     private var movieSearchTask: Task<Void, Never>?
     private var tagGenerationTask: Task<Void, Never>?
@@ -196,10 +193,6 @@ class CreatePostViewModel: ObservableObject {
             throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Content is required"])
         }
         
-<<<<<<< HEAD
-        isCreating = true
-        error = nil
-=======
         // Check content moderation
         let isSafe = try await ModerationService.shared.checkContent(text)
         if !isSafe {
@@ -210,7 +203,6 @@ class CreatePostViewModel: ObservableObject {
         isCreating = true
         error = nil
         moderationError = nil
->>>>>>> origin/main
         
         do {
             // Extract hashtags from text

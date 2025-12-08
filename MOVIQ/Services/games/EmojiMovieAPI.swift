@@ -23,7 +23,6 @@ struct EmojiQuestionWrapper: Codable {
     let questions: [EmojiPuzzleDto]?
 }
 
-<<<<<<< HEAD
 struct ScoreSubmission: Codable {
     let userId: String
     let username: String
@@ -38,8 +37,6 @@ struct ScoreSubmission: Codable {
     let totalQuestions: Int
 }
 
-=======
->>>>>>> origin/main
 // MARK: - API Service
 class EmojiMovieAPI {
     static let shared = EmojiMovieAPI()
@@ -175,7 +172,6 @@ class EmojiMovieAPI {
             return ValidationResponseDto(correct: false, similarity: 0.0)
         }
     }
-<<<<<<< HEAD
     
     // MARK: - Submit Score
     func submitScore(_ submission: ScoreSubmission) async throws -> Bool {
@@ -209,6 +205,4 @@ class EmojiMovieAPI {
         
         return (200...299).contains(httpResponse.statusCode)
     }
-=======
->>>>>>> origin/main
 }
