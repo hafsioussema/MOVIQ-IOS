@@ -160,12 +160,12 @@ struct RankingView: View {
 
 // MARK: - Podium Display
 private struct PodiumDisplay: View {
-    let top3: [LeaderboardEntry]
+    let top3: [LeaderboardEntryR]
     let currentUserId: String?
     
     // Arrange as: 2nd, 1st, 3rd
-    private var arranged: [LeaderboardEntry] {
-        var result: [LeaderboardEntry] = []
+    private var arranged: [LeaderboardEntryR] {
+        var result: [LeaderboardEntryR] = []
         if top3.count > 1 { result.append(top3[1]) } // 2nd
         if top3.count > 0 { result.append(top3[0]) } // 1st
         if top3.count > 2 { result.append(top3[2]) } // 3rd
@@ -183,7 +183,7 @@ private struct PodiumDisplay: View {
 
 // MARK: - Podium Player
 private struct PodiumPlayer: View {
-    let entry: LeaderboardEntry
+    let entry: LeaderboardEntryR
     let isCurrentUser: Bool
     
     private var height: CGFloat {
@@ -259,7 +259,7 @@ private struct PodiumPlayer: View {
 
 // MARK: - Player Card
 private struct PlayerCard: View {
-    let entry: LeaderboardEntry
+    let entry: LeaderboardEntryR
     let isCurrentUser: Bool
     
     var body: some View {

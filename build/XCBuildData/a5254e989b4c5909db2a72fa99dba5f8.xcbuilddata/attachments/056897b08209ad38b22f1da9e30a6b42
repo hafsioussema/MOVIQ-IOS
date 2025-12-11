@@ -1,0 +1,4 @@
+module YouTubePlayerKit {
+header "YouTubePlayerKit-Swift.h"
+export *
+}

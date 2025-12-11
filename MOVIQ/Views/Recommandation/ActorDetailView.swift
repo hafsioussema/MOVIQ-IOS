@@ -117,9 +117,9 @@ struct UltraAttractiveActorProfile: View {
                     TopGenresSection(genres: details.topGenres)
                 }
                 
-                // Genre Distribution Chart
-                if !details.topGenres.isEmpty {
-                    GenreDistributionChart(genres: details.topGenres, totalMovies: details.totalMovies)
+                // Genre Distribution Chart - only show if we have real data
+                if !details.genreDistribution.isEmpty || !details.topGenres.isEmpty {
+                    GenreDistributionChart(details: details)
                 }
                 
                 // Profile Images Gallery with TabView
@@ -134,7 +134,7 @@ struct UltraAttractiveActorProfile: View {
                 
                 // Career Rating Chart
                 if !details.recentMovies.isEmpty {
-                    CareerRatingChart(movies: details.recentMovies)
+                    CareerRatingChart(movies: details.recentMovies, details: details)
                 }
                 
                 Spacer(minLength: 100)
@@ -959,146 +959,477 @@ struct StatDetailView: View {
 struct CareerTimelineSection: View {
     let movies: [ActorMovie]
     
+    // Group movies by career periods
+    private var careerPeriods: [(period: String, movies: [ActorMovie], color: Color)] {
+        let sortedMovies = movies.sorted { ($0.releaseDate ?? "") < ($1.releaseDate ?? "") }
+        
+        guard !sortedMovies.isEmpty else { return [] }
+        
+        let totalYears = getYearsDifference(from: sortedMovies.first?.releaseDate, to: sortedMovies.last?.releaseDate)
+        
+        if totalYears < 5 {
+            return [("Career Start", sortedMovies, .blue)]
+        } else if totalYears < 10 {
+            let midPoint = sortedMovies.count / 2
+            return [
+                ("Early Career", Array(sortedMovies.prefix(midPoint)), .blue),
+                ("Rising Star", Array(sortedMovies.suffix(from: midPoint)), .purple)
+            ]
+        } else {
+            // Divide into early, breakthrough, peak
+            let thirdPoint = sortedMovies.count / 3
+            let twoThirds = (sortedMovies.count * 2) / 3
+            return [
+                ("Early Years", Array(sortedMovies.prefix(thirdPoint)), .blue),
+                ("Breakthrough", Array(sortedMovies[thirdPoint..<twoThirds]), .purple),
+                ("Peak Performance", Array(sortedMovies.suffix(from: twoThirds)), .orange)
+            ]
+        }
+    }
+    
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Career Timeline")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(.white)
+        VStack(alignment: .leading, spacing: 20) {
+            HStack {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.title2)
+                    .foregroundColor(.white)
+                Text("Career Timeline")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(.white)
+            }
             
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(movies.prefix(10).enumerated()), id: \.offset) { index, movie in
-                    TimelineItemView(
-                        movie: movie,
-                        isFirst: index == 0,
-                        isLast: index == movies.prefix(10).count - 1
+            VStack(spacing: 24) {
+                ForEach(Array(careerPeriods.enumerated()), id: \.offset) { index, period in
+                    CareerPeriodView(
+                        period: period.period,
+                        movies: period.movies,
+                        color: period.color,
+                        isLast: index == careerPeriods.count - 1
                     )
                 }
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.vertical, 20)
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Color.white.opacity(0.05))
+        )
+        .padding(.horizontal, 16)
+    }
+    
+    private func getYearsDifference(from startDate: String?, to endDate: String?) -> Int {
+        guard let start = startDate, let end = endDate else { return 0 }
+        let startYear = Int(start.prefix(4)) ?? 0
+        let endYear = Int(end.prefix(4)) ?? 0
+        return endYear - startYear
     }
 }
 
-struct TimelineItemView: View {
-    let movie: ActorMovie
-    let isFirst: Bool
+struct CareerPeriodView: View {
+    let period: String
+    let movies: [ActorMovie]
+    let color: Color
     let isLast: Bool
+    @State private var isExpanded = false
     
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            // Timeline Line
-            VStack(spacing: 0) {
-                if !isFirst {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.3))
-                        .frame(width: 2, height: 20)
-                }
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 12, height: 12)
-                if !isLast {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.3))
-                        .frame(width: 2, height: 20)
+        VStack(alignment: .leading, spacing: 12) {
+            // Period Header
+            Button(action: { withAnimation(.spring()) { isExpanded.toggle() }}) {
+                HStack {
+                    // Period indicator
+                    Circle()
+                        .fill(color)
+                        .frame(width: 16, height: 16)
+                        .overlay(
+                            Circle()
+                                .stroke(color.opacity(0.3), lineWidth: 4)
+                        )
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(period)
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(.white)
+                        
+                        HStack(spacing: 12) {
+                            Label("\(movies.count) films", systemImage: "film")
+                                .font(.system(size: 13))
+                                .foregroundColor(.white.opacity(0.7))
+                            
+                            if let avgRating = calculateAverageRating() {
+                                Label(String(format: "%.1f", avgRating), systemImage: "star.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(.yellow)
+                            }
+                            
+                            if let years = getYearRange() {
+                                Text(years)
+                                    .font(.system(size: 13))
+                                    .foregroundColor(.white.opacity(0.6))
+                            }
+                        }
+                    }
+                    
+                    Spacer()
+                    
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .foregroundColor(.white.opacity(0.6))
                 }
             }
-            .frame(width: 12)
+            .buttonStyle(PlainButtonStyle())
             
-            // Movie Info
-            VStack(alignment: .leading, spacing: 4) {
-                Text(movie.title)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.white)
-                
-                if let releaseDate = movie.releaseDate {
-                    Text(formatDate(releaseDate))
-                        .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.7))
-                }
-                
-                if movie.rating > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "star.fill")
+            // Expanded movies list
+            if isExpanded {
+                VStack(spacing: 8) {
+                    ForEach(movies.prefix(5)) { movie in
+                        TimelineMovieRow(movie: movie)
+                    }
+                    
+                    if movies.count > 5 {
+                        Text("+ \(movies.count - 5) more films")
                             .font(.system(size: 12))
-                            .foregroundColor(.yellow)
-                        Text(String(format: "%.1f", movie.rating))
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(.white.opacity(0.8))
+                            .foregroundColor(.white.opacity(0.5))
+                            .padding(.top, 4)
+                    }
+                }
+                .padding(.leading, 32)
+            }
+            
+            // Connection line to next period
+            if !isLast {
+                Rectangle()
+                    .fill(color.opacity(0.3))
+                    .frame(width: 2, height: 20)
+                    .padding(.leading, 7)
+            }
+        }
+    }
+    
+    private func calculateAverageRating() -> Double? {
+        let ratedMovies = movies.filter { $0.rating > 0 }
+        guard !ratedMovies.isEmpty else { return nil }
+        return ratedMovies.map { $0.rating }.reduce(0, +) / Double(ratedMovies.count)
+    }
+    
+    private func getYearRange() -> String? {
+        let years = movies.compactMap { movie -> Int? in
+            guard let date = movie.releaseDate else { return nil }
+            return Int(date.prefix(4))
+        }
+        guard let min = years.min(), let max = years.max() else { return nil }
+        return min == max ? "\(min)" : "\(min) - \(max)"
+    }
+}
+
+struct TimelineMovieRow: View {
+    let movie: ActorMovie
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Movie poster thumbnail
+            if let posterUrl = movie.posterUrl, let url = URL(string: posterUrl) {
+                AsyncImage(url: url) { phase in
+                    if case .success(let image) = phase {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 40, height: 60)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    } else {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(Color.gray.opacity(0.3))
+                            .frame(width: 40, height: 60)
                     }
                 }
             }
             
+            VStack(alignment: .leading, spacing: 2) {
+                Text(movie.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                
+                if !movie.character.isEmpty {
+                    Text(movie.character)
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+                
+                if let year = movie.releaseDate?.prefix(4) {
+                    Text(String(year))
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.5))
+                }
+            }
+            
             Spacer()
+            
+            if movie.rating > 0 {
+                HStack(spacing: 3) {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 10))
+                        .foregroundColor(.yellow)
+                    Text(String(format: "%.1f", movie.rating))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.white)
+                }
+            }
         }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color.white.opacity(0.05))
+        )
     }
 }
 
 // MARK: - Genre Distribution Chart
 
 struct GenreDistributionChart: View {
-    let genres: [String]
-    let totalMovies: Int
+    let details: ActorDetails
     
-    private let colors: [Color] = [
-        .red, .blue, .green, .yellow, .purple
+    // Use real genre distribution if available
+    private var genreData: [GenreCount] {
+        if !details.genreDistribution.isEmpty {
+            return details.genreDistribution
+        }
+        
+        // If backend doesn't provide genreDistribution, we can't show accurate data
+        // Return empty to hide the chart
+        return []
+    }
+    
+    private let colorPalette: [Color] = [
+        Color(red: 1.0, green: 0.3, blue: 0.3),    // Red
+        Color(red: 0.3, green: 0.6, blue: 1.0),    // Blue
+        Color(red: 0.3, green: 0.9, blue: 0.5),    // Green
+        Color(red: 1.0, green: 0.8, blue: 0.2),    // Yellow
+        Color(red: 0.8, green: 0.3, blue: 1.0),    // Purple
+        Color(red: 1.0, green: 0.5, blue: 0.2),    // Orange
+        Color(red: 0.3, green: 0.9, blue: 0.9),    // Cyan
+        Color(red: 1.0, green: 0.4, blue: 0.7),    // Pink
     ]
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Genre Distribution")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(.white)
-            
-            VStack(spacing: 12) {
-                ForEach(Array(genres.enumerated()), id: \.offset) { index, genre in
-                    let percentage = 100 / genres.count
-                    
-                    HStack(spacing: 12) {
-                        // Color indicator
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(colors[index % colors.count])
-                            .frame(width: 16, height: 16)
-                        
-                        // Genre name
-                        Text(genre)
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(.white)
-                        
-                        Spacer()
-                        
-                        // Percentage
-                        Text("\(percentage)%")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.white)
-                        
-                        // Bar
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(Color.white.opacity(0.2))
-                                    .frame(height: 8)
-                                
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(colors[index % colors.count])
-                                    .frame(
-                                        width: geometry.size.width * CGFloat(percentage) / 100,
-                                        height: 8
-                                    )
-                            }
-                        }
-                        .frame(width: 100, height: 8)
+        // Only show if we have real data
+        if genreData.isEmpty {
+            EmptyView()
+        } else {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack {
+                    Image(systemName: "chart.pie.fill")
+                        .font(.title2)
+                        .foregroundColor(.white)
+                    Text("Genre Distribution")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(.white)
+                }
+                
+                // Total movies info
+                HStack {
+                    Text("\(details.totalMovies) films analyzed")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.7))
+                    Spacer()
+                }
+                
+                // Genre bars with real data
+                VStack(spacing: 16) {
+                    ForEach(Array(genreData.prefix(8).enumerated()), id: \.element.genre) { index, genreCount in
+                        GenreBarRow(
+                            genreCount: genreCount,
+                            color: colorPalette[index % colorPalette.count],
+                            totalMovies: details.totalMovies
+                        )
                     }
+                }
+                
+                // Pie chart visualization
+                if genreData.count > 1 {
+                    GenrePieChart(genreData: Array(genreData.prefix(6)))
+                        .frame(height: 220)
+                        .padding(.top, 12)
                 }
             }
             .padding(20)
             .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.white.opacity(0.1))
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.1), Color.white.opacity(0.05)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             )
+            .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+    }
+}
+
+struct GenreBarRow: View {
+    let genreCount: GenreCount
+    let color: Color
+    let totalMovies: Int
+    @State private var animatedWidth: CGFloat = 0
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                // Color indicator
+                Circle()
+                    .fill(color)
+                    .frame(width: 12, height: 12)
+                
+                // Genre name
+                Text(genreCount.genre)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.white)
+                
+                Spacer()
+                
+                // Count and percentage
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("\(genreCount.count) films")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    Text(String(format: "%.1f%%", genreCount.percentage))
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.7))
+                }
+            }
+            
+            // Animated progress bar
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    // Background
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.white.opacity(0.1))
+                        .frame(height: 10)
+                    
+                    // Foreground with gradient
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(
+                            LinearGradient(
+                                colors: [color, color.opacity(0.6)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(
+                            width: geometry.size.width * animatedWidth,
+                            height: 10
+                        )
+                }
+            }
+            .frame(height: 10)
+            .onAppear {
+                withAnimation(.easeOut(duration: 1.0)) {
+                    animatedWidth = CGFloat(genreCount.percentage / 100.0)
+                }
+            }
+        }
+    }
+}
+
+struct GenrePieChart: View {
+    let genreData: [GenreCount]
+    
+    private let colorPalette: [Color] = [
+        Color(red: 1.0, green: 0.3, blue: 0.3),
+        Color(red: 0.3, green: 0.6, blue: 1.0),
+        Color(red: 0.3, green: 0.9, blue: 0.5),
+        Color(red: 1.0, green: 0.8, blue: 0.2),
+        Color(red: 0.8, green: 0.3, blue: 1.0),
+        Color(red: 1.0, green: 0.5, blue: 0.2),
+    ]
+    
+    var body: some View {
+        HStack(spacing: 24) {
+            // Pie chart
+            ZStack {
+                ForEach(Array(genreData.enumerated()), id: \.element.genre) { index, genreCount in
+                    PieSlice(
+                        startAngle: startAngle(for: index),
+                        endAngle: endAngle(for: index),
+                        color: colorPalette[index % colorPalette.count]
+                    )
+                }
+            }
+            .frame(width: 160, height: 160)
+            
+            // Legend
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(genreData.enumerated()), id: \.element.genre) { index, genreCount in
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(colorPalette[index % colorPalette.count])
+                            .frame(width: 10, height: 10)
+                        
+                        Text(genreCount.genre)
+                            .font(.system(size: 12))
+                            .foregroundColor(.white)
+                        
+                        Spacer()
+                        
+                        Text(String(format: "%.0f%%", genreCount.percentage))
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white.opacity(0.8))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+    }
+    
+    private func startAngle(for index: Int) -> Angle {
+        let total = genreData.prefix(index).reduce(0.0) { $0 + $1.percentage }
+        return Angle(degrees: total * 3.6 - 90)
+    }
+    
+    private func endAngle(for index: Int) -> Angle {
+        let total = genreData.prefix(index + 1).reduce(0.0) { $0 + $1.percentage }
+        return Angle(degrees: total * 3.6 - 90)
+    }
+}
+
+struct PieSlice: View {
+    let startAngle: Angle
+    let endAngle: Angle
+    let color: Color
+    @State private var animatedEndAngle: Angle
+    
+    init(startAngle: Angle, endAngle: Angle, color: Color) {
+        self.startAngle = startAngle
+        self.endAngle = endAngle
+        self.color = color
+        _animatedEndAngle = State(initialValue: startAngle)
+    }
+    
+    var body: some View {
+        Path { path in
+            let center = CGPoint(x: 80, y: 80)
+            path.move(to: center)
+            path.addArc(
+                center: center,
+                radius: 80,
+                startAngle: startAngle,
+                endAngle: animatedEndAngle,
+                clockwise: false
+            )
+            path.closeSubpath()
+        }
+        .fill(color)
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.0)) {
+                animatedEndAngle = endAngle
+            }
+        }
     }
 }
 
@@ -1106,6 +1437,7 @@ struct GenreDistributionChart: View {
 
 struct CareerRatingChart: View {
     let movies: [ActorMovie]
+    let details: ActorDetails
     
     private var sortedMovies: [ActorMovie] {
         movies.sorted { ($0.releaseDate ?? "") < ($1.releaseDate ?? "") }
@@ -1115,27 +1447,265 @@ struct CareerRatingChart: View {
         movies.map { $0.rating }.max() ?? 10.0
     }
     
+    // Decade statistics
+    private var decadeStatistics: [DecadeStats] {
+        if !details.decadeStats.isEmpty {
+            return details.decadeStats
+        }
+        
+        // Fallback: calculate from movies
+        return calculateDecadeStats()
+    }
+    
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Career Rating Evolution")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(.white)
+        VStack(alignment: .leading, spacing: 20) {
+            HStack {
+                Image(systemName: "chart.xyaxis.line")
+                    .font(.title2)
+                    .foregroundColor(.white)
+                Text("Career Evolution")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(.white)
+            }
             
-            GeometryReader { geometry in
-                ChartContentView(
-                    sortedMovies: sortedMovies,
-                    maxRating: maxRating,
-                    geometry: geometry
+            // Decade stats cards
+            if !decadeStatistics.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(decadeStatistics) { stat in
+                            DecadeStatCard(stat: stat)
+                        }
+                    }
+                }
+            }
+            
+            // Rating evolution chart
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Rating Trend")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.9))
+                
+                GeometryReader { geometry in
+                    ChartContentView(
+                        sortedMovies: sortedMovies,
+                        maxRating: maxRating,
+                        geometry: geometry
+                    )
+                }
+                .frame(height: 200)
+                .background(
+                    RoundedRectangle(cornerRadius: 16)
+                        .fill(Color.white.opacity(0.05))
                 )
             }
-            .frame(height: 200)
+            
+            // Career insights
+            CareerInsightsView(movies: movies, decadeStats: decadeStatistics)
+        }
+        .padding(20)
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.1), Color.white.opacity(0.05)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .padding(.horizontal, 16)
+    }
+    
+    private func calculateDecadeStats() -> [DecadeStats] {
+        var decadeMap: [String: (movies: [ActorMovie], ratings: [Double], genres: [String: Int])] = [:]
+        
+        for movie in movies {
+            guard let year = movie.releaseDate?.prefix(4),
+                  let yearInt = Int(year) else { continue }
+            
+            let decade = "\(yearInt / 10 * 10)s"
+            
+            if decadeMap[decade] == nil {
+                decadeMap[decade] = ([], [], [:])
+            }
+            
+            decadeMap[decade]?.movies.append(movie)
+            if movie.rating > 0 {
+                decadeMap[decade]?.ratings.append(movie.rating)
+            }
+        }
+        
+        return decadeMap.map { decade, data in
+            let avgRating = data.ratings.isEmpty ? 0.0 : data.ratings.reduce(0, +) / Double(data.ratings.count)
+            let bestMovie = data.movies.max(by: { $0.rating < $1.rating })?.title
+            
+            return DecadeStats(
+                decade: decade,
+                movieCount: data.movies.count,
+                averageRating: avgRating,
+                topGenre: "Drama", // Default
+                bestMovie: bestMovie
+            )
+        }.sorted { $0.decade < $1.decade }
+    }
+}
+
+struct DecadeStatCard: View {
+    let stat: DecadeStats
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Decade label
+            Text(stat.decade)
+                .font(.system(size: 20, weight: .bold))
+                .foregroundColor(.white)
+            
+            Divider()
+                .background(Color.white.opacity(0.3))
+            
+            // Stats
+            VStack(alignment: .leading, spacing: 8) {
+                StatRow(icon: "film", label: "Films", value: "\(stat.movieCount)")
+                
+                StatRow(
+                    icon: "star.fill",
+                    label: "Avg Rating",
+                    value: String(format: "%.1f", stat.averageRating),
+                    valueColor: getRatingColor(stat.averageRating)
+                )
+                
+                if !stat.topGenre.isEmpty {
+                    StatRow(icon: "theatermasks", label: "Top Genre", value: stat.topGenre)
+                }
+            }
+            
+            // Best movie
+            if let bestMovie = stat.bestMovie, !bestMovie.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Best Film")
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.6))
+                    
+                    Text(bestMovie)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                }
+                .padding(.top, 4)
+            }
+        }
+        .padding(16)
+        .frame(width: 180)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.1))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                )
+        )
+    }
+    
+    private func getRatingColor(_ rating: Double) -> Color {
+        if rating >= 7.5 { return .green }
+        if rating >= 6.0 { return .yellow }
+        return .orange
+    }
+}
+
+struct StatRow: View {
+    let icon: String
+    let label: String
+    let value: String
+    var valueColor: Color = .white
+    
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 12))
+                .foregroundColor(.white.opacity(0.7))
+                .frame(width: 16)
+            
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundColor(.white.opacity(0.7))
+            
+            Spacer()
+            
+            Text(value)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(valueColor)
+        }
+    }
+}
+
+struct CareerInsightsView: View {
+    let movies: [ActorMovie]
+    let decadeStats: [DecadeStats]
+    
+    private var insights: [String] {
+        var results: [String] = []
+        
+        // Most productive decade
+        if let mostProductive = decadeStats.max(by: { $0.movieCount < $1.movieCount }) {
+            results.append("📈 Most productive in \(mostProductive.decade) with \(mostProductive.movieCount) films")
+        }
+        
+        // Best rated decade
+        if let bestRated = decadeStats.max(by: { $0.averageRating < $1.averageRating }) {
+            results.append("⭐ Highest ratings in \(bestRated.decade) (avg \(String(format: "%.1f", bestRated.averageRating)))")
+        }
+        
+        // Career span
+        let years = movies.compactMap { movie -> Int? in
+            guard let date = movie.releaseDate else { return nil }
+            return Int(date.prefix(4))
+        }
+        if let minYear = years.min(), let maxYear = years.max() {
+            let span = maxYear - minYear
+            if span > 0 {
+                results.append("🎬 \(span)-year career spanning \(minYear) to \(maxYear)")
+            }
+        }
+        
+        // High rated movies percentage
+        let highRated = movies.filter { $0.rating >= 7.0 }.count
+        if movies.count > 0 {
+            let percentage = (Double(highRated) / Double(movies.count)) * 100
+            results.append("🏆 \(Int(percentage))% of films rated 7.0+")
+        }
+        
+        return results
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Career Insights")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.white)
+            
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(insights, id: \.self) { insight in
+                    HStack(alignment: .top, spacing: 10) {
+                        Circle()
+                            .fill(Color.blue)
+                            .frame(width: 6, height: 6)
+                            .padding(.top, 6)
+                        
+                        Text(insight)
+                            .font(.system(size: 14))
+                            .foregroundColor(.white.opacity(0.9))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(16)
             .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.white.opacity(0.1))
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.white.opacity(0.05))
             )
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.top, 8)
     }
 }
 

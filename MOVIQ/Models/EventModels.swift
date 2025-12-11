@@ -350,3 +350,76 @@ struct MakePredictionRequest: Codable {
     let nominationId: String
 }
 
+// MARK: - Event Extension for Date-Based Status
+extension Event {
+    /// Parse une date string dans différents formats possibles
+    private func parseDate(_ dateString: String) -> Date? {
+        // Format ISO8601 complet (avec heure)
+        let iso8601Formatter = ISO8601DateFormatter()
+        if let date = iso8601Formatter.date(from: dateString) {
+            return date
+        }
+        
+        // Format date uniquement (YYYY-MM-DD)
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+        dateFormatter.timeZone = TimeZone(identifier: "UTC")
+        if let date = dateFormatter.date(from: dateString) {
+            return date
+        }
+        
+        // Format avec T00:00:00.000Z
+        dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
+        if let date = dateFormatter.date(from: dateString) {
+            return date
+        }
+        
+        // Format avec T00:00:00Z
+        dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
+        if let date = dateFormatter.date(from: dateString) {
+            return date
+        }
+        
+        return nil
+    }
+    
+    /// Calcule le statut réel de l'événement basé sur les dates
+    var calculatedStatus: EventStatus {
+        guard let start = parseDate(startDate),
+              let end = parseDate(endDate) else {
+            // Si impossible de parser les dates, retourner le statut de l'API
+            print("⚠️ Unable to parse dates for event: \(name)")
+            print("   startDate: \(startDate)")
+            print("   endDate: \(endDate)")
+            return status ?? .upcoming
+        }
+        
+        let now = Date()
+        
+        // Pour déboguer
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        print("🔍 Event: \(name)")
+        print("   Now: \(formatter.string(from: now))")
+        print("   Start: \(formatter.string(from: start))")
+        print("   End: \(formatter.string(from: end))")
+        
+        if now < start {
+            print("   ➡️ Status: upcoming")
+            return .upcoming
+        } else if now > end {
+            print("   ➡️ Status: finished")
+            return .finished
+        } else {
+            print("   ➡️ Status: ongoing")
+            return .ongoing
+        }
+    }
+    
+    /// Vérifie si l'événement correspond au statut spécifié (basé sur les dates)
+    func matchesStatus(_ targetStatus: EventStatus) -> Bool {
+        return calculatedStatus == targetStatus
+    }
+}
+

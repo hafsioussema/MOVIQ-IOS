@@ -2,7 +2,6 @@ import SwiftUI
 import Foundation
 
 // MARK: - Data Models
-<<<<<<< HEAD
 
 // Group Model for local multiplayer
 struct PlayerGroup: Identifiable, Hashable {
@@ -39,11 +38,6 @@ struct PlayerGroup: Identifiable, Hashable {
 struct LocalAnswerResult: Identifiable {
     let id = UUID()
     let groupName: String // Changed from playerName
-=======
-struct LocalAnswerResult: Identifiable {
-    let id = UUID()
-    let playerName: String
->>>>>>> origin/main
     let roundIndex: Int
     let question: EmojiMovieQuestion
     let userAnswer: String
@@ -53,7 +47,6 @@ struct LocalAnswerResult: Identifiable {
 // MARK: - ViewModel
 class LocalMultiplayerViewModel: ObservableObject {
     
-<<<<<<< HEAD
     // MARK: - Groups
     @Published var groups: [PlayerGroup] = []
     @Published var groupError: String? = nil
@@ -137,36 +130,6 @@ class LocalMultiplayerViewModel: ObservableObject {
         groups.removeAll()
         currentEditingGroup = nil
         groupError = nil
-=======
-    // MARK: - Players
-    @Published var players: [String] = []
-    @Published var playerError: String? = nil
-    
-    func addPlayer(name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        
-        if trimmed.isEmpty {
-            playerError = "Name cannot be empty"
-            return
-        }
-        
-        if players.contains(where: { $0.lowercased() == trimmed.lowercased() }) {
-            playerError = "This name already exists"
-            return
-        }
-        
-        players.append(trimmed)
-        playerError = nil
-    }
-    
-    func removePlayer(name: String) {
-        players.removeAll { $0 == name }
-    }
-    
-    func clearPlayers() {
-        players.removeAll()
-        playerError = nil
->>>>>>> origin/main
     }
     
     // MARK: - Settings
@@ -179,7 +142,6 @@ class LocalMultiplayerViewModel: ObservableObject {
     let categories = ["All", "Action", "Comedy", "Animation", "Sci-Fi", "Horror"]
     @Published var selectedCategory: String = "All"
     
-<<<<<<< HEAD
     // Game Mode
     let gameModes = ["Emoji Movie", "9 Guess"]
     @Published var selectedGameMode: String = "Emoji Movie"
@@ -187,10 +149,6 @@ class LocalMultiplayerViewModel: ObservableObject {
     // MARK: - Game State
     @Published var questions: [EmojiMovieQuestion] = []
     @Published var nineGuessQuestions: [NineGuessQuestion] = []
-=======
-    // MARK: - Game State
-    @Published var questions: [EmojiMovieQuestion] = []
->>>>>>> origin/main
     @Published var isLoading: Bool = false
     @Published var isSubmitting: Bool = false
     
@@ -204,26 +162,17 @@ class LocalMultiplayerViewModel: ObservableObject {
     
     // MARK: - Start Game
     func startLocalGame() {
-<<<<<<< HEAD
         if groups.isEmpty || selectedRounds <= 0 {
-=======
-        if players.isEmpty || selectedRounds <= 0 {
->>>>>>> origin/main
             return
         }
         
         print("🔥 VM → startLocalGame()")
-<<<<<<< HEAD
         print("🔧 Settings: mode=\(selectedGameMode), rounds=\(selectedRounds), diff=\(selectedDifficulty), cat=\(selectedCategory)")
         print("👥 Groups: \(groups.map { "\($0.name) (\($0.playerCount) players)" }.joined(separator: ", "))")
-=======
-        print("🔧 Settings: rounds=\(selectedRounds), diff=\(selectedDifficulty), cat=\(selectedCategory)")
->>>>>>> origin/main
         
         isLoading = true
         showSummary = false
         currentRoundIndex = 0
-<<<<<<< HEAD
         currentPlayerIndex = 0 // Now represents current group index
         userAnswer = ""
         history = []
@@ -281,40 +230,12 @@ class LocalMultiplayerViewModel: ObservableObject {
                         self.nineGuessQuestions = [] // Clear 9 guess questions
                         self.isLoading = false
                     }
-=======
-        currentPlayerIndex = 0
-        userAnswer = ""
-        history = []
-        scores = Dictionary(uniqueKeysWithValues: players.map { ($0, 0) })
-        
-        Task {
-            do {
-                let response = try await EmojiMovieAPI.shared.generateQuestions(
-                    rounds: selectedRounds,
-                    difficulty: selectedDifficulty,
-                    category: selectedCategory
-                )
-                
-                print("🧩 QUESTIONS RECEIVED: \(response.count)")
-                response.enumerated().forEach { i, q in
-                    print("  → [\(i)] \(q.emojis) = \(q.answer)")
-                }
-                
-                await MainActor.run {
-                    self.questions = response.map { dto in
-                        EmojiMovieQuestion(emojis: dto.emojis, answer: dto.answer)
-                    }
-                    self.isLoading = false
->>>>>>> origin/main
                 }
             } catch {
                 print("❌ ERROR loading questions: \(error)")
                 await MainActor.run {
                     self.questions = []
-<<<<<<< HEAD
                     self.nineGuessQuestions = []
-=======
->>>>>>> origin/main
                     self.isLoading = false
                 }
             }
@@ -324,26 +245,15 @@ class LocalMultiplayerViewModel: ObservableObject {
     // MARK: - Submit Answer
     func submitAnswerAndNext() {
         guard currentRoundIndex < questions.count,
-<<<<<<< HEAD
               currentPlayerIndex < groups.count else {
-=======
-              currentPlayerIndex < players.count else {
->>>>>>> origin/main
             return
         }
         
         let question = questions[currentRoundIndex]
-<<<<<<< HEAD
         let currentGroup = groups[currentPlayerIndex]
         let answer = userAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
         
         print("🚀 SUBMIT → group=\(currentGroup.name), answer=\(answer)")
-=======
-        let player = players[currentPlayerIndex]
-        let answer = userAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
-        
-        print("🚀 SUBMIT → player=\(player), answer=\(answer)")
->>>>>>> origin/main
         
         isSubmitting = true
         
@@ -367,11 +277,7 @@ class LocalMultiplayerViewModel: ObservableObject {
                 await MainActor.run {
                     // Save history
                     let result = LocalAnswerResult(
-<<<<<<< HEAD
                         groupName: currentGroup.name,
-=======
-                        playerName: player,
->>>>>>> origin/main
                         roundIndex: self.currentRoundIndex,
                         question: question,
                         userAnswer: answer,
@@ -381,11 +287,7 @@ class LocalMultiplayerViewModel: ObservableObject {
                     
                     // Update score
                     if isCorrect {
-<<<<<<< HEAD
                         self.scores[currentGroup.name] = (self.scores[currentGroup.name] ?? 0) + 1
-=======
-                        self.scores[player] = (self.scores[player] ?? 0) + 1
->>>>>>> origin/main
                     }
                     
                     self.userAnswer = ""
@@ -397,11 +299,7 @@ class LocalMultiplayerViewModel: ObservableObject {
                 
                 await MainActor.run {
                     let result = LocalAnswerResult(
-<<<<<<< HEAD
                         groupName: currentGroup.name,
-=======
-                        playerName: player,
->>>>>>> origin/main
                         roundIndex: self.currentRoundIndex,
                         question: question,
                         userAnswer: answer,
@@ -418,11 +316,7 @@ class LocalMultiplayerViewModel: ObservableObject {
     
     // MARK: - Turn Logic
     private func advanceTurn() {
-<<<<<<< HEAD
         if currentPlayerIndex < groups.count - 1 {
-=======
-        if currentPlayerIndex < players.count - 1 {
->>>>>>> origin/main
             currentPlayerIndex += 1
         } else {
             if currentRoundIndex < selectedRounds - 1 {
@@ -435,7 +329,6 @@ class LocalMultiplayerViewModel: ObservableObject {
         }
     }
     
-<<<<<<< HEAD
     // 9 Guess specific round advancement
     func advanceNineGuessRound() {
         // Rotate to next team (phone holder)
@@ -458,11 +351,6 @@ class LocalMultiplayerViewModel: ObservableObject {
     func resetGameState() {
         questions = []
         nineGuessQuestions = []
-=======
-    // MARK: - Reset Game State
-    func resetGameState() {
-        questions = []
->>>>>>> origin/main
         isLoading = false
         isSubmitting = false
         currentRoundIndex = 0

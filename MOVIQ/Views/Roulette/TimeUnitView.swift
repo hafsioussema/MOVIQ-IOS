@@ -1,4 +1,4 @@
-import SwiftUICore
+import SwiftUI
 
 // MARK: - Time Unit View
 struct TimeUnitView: View {

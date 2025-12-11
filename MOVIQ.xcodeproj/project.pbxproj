@@ -7,13 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-<<<<<<< HEAD
-		4A03593E2ECF9663005937A5 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = 4A03593D2ECF9663005937A5 /* Lottie */; };
-=======
 		4261042B2ED0AE0500120B16 /* YouTubePlayerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4261042A2ED0AE0500120B16 /* YouTubePlayerKit */; };
 		42D7BE562EDBA0F90017C96B /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = 42D7BE552EDBA0F90017C96B /* Lottie */; };
 		42D7BE592EDBA1170017C96B /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = 42D7BE582EDBA1170017C96B /* SocketIO */; };
->>>>>>> origin/main
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,13 +42,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-<<<<<<< HEAD
-				4A03593E2ECF9663005937A5 /* Lottie in Frameworks */,
-=======
 				4261042B2ED0AE0500120B16 /* YouTubePlayerKit in Frameworks */,
 				42D7BE562EDBA0F90017C96B /* Lottie in Frameworks */,
 				42D7BE592EDBA1170017C96B /* SocketIO in Frameworks */,
->>>>>>> origin/main
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -95,13 +87,9 @@
 			);
 			name = MOVIQ;
 			packageProductDependencies = (
-<<<<<<< HEAD
-				4A03593D2ECF9663005937A5 /* Lottie */,
-=======
 				4261042A2ED0AE0500120B16 /* YouTubePlayerKit */,
 				42D7BE552EDBA0F90017C96B /* Lottie */,
 				42D7BE582EDBA1170017C96B /* SocketIO */,
->>>>>>> origin/main
 			);
 			productName = MOVIQ;
 			productReference = FAFDEF922EB7D52C008804D2 /* MOVIQ.app */;
@@ -132,13 +120,9 @@
 			mainGroup = FAFDEF892EB7D52C008804D2;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-<<<<<<< HEAD
-				4A03593C2ECF9663005937A5 /* XCRemoteSwiftPackageReference "lottie-spm" */,
-=======
 				426104292ED0AE0500120B16 /* XCRemoteSwiftPackageReference "YouTubePlayerKit" */,
 				42D7BE542EDBA0F90017C96B /* XCRemoteSwiftPackageReference "lottie-spm" */,
 				42D7BE572EDBA1170017C96B /* XCRemoteSwiftPackageReference "socket" */,
->>>>>>> origin/main
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = FAFDEF932EB7D52C008804D2 /* Products */;
@@ -299,10 +283,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-<<<<<<< HEAD
 				DEVELOPMENT_TEAM = 7422TJ489F;
-=======
->>>>>>> origin/main
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MOVIQ/Info.plist;
@@ -332,10 +313,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-<<<<<<< HEAD
 				DEVELOPMENT_TEAM = 7422TJ489F;
-=======
->>>>>>> origin/main
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MOVIQ/Info.plist;
@@ -382,9 +360,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-<<<<<<< HEAD
-		4A03593C2ECF9663005937A5 /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
-=======
 		426104292ED0AE0500120B16 /* XCRemoteSwiftPackageReference "YouTubePlayerKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/SvenTiigi/YouTubePlayerKit.git";
@@ -394,7 +369,6 @@
 			};
 		};
 		42D7BE542EDBA0F90017C96B /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
->>>>>>> origin/main
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/airbnb/lottie-spm";
 			requirement = {
@@ -402,16 +376,6 @@
 				minimumVersion = 4.5.2;
 			};
 		};
-<<<<<<< HEAD
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		4A03593D2ECF9663005937A5 /* Lottie */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 4A03593C2ECF9663005937A5 /* XCRemoteSwiftPackageReference "lottie-spm" */;
-			productName = Lottie;
-		};
-=======
 		42D7BE572EDBA1170017C96B /* XCRemoteSwiftPackageReference "socket" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/socketio/socket.io-client-swift";
@@ -438,7 +402,6 @@
 			package = 42D7BE572EDBA1170017C96B /* XCRemoteSwiftPackageReference "socket" */;
 			productName = SocketIO;
 		};
->>>>>>> origin/main
 /* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = FAFDEF8A2EB7D52C008804D2 /* Project object */;

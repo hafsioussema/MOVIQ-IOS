@@ -1,9 +1,5 @@
 import SwiftUI
-<<<<<<< HEAD
 import Combine
-=======
-
->>>>>>> origin/main
 
 // result saver
 struct EmojiMovieAnswerResult: Identifiable {
@@ -11,11 +7,8 @@ struct EmojiMovieAnswerResult: Identifiable {
     let question: EmojiMovieQuestion
     let userAnswer: String
     let isCorrect: Bool
-<<<<<<< HEAD
     let score: Int
     let timeRemaining: Int
-=======
->>>>>>> origin/main
 }
 
 class EmojiMovieGameViewModel: ObservableObject {
@@ -32,16 +25,11 @@ class EmojiMovieGameViewModel: ObservableObject {
     @Published var lastAnswerCorrect: Bool? = nil
     @Published var isLoading: Bool = true
     @Published var results: [EmojiMovieAnswerResult] = []
-<<<<<<< HEAD
     
     // Timer
     @Published var timeRemaining: Int = 30
     private var timer: AnyCancellable?
 
-=======
-
-    
->>>>>>> origin/main
     let totalRounds: Int
     let selectedDifficulty: String
     let selectedCategory: String
@@ -87,11 +75,8 @@ class EmojiMovieGameViewModel: ObservableObject {
                     self.showConfetti = false
                     self.isCheckingAnswer = false
                     self.isLoading = false
-<<<<<<< HEAD
                     
                     self.startTimer()
-=======
->>>>>>> origin/main
                 }
                 
             } catch {
@@ -104,7 +89,6 @@ class EmojiMovieGameViewModel: ObservableObject {
             }
         }
     }
-<<<<<<< HEAD
     
     // MARK: Timer Logic
     func startTimer() {
@@ -131,23 +115,13 @@ class EmojiMovieGameViewModel: ObservableObject {
         timer?.cancel()
         timer = nil
     }
-=======
-  
-    
-    
-
->>>>>>> origin/main
     
     // MARK: Submit Answer
     func submitAnswer() {
         print("🔥 SUBMIT CLICKED — userAnswer=\(userAnswer), index=\(currentIndex)")
         
-<<<<<<< HEAD
         // Allow empty answer if it's a timeout (timeRemaining == 0)
         if userAnswer.isEmpty && timeRemaining > 0 {
-=======
-        guard !userAnswer.isEmpty else {
->>>>>>> origin/main
             print("⚠️ Blank answer ignored")
             return
         }
@@ -162,7 +136,6 @@ class EmojiMovieGameViewModel: ObservableObject {
             return
         }
         
-<<<<<<< HEAD
         // Stop timer immediately
         stopTimer()
         
@@ -239,71 +212,6 @@ class EmojiMovieGameViewModel: ObservableObject {
         
         return Int((baseScore * difficultyMultiplier) + timeBonus)
     }
-=======
-        let current = questions[currentIndex]
-        
-        isCheckingAnswer = true
-        
-        Task {
-            do {
-                let response = try await EmojiMovieAPI.shared.validateAnswer(
-                    userAnswer: userAnswer,
-                    correctAnswer: current.answer
-                )
-                
-                let isCorrect = response.similarity >= 0.8 || response.correct
-                
-                await MainActor.run {
-                    self.lastAnswerCorrect = isCorrect
-                    
-                    if isCorrect {
-                        self.score += 1
-                    }
-                    
-                    // Save result for summary
-                    let result = EmojiMovieAnswerResult(
-                        question: current,
-                        userAnswer: self.userAnswer,
-                        isCorrect: isCorrect
-                    )
-                    self.results.append(result)
-                    
-                    if isCorrect {
-                        self.triggerConfetti()
-                    }
-                    
-                    // ✅ feedback only after API finishes
-                    self.isAnswerSubmitted = true
-                    self.isCheckingAnswer = false
-                }
-                
-            } catch {
-                print("❌ API ERROR: \(error)")
-                await MainActor.run {
-                    self.isCheckingAnswer = false
-                    // Fallback to simple string comparison on error
-                    let normalizedUser = self.normalize(self.userAnswer)
-                    let normalizedAnswer = self.normalize(current.answer)
-                    let isCorrect = (normalizedUser == normalizedAnswer)
-                    
-                    self.lastAnswerCorrect = isCorrect
-                    if isCorrect {
-                        self.score += 1
-                        self.triggerConfetti()
-                    }
-                    
-                    let result = EmojiMovieAnswerResult(
-                        question: current,
-                        userAnswer: self.userAnswer,
-                        isCorrect: isCorrect
-                    )
-                    self.results.append(result)
-                    self.isAnswerSubmitted = true
-                }
-            }
-        }
-    }
->>>>>>> origin/main
 
     // Normalize strings for comparison (fallback)
     func normalize(_ text: String) -> String {
@@ -333,19 +241,13 @@ class EmojiMovieGameViewModel: ObservableObject {
             userAnswer = ""
             isAnswerSubmitted = false
             lastAnswerCorrect = nil
-<<<<<<< HEAD
             startTimer()
-=======
->>>>>>> origin/main
         }
     }
     
     // MARK: Restart
     func restartGame() {
-<<<<<<< HEAD
         stopTimer()
-=======
->>>>>>> origin/main
         currentIndex = 0
         userAnswer = ""
         score = 0
@@ -353,7 +255,6 @@ class EmojiMovieGameViewModel: ObservableObject {
         isCheckingAnswer = false
         lastAnswerCorrect = nil
         showSummary = false
-<<<<<<< HEAD
         results.removeAll()
         loadQuestions()
     }
@@ -408,16 +309,5 @@ class EmojiMovieGameViewModel: ObservableObject {
     
     deinit {
         stopTimer()
-=======
-        results.removeAll()       
-        loadQuestions()
-    }
-
-    
-    // MARK: Save Score (DB later)
-    func saveScore() {
-        // TODO: Save score to DB
-        print("Saving score \(score)/\(totalRounds)")
->>>>>>> origin/main
     }
 }
