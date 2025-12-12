@@ -665,6 +665,8 @@ struct MovieReviewsView: View {
                     )
                     .cornerRadius(16)
             }
+            .disabled(viewModel.selectedMovie == nil)
+            .opacity(viewModel.selectedMovie == nil ? 0.5 : 1.0)
         }
     }
     
