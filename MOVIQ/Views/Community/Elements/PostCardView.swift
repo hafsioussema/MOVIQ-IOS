@@ -328,6 +328,7 @@ struct PostCardView: View {
             }
 
         }
+        .frame(minWidth: 350)
         .padding(20)
         .background(
             RoundedRectangle(cornerRadius: 24)

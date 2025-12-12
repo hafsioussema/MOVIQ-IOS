@@ -108,14 +108,6 @@ struct CommunityFeedView: View {
                         }
                         .buttonStyle(PlainButtonStyle())
                         .onAppear { Task { await viewModel.loadMoreIfNeeded(currentPost: post) } }
-
-                        if (index + 1) % 3 == 0 && index < viewModel.filteredPosts().count - 1 {
-                            AIHighlightCarousel(
-                                title: index % 2 == 0 ? "Matching your mood" : "Trending among friends",
-                                posts: Array(viewModel.posts.prefix(3))
-                            )
-                            .padding(.vertical, 8)
-                        }
                     }
                 }
 
