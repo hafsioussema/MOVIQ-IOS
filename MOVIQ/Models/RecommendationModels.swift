@@ -705,12 +705,15 @@ struct ActorDetails: Codable, Identifiable {
     let topGenres: [String]
     let profileImages: [ProfileImage]
     let recentMovies: [ActorMovie]
+    let genreDistribution: [GenreCount]
+    let decadeStats: [DecadeStats]
     
     enum CodingKeys: String, CodingKey {
         case id, name, biography, birthday, deathday, placeOfBirth
         case knownForDepartment, profilePath, profileUrl
         case popularity, gender, alsoKnownAs, totalMovies
         case averageRating, topGenres, profileImages, recentMovies
+        case genreDistribution, decadeStats
     }
     
     init(from decoder: Decoder) throws {
@@ -778,6 +781,18 @@ struct ActorDetails: Codable, Identifiable {
         } else {
             recentMovies = []
         }
+        
+        if container.contains(.genreDistribution) {
+            genreDistribution = try container.decode([GenreCount].self, forKey: .genreDistribution)
+        } else {
+            genreDistribution = []
+        }
+        
+        if container.contains(.decadeStats) {
+            decadeStats = try container.decode([DecadeStats].self, forKey: .decadeStats)
+        } else {
+            decadeStats = []
+        }
     }
     
     init(
@@ -797,7 +812,9 @@ struct ActorDetails: Codable, Identifiable {
         averageRating: String = "0.0",
         topGenres: [String] = [],
         profileImages: [ProfileImage] = [],
-        recentMovies: [ActorMovie] = []
+        recentMovies: [ActorMovie] = [],
+        genreDistribution: [GenreCount] = [],
+        decadeStats: [DecadeStats] = []
     ) {
         self.id = id
         self.name = name
@@ -816,7 +833,25 @@ struct ActorDetails: Codable, Identifiable {
         self.topGenres = topGenres
         self.profileImages = profileImages
         self.recentMovies = recentMovies
+        self.genreDistribution = genreDistribution
+        self.decadeStats = decadeStats
     }
+}
+
+struct GenreCount: Codable, Identifiable {
+    var id: String { genre }
+    let genre: String
+    let count: Int
+    let percentage: Double
+}
+
+struct DecadeStats: Codable, Identifiable {
+    var id: String { decade }
+    let decade: String
+    let movieCount: Int
+    let averageRating: Double
+    let topGenre: String
+    let bestMovie: String?
 }
 
 struct ProfileImage: Codable {
