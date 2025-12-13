@@ -167,6 +167,14 @@ class RouletteService {
         )
     }
     
+    // MARK: - Get Cooldown Info
+    func getCooldownInfo() async throws -> RouletteCooldown {
+        return try await makeRequest(
+            endpoint: "/roulette/cooldown-info",
+            method: "GET"
+        )
+    }
+    
     // MARK: - Reset Swipes
     func resetSwipes() async throws -> Bool {
         struct ResetResponse: Codable {
@@ -213,21 +221,6 @@ class RouletteService {
             endpoint: "/roulette/daily-limit/status",
             method: "GET"
         )
-    }
-    
-    func getCooldownInfo() async throws -> RouletteCooldown? {
-        do {
-            let cooldown: RouletteCooldown = try await makeRequest(
-                endpoint: "/roulette/cooldown-info",
-                method: "GET"
-            )
-            return cooldown
-        } catch APIError.httpError(404) {
-            // Pas en cooldown
-            return nil
-        } catch {
-            throw error
-        }
     }
 
     func claimDailyBonus() async throws -> ClaimDailyBonusResponse {

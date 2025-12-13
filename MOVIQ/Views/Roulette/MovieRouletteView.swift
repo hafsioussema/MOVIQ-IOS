@@ -287,11 +287,11 @@ struct MovieRouletteView: View {
             .padding(.top, 20)
             
             VStack(spacing: 8) {
-                Text("Daily Limit Reached")
+                Text("Limite quotidienne atteinte")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundColor(.white)
                 
-                Text("You've used your 20 swipes for today.\nMOVIQ had a great time!")
+                Text("Vous avez utilisé vos 20 swipes du jour.\nMOVIQ s'est bien amusé!")
                     .font(.system(size: 16))
                     .foregroundColor(.white.opacity(0.8))
                     .multilineTextAlignment(.center)
@@ -300,7 +300,7 @@ struct MovieRouletteView: View {
             
             if let info = viewModel.cooldownInfo {
                VStack(spacing: 12) {
-                   Text("Next session in")
+                   Text("Prochaine session dans")
                        .font(.system(size: 14, weight: .medium))
                        .foregroundColor(.white.opacity(0.6))
                        
@@ -316,13 +316,13 @@ struct MovieRouletteView: View {
             Button(action: {
                 showPreferences = true
             }) {
-                 Text("View my cinema profile")
-                     .font(.system(size: 16, weight: .semibold))
-                     .foregroundColor(.black)
-                     .padding(.horizontal, 32)
-                     .padding(.vertical, 16)
-                     .background(Color(hex: "FFD700"))
-                     .cornerRadius(16)
+                Text("Voir mon profil ciné")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 16)
+                    .background(Color(hex: "FFD700"))
+                    .cornerRadius(16)
             }
             .padding(.top, 20)
             
@@ -336,7 +336,7 @@ struct MovieRouletteView: View {
             }) {
                 HStack {
                     Image(systemName: "film.stack.fill")
-                    Text("View my suggestions")
+                    Text("Voir mes suggestions")
                 }
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(.white)
@@ -353,9 +353,9 @@ struct MovieRouletteView: View {
             Button(action: {
                 dismiss()
             }) {
-                 Text("Come back later")
-                     .font(.system(size: 14, weight: .medium))
-                     .foregroundColor(.white.opacity(0.6))
+                Text("Revenir plus tard")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.white.opacity(0.6))
             }
         }
         .padding(32)

@@ -122,17 +122,6 @@ struct DiscoverView: View {
                             }
                             .buttonStyle(EnhancedScaleButtonStyle())
 
-                            // AI Assistant
-                            NavigationLink(destination: ChatbotView()) {
-                                IconFeatureCard(
-                                    systemIcon: "bubble.left.and.bubble.right",
-                                    title: "AI Assistant",
-                                    subtitle: "Personalized advice",
-                                    gradient: gradients[1],
-                                    height: 140
-                                )
-                            }
-                            .buttonStyle(EnhancedScaleButtonStyle())
 
                             // Analysis
                             NavigationLink(destination: VisionView()) {
@@ -182,17 +171,6 @@ struct DiscoverView: View {
                             }
                             .buttonStyle(EnhancedScaleButtonStyle())
                             
-                            // AI Roulette
-                            NavigationLink(destination: AIRouletteView()) {
-                                IconFeatureCard(
-                                    systemIcon: "circle.fill",
-                                    title: "AI Roulette",
-                                    subtitle: "Holographic wheel",
-                                    gradient: [Color(hex: "00FFFF"), Color(hex: "CC00FF")],
-                                    height: 140
-                                )
-                            }
-                            .buttonStyle(EnhancedScaleButtonStyle())
                             
                             // Roulette
                             NavigationLink(destination: RouletteEntryView()) {
