@@ -26,7 +26,7 @@ struct EmojiQuestionWrapper: Codable {
 // MARK: - API Service
 class EmojiMovieAPI {
     static let shared = EmojiMovieAPI()
-    private let baseURL = "http://localhost:3000"
+    private let baseURL = AppConfig.baseURL
     
     private init() {}
     
