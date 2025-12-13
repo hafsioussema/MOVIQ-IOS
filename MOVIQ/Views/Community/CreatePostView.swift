@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UniformTypeIdentifiers
 
 import Foundation
 
@@ -92,9 +93,7 @@ struct CreatePostView: View {
             .onChange(of: selectedItem) { oldValue, newValue in
                 Task {
                     if let item = newValue {
-                        if let data = try? await item.loadTransferable(type: Data.self) {
-                            await handleMediaSelection(data: data, item: item)
-                        }
+                        await handleMediaSelection(item: item)
                     }
                 }
             }
@@ -109,40 +108,58 @@ struct CreatePostView: View {
     }
     
     @MainActor
-    private func handleMediaSelection(data: Data, item: PhotosPickerItem) async {
-        if let contentType = item.supportedContentTypes.first {
-            if contentType.conforms(to: .movie) {
-                // Video
-                if let url = try? await item.loadTransferable(type: URL.self) {
-                    let thumbnail = generateVideoThumbnail(url: url)
-                    viewModel.selectedMedia = CreatePostViewModel.MediaItem(
-                        data: data,
-                        type: .video,
-                        fileName: "video_\(Int(Date().timeIntervalSince1970)).mp4",
-                        mimeType: "video/mp4",
-                        thumbnail: thumbnail,
-                        isGif: false
-                    )
+    private func handleMediaSelection(item: PhotosPickerItem) async {
+        // 1. Check for Video
+        if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+            do {
+                if let movie = try await item.loadTransferable(type: MovieTransferable.self) {
+                     let thumbnail = generateVideoThumbnail(url: movie.url)
+                     // We need the data for upload. For now, read it from URL.
+                     // Warning: Large videos might be heavy for Data. Ideally service handles URL upload.
+                     let videoData = try Data(contentsOf: movie.url)
+                     
+                     viewModel.selectedMedia = CreatePostViewModel.MediaItem(
+                         data: videoData,
+                         type: .video,
+                         fileName: "video_\(Int(Date().timeIntervalSince1970)).mp4",
+                         mimeType: "video/mp4",
+                         thumbnail: thumbnail,
+                         isGif: false
+                     )
+                     return
                 }
-            } else if contentType.conforms(to: .gif) {
-                viewModel.selectedMedia = CreatePostViewModel.MediaItem(
-                    data: data,
-                    type: .gif,
-                    fileName: "gif_\(Int(Date().timeIntervalSince1970)).gif",
-                    mimeType: "image/gif",
-                    thumbnail: nil,
-                    isGif: false
-                )
-            } else if contentType.conforms(to: .image) {
-                viewModel.selectedMedia = CreatePostViewModel.MediaItem(
-                    data: data,
-                    type: .image,
-                    fileName: "image_\(Int(Date().timeIntervalSince1970)).jpg",
-                    mimeType: "image/jpeg",
-                    thumbnail: nil,
-                    isGif: false
-                )
+            } catch {
+                print("Failed to load video: \(error)")
             }
+        }
+        
+        // 2. Check for GIF (must check before generic image)
+        if item.supportedContentTypes.contains(where: { $0.conforms(to: .gif) }) {
+             if let data = try? await item.loadTransferable(type: Data.self) {
+                 viewModel.selectedMedia = CreatePostViewModel.MediaItem(
+                     data: data,
+                     type: .gif,
+                     fileName: "gif_\(Int(Date().timeIntervalSince1970)).gif",
+                     mimeType: "image/gif",
+                     thumbnail: nil,
+                     isGif: false
+                 )
+                 return
+             }
+        }
+        
+        // 3. Fallback to Image
+        if item.supportedContentTypes.contains(where: { $0.conforms(to: .image) }) {
+             if let data = try? await item.loadTransferable(type: Data.self) {
+                 viewModel.selectedMedia = CreatePostViewModel.MediaItem(
+                     data: data,
+                     type: .image,
+                     fileName: "image_\(Int(Date().timeIntervalSince1970)).jpg",
+                     mimeType: "image/jpeg",
+                     thumbnail: nil,
+                     isGif: false
+                 )
+             }
         }
     }
     
@@ -156,6 +173,23 @@ struct CreatePostView: View {
             return UIImage(cgImage: cgImage)
         } catch {
             return nil
+        }
+    }
+}
+
+// Helper struct for loading video URL
+struct MovieTransferable: Transferable {
+    let url: URL
+    
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { movie in
+            SentTransferredFile(movie.url)
+        } importing: { received in
+            // Copy file to temp location
+            let copy = URL.temporaryDirectory.appendingPathComponent(received.file.lastPathComponent)
+            try? FileManager.default.removeItem(at: copy)
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return Self(url: copy)
         }
     }
 }
@@ -575,7 +609,7 @@ struct GifSuggestionCard: View {
     let onSelect: () -> Void
     
     var body: some View {
-        Button(action: onSelect) {
+        Group {
             if let url = URL(string: gifUrl) {
                 AnimatedGIFFromURL(url: url)
                     .frame(width: 120, height: 120)
@@ -590,7 +624,11 @@ struct GifSuggestionCard: View {
                     .frame(width: 120, height: 120)
             }
         }
-        .buttonStyle(PlainButtonStyle())
+        .contentShape(Rectangle()) // Make entire frame tappable
+        .onTapGesture {
+            print("🎬 GIF tapped: \(gifUrl)")
+            onSelect()
+        }
     }
 }
 
