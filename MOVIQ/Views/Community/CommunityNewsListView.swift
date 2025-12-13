@@ -53,7 +53,7 @@ struct CommunityNewsListView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 16) {
                     ForEach(viewModel.articles) { article in
-                        NavigationLink(destination: CommunityArticleDetailView(link: article.link)) {
+                        NavigationLink(destination: CommunityArticleDetailView(articleId: article.id)) {
                             articleCard(article)
                         }
                         .buttonStyle(PlainButtonStyle())

@@ -489,7 +489,7 @@ struct NewsReviewsView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 16) {
                     ForEach(viewModel.articles) { article in
-                        NavigationLink(destination: CommunityArticleDetailView(link: article.link)) {
+                        NavigationLink(destination: CommunityArticleDetailView(articleId: article.id)) {
                             articleCard(article)
                         }
                         .buttonStyle(PlainButtonStyle())
@@ -665,6 +665,8 @@ struct MovieReviewsView: View {
                     )
                     .cornerRadius(16)
             }
+            .disabled(viewModel.selectedMovie == nil)
+            .opacity(viewModel.selectedMovie == nil ? 0.5 : 1.0)
         }
     }
     

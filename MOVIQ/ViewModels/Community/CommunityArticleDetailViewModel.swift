@@ -12,13 +12,13 @@ class CommunityArticleDetailViewModel: ObservableObject {
         self.service = service
     }
     
-    func load(link: String) async {
+    func load(articleId: String) async {
         guard !isLoading else { return }
         isLoading = true
         error = nil
         
         do {
-            detail = try await service.fetchArticleDetail(link: link)
+            detail = try await service.fetchArticleDetail(id: articleId)
         } catch {
             self.error = error.localizedDescription
         }
