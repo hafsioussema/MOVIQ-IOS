@@ -163,31 +163,22 @@ class CreatePostViewModel: ObservableObject {
     }
     
     func selectGif(_ gifUrl: String) {
-        print("📥 Selecting GIF: \(gifUrl)")
         Task {
             do {
                 // Download GIF data
-                guard let url = URL(string: gifUrl) else {
-                    print("❌ Invalid GIF URL: \(gifUrl)")
-                    return
-                }
-                print("⬇️ Downloading GIF from: \(url)")
+                guard let url = URL(string: gifUrl) else { return }
                 let (data, _) = try await URLSession.shared.data(from: url)
-                print("✅ Downloaded \(data.count) bytes")
                 
-                await MainActor.run {
-                    selectedMedia = MediaItem(
-                        data: data,
-                        type: .gif,
-                        fileName: "gif_\(Int(Date().timeIntervalSince1970)).gif",
-                        mimeType: "image/gif",
-                        thumbnail: nil,
-                        isGif: true
-                    )
-                    print("✅ GIF selected and set as media")
-                }
+                selectedMedia = MediaItem(
+                    data: data,
+                    type: .gif,
+                    fileName: "gif_\(Int(Date().timeIntervalSince1970)).gif",
+                    mimeType: "image/gif",
+                    thumbnail: nil,
+                    isGif: true
+                )
             } catch {
-                print("❌ Error downloading GIF: \(error)")
+                print("Error downloading GIF: \(error)")
             }
         }
     }

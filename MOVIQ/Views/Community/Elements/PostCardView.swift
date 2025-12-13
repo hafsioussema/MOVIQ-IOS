@@ -4,9 +4,9 @@ import AVKit
 struct PostCardView: View {
     let post: Post
     let onLikeToggle: () -> Void
-    let onShareToggle: () -> Void
+
     
-    @State private var showShareSheet = false
+
 
     private var isTrending: Bool {
         (post.likesCount + post.commentsCount) > 100
@@ -309,24 +309,9 @@ struct PostCardView: View {
                     }
                 }
                 
-                // Share - Native share sheet
-                Button(action: { showShareSheet = true }) {
-                    Image(systemName: "paperplane")
-                        .font(.system(size: 20, weight: .regular))
-                        .foregroundColor(Color.white.opacity(0.7))
-                }
-                .buttonStyle(PlainButtonStyle())
 
-                Spacer()
 
-                // Bookmark
-                Button(action: {}) {
-                    Image(systemName: "bookmark")
-                        .font(.system(size: 22))
-                        .foregroundColor(.white.opacity(0.8))
-                }
             }
-
         }
         .frame(minWidth: 350)
         .padding(20)
@@ -351,47 +336,12 @@ struct PostCardView: View {
                 )
         )
         .shadow(color: Color.black.opacity(0.4), radius: 10, x: 0, y: 4)
-        .sheet(isPresented: $showShareSheet) {
-            ShareSheet(activityItems: createShareItems())
-        }
-    }
-    
-    private func createShareItems() -> [Any] {
-        var items: [Any] = []
-        
-        // Build share text
-        var shareText = post.content
-        
-        // Add hashtags
-        if !post.parsedTags.isEmpty {
-            shareText += "\n\n" + post.parsedTags.map { "#\($0)" }.joined(separator: " ")
-        }
-        
-        // Add movie info
-        if let movie = post.movieData {
-            shareText += "\n\n🎬 \(movie.title)"
-            if !movie.genres.isEmpty {
-                shareText += "\nGenre: \(movie.genres.joined(separator: ", "))"
-            }
-        }
-        
-        // Add author info
-        shareText += "\n\nShared from MOVIQ by @\(post.user.username ?? "user")"
-        
-        items.append(shareText)
-        
-        // Add media URL if available
-        if let mediaURL = post.mediaURL {
-            items.append(mediaURL)
-        }
-        
-        return items
     }
 }
 
 struct PostCardView_Previews: PreviewProvider {
     static var previews: some View {
-        VStack { PostCardView(post: Post.mock, onLikeToggle: {}, onShareToggle: {}) }
+        VStack { PostCardView(post: Post.mock, onLikeToggle: {}) }
             .padding()
             .background(Color.black.edgesIgnoringSafeArea(.all))
     }
