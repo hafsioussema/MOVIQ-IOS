@@ -217,28 +217,40 @@ class RouletteViewModel: ObservableObject {
                     currentMovie = nil
                     nextMovie = nil
                     
-                    // Créer un cooldown par défaut (jusqu'à minuit)
-                    let calendar = Calendar.current
-                    let now = Date()
-                    var components = calendar.dateComponents([.year, .month, .day], from: now)
-                    components.day! += 1
-                    components.hour = 0
-                    components.minute = 0
-                    components.second = 0
-                    let tomorrow = calendar.date(from: components) ?? now.addingTimeInterval(86400)
-                    let remainingSeconds = Int(tomorrow.timeIntervalSince(now))
-                    
-                    cooldownInfo = RouletteCooldown(
-                        active: true,
-                        remainingTimeMs: remainingSeconds * 1000,
-                        hours: remainingSeconds / 3600,
-                        minutes: (remainingSeconds % 3600) / 60,
-                        seconds: remainingSeconds % 60,
-                        canSwipeAgainAt: tomorrow.ISO8601Format()
-                    )
+                    // Tenter de récupérer le vrai cooldown depuis le serveur
+                    do {
+                        print("[Roulette] ⏳ Fetching accurate cooldown from API...")
+                        let info = try await rouletteService.getCooldownInfo()
+                        cooldownInfo = info
+                        print("[Roulette] ✅ Cooldown info loaded from API: \(info.hours)h \(info.minutes)m remaining")
+                    } catch {
+                        print("[Roulette] ⚠️ Failed to fetch cooldown from API (\(error)), falling back to local calculation")
+                        
+                        // Fallback: Créer un cooldown par défaut (jusqu'à minuit)
+                        let calendar = Calendar.current
+                        let now = Date()
+                        var components = calendar.dateComponents([.year, .month, .day], from: now)
+                        components.day! += 1
+                        components.hour = 0
+                        components.minute = 0
+                        components.second = 0
+                        let tomorrow = calendar.date(from: components) ?? now.addingTimeInterval(86400)
+                        let remainingSeconds = Int(tomorrow.timeIntervalSince(now))
+                        
+                        cooldownInfo = RouletteCooldown(
+                            active: true,
+                            remainingTimeMs: remainingSeconds * 1000,
+                            hours: remainingSeconds / 3600,
+                            minutes: (remainingSeconds % 3600) / 60,
+                            seconds: remainingSeconds % 60,
+                            canSwipeAgainAt: tomorrow.ISO8601Format()
+                        )
+                    }
                     
                     startCooldownTimer()
-                    print("[Roulette] ⏳ Cooldown set: \(cooldownInfo?.hours ?? 0)h \(cooldownInfo?.minutes ?? 0)m remaining")
+                    if let info = cooldownInfo {
+                        print("[Roulette] ⏳ Cooldown set: \(info.hours)h \(info.minutes)m remaining")
+                    }
                     
                     isLoading = false
                     return
