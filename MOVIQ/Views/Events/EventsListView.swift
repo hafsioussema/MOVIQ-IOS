@@ -51,34 +51,8 @@ struct EventsListView: View {
                         
                         Spacer()
                         
-                        HStack(spacing: 12) {
-                            // Refresh Button
-                            Button(action: { viewModel.refreshEvents() }) {
-                                Image(systemName: "arrow.clockwise")
-                                    .font(.system(size: 18, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(10)
-                                    .background(Circle().fill(Color.white.opacity(0.15)))
-                                    .overlay(Circle().stroke(Color.white.opacity(0.3), lineWidth: 1))
-                            }
-                            
-                            ZStack {
-                                Circle()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Color(hex: "9C27B0"), Color(hex: "E91E63")],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
-                                    .frame(width: 48, height: 48)
-                                    .shadow(color: Color(hex: "E91E63").opacity(0.5), radius: 10, x: 0, y: 4)
-                                
-                                Image(systemName: "trophy.fill")
-                                    .font(.system(size: 20, weight: .bold))
-                                    .foregroundStyle(.white)
-                            }
-                        }
+                        // Buttons removed
+
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 10)

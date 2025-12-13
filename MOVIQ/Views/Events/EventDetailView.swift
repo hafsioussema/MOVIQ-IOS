@@ -3,8 +3,14 @@ import SwiftUI
 struct EventDetailView: View {
     let eventId: String
     @StateObject private var viewModel = EventsViewModel()
-    @State private var selectedCategoryId: String?
-    @State private var showLeaderboard = false
+    @Environment(\.dismiss) private var dismiss
+    
+    // Fixed 3 columns for better density and poster display
+    let columns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
     
     var body: some View {
         ZStack {
@@ -13,196 +19,235 @@ struct EventDetailView: View {
                 .ignoresSafeArea()
             
             // 🌑 Dark Overlay
-            Color.black.opacity(0.7)
+            Color.black.opacity(0.8)
                 .ignoresSafeArea()
             
-            contentView
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: { showLeaderboard = true }) {
-                    Image(systemName: "trophy.fill")
+            // 🌟 Main Content
+            if viewModel.isLoadingDetails {
+                ProgressView()
+                    .tint(.white)
+                    .scaleEffect(1.5)
+            } else if let errorMessage = viewModel.errorMessage {
+                VStack(spacing: 16) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 50))
+                        .foregroundColor(.yellow)
+                    Text(errorMessage)
                         .foregroundColor(.white)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                    Button("Retry") {
+                        viewModel.loadEventDetails(eventId: eventId)
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+                    .background(Color(hex: "E91E63"))
+                    .foregroundColor(.white)
+                    .cornerRadius(25)
                 }
+            } else if let eventDetails = viewModel.eventDetails {
+                ScrollView {
+                    // Header Image
+                    EventHeaderView(event: eventDetails.event) {
+                        dismiss()
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 32) {
+                        // About Section
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("About the Event")
+                                .font(.title3)
+                                .fontWeight(.bold)
+                                .foregroundColor(.white)
+                            
+                            if !eventDetails.event.description.isEmpty {
+                                Text(eventDetails.event.description)
+                                    .font(.body)
+                                    .foregroundColor(.white.opacity(0.7))
+                                    .lineSpacing(4)
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        
+                        // Categories Grid
+                        if !eventDetails.categories.isEmpty {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("Awards & Nominees")
+                                    .font(.title2)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 20)
+                                
+                                let flattenedNominations = getUniqueNominations(from: eventDetails.categories)
+                                
+                                LazyVGrid(columns: columns, spacing: 24) {
+                                    ForEach(flattenedNominations) { item in
+                                        if let movieData = item.nomination.movieData {
+                                            NavigationLink(destination: MovieDetailView(movie: Movie(
+                                                id: movieData.id,
+                                                title: movieData.title,
+                                                posterPath: movieData.posterUrl
+                                            ))) {
+                                                NominationShowcaseCard(
+                                                    nomination: item.nomination,
+                                                    categoryName: item.categoryName
+                                                )
+                                            }
+                                            .buttonStyle(PlainButtonStyle())
+                                        } else {
+                                            NominationShowcaseCard(
+                                                nomination: item.nomination,
+                                                categoryName: item.categoryName
+                                            )
+                                        }
+                                    }
+                                }
+                                .padding(.horizontal, 20)
+                            }
+                        }
+                        
+                        Spacer(minLength: 80)
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .ignoresSafeArea(edges: .top)
             }
         }
-        .sheet(isPresented: $showLeaderboard) {
-            EventLeaderboardView(eventId: eventId)
-        }
+        .navigationBarHidden(true)
         .onAppear {
             viewModel.loadEventDetails(eventId: eventId)
-            Task {
-                await viewModel.loadUserPredictions(eventId: eventId)
-            }
-            viewModel.loadUserParticipation(eventId: eventId)
         }
-        .alert(item: Binding<AlertError?>(
-            get: { viewModel.errorMessage.map { AlertError(message: $0) } },
-            set: { _ in viewModel.errorMessage = nil }
-        )) { error in
-            Alert(title: Text("Error"), message: Text(error.message), dismissButton: .default(Text("OK")))
-        }
-    }
-    
-    struct AlertError: Identifiable {
-        let id = UUID()
-        let message: String
-    }
-    
-    @ViewBuilder
-    private var contentView: some View {
-        if viewModel.isLoadingDetails {
-            ProgressView()
-                .tint(.white)
-        } else if let errorMessage = viewModel.errorMessage {
-            VStack {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 40))
-                    .foregroundColor(.yellow)
-                Text(errorMessage)
-                    .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
-                    .padding()
-                Button("Retry") {
-                    viewModel.loadEventDetails(eventId: eventId)
-                }
-                .padding()
-                .background(Color.blue)
-                .foregroundColor(.white)
-                .cornerRadius(8)
-            }
-        } else if let eventDetails = viewModel.eventDetails {
-            ScrollView {
-                VStack(spacing: 24) {
-                    EventHeaderView(event: eventDetails.event)
-                    
-                    if let participation = viewModel.userParticipation {
-                        UserStatsCard(participation: participation)
-                    }
-                    
-                    VStack(spacing: 16) {
-                        ForEach(eventDetails.categories) { categoryWithNominations in
-                             CategorySectionView(
-                                category: categoryWithNominations.category,
-                                nominations: categoryWithNominations.nominations,
-                                userPrediction: userPrediction(for: categoryWithNominations.category.id),
-                                isExpanded: selectedCategoryId == categoryWithNominations.category.id,
-                                onExpandToggle: {
-                                    withAnimation {
-                                        toggleCategory(categoryId: categoryWithNominations.category.id)
-                                    }
-                                },
-                                onPredictionClick: { nominationId in
-                                    makePrediction(
-                                        categoryId: categoryWithNominations.category.id,
-                                        nominationId: nominationId
-                                    )
-                                },
-                                isMakingPrediction: viewModel.isMakingPrediction
-                            )
-                        }
-                    }
-                    .padding(.horizontal)
-                    
-                    Spacer(minLength: 50)
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-    
-    private func userPrediction(for categoryId: String) -> Prediction? {
-        viewModel.userPredictions?.predictions.first { $0.categoryId == categoryId }
-    }
-    
-    private func toggleCategory(categoryId: String) {
-        selectedCategoryId = selectedCategoryId == categoryId ? nil : categoryId
-    }
-    
-    private func makePrediction(categoryId: String, nominationId: String) {
-        viewModel.makePrediction(
-            eventId: eventId,
-            categoryId: categoryId,
-            nominationId: nominationId
-        )
     }
 }
 
+struct GridNomination: Identifiable {
+    let id = UUID()
+    let categoryName: String
+    let nomination: AwardNomination
+}
+
+extension EventDetailView {
+    func getUniqueNominations(from categories: [CategoryWithNominations]) -> [GridNomination] {
+        let all = categories.flatMap { cat in
+            cat.nominations.map { nom in GridNomination(categoryName: cat.category.name, nomination: nom) }
+        }
+        
+        var seen = Set<String>()
+        return all.filter { item in
+            let key = "\(item.categoryName)-\(item.nomination.nomineeName)"
+            if seen.contains(key) { return false }
+            seen.insert(key)
+            return true
+        }
+    }
+}
+
+// MARK: - Components
+
 struct EventHeaderView: View {
     let event: Event
+    let onBack: () -> Void
     
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            // 🖼️ Immersive Banner
+            // Background Image
             if let bannerUrl = event.bannerUrl, let url = URL(string: bannerUrl) {
                 AsyncImage(url: url) { image in
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)
                 } placeholder: {
-                    Rectangle()
-                        .fill(Color(hex: "2D2D3A"))
-                        .overlay(Image(systemName: "movie").foregroundColor(.gray))
+                    Rectangle().fill(Color(hex: "2D2D3A"))
                 }
-                .frame(height: 220) // Reduced height further
+                .frame(width: UIScreen.main.bounds.width, height: 320)
                 .clipped()
                 .overlay(
-                    Rectangle()
-                        .fill(  // Add top gradient for status bar readability
-                            LinearGradient(
-                                colors: [.black.opacity(0.6), .clear],
-                                startPoint: .top,
-                                endPoint: .center
-                            )
-                        )
+                    LinearGradient(
+                        colors: [.black.opacity(0.3), .black.opacity(0.95)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 )
             } else {
                 Rectangle()
                     .fill(Color(hex: "2D2D3A"))
-                    .frame(height: 220)
+                    .frame(width: UIScreen.main.bounds.width, height: 320)
+                    .overlay(
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.9)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
             }
             
-            // 🌑 Gradient Overlay
-            LinearGradient(
-                colors: [
-                    .clear,
-                    Color(hex: "14141F").opacity(0.4),
-                    Color(hex: "14141F").opacity(0.95),
-                    Color(hex: "14141F")
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+            // Back Button (Top Left)
+            VStack {
+                HStack {
+                    Button(action: onBack) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundColor(.white)
+                            .padding(12)
+                            .background(Circle().fill(Color.black.opacity(0.5)))
+                    }
+                    Spacer()
+                }
+                .padding(.top, 60) // Safe area
+                .padding(.horizontal, 20)
+                
+                Spacer()
+            }
             
-            // 📝 Content
+            // Content (Bottom Left)
             VStack(alignment: .leading, spacing: 8) {
-                if let status = event.status {
-                    StatusBadge(status: status)
+                // Badges
+                HStack(spacing: 8) {
+                    if let status = event.status {
+                        StatusBadge(status: status)
+                    }
+                    
+                    Text("\(event.type.rawValue)")
+                        .font(.caption)
+                        .fontWeight(.bold)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.ultraThinMaterial)
+                        .cornerRadius(8)
+                        .foregroundColor(.white)
                 }
                 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(event.name)
-                        .font(.system(size: 28, weight: .black))
-                        .foregroundColor(.white)
-                        .shadow(color: .black.opacity(0.5), radius: 10, x: 0, y: 4)
+                Text(event.name)
+                    .font(.system(size: 36, weight: .black))
+                    .foregroundColor(.white)
+                    .shadow(color: .black.opacity(0.5), radius: 10, x: 0, y: 4)
+                    .lineLimit(2)
+                
+                HStack(spacing: 16) {
+                    Label("\(event.edition)\(ordinalSuffix(for: event.edition)) Edition", systemImage: "trophy.fill")
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.8))
                     
-                    Text("\(event.edition)\(ordinalSuffix(for: event.edition)) Edition")
-                        .font(.title3)
+                    Label(formatDate(event.startDate), systemImage: "calendar")
+                        .font(.subheadline)
                         .foregroundColor(.white.opacity(0.8))
                 }
-                
-                Text(event.description)
-                    .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.7))
-                    .lineLimit(3)
             }
-            .padding(24)
+            .padding(20)
+            .padding(.bottom, 20)
         }
-        .frame(height: 220)
-        // Clip bottom corners
-        .clipShape(CustomCorner(radius: 32, corners: [.bottomLeft, .bottomRight]))
+        .frame(width: UIScreen.main.bounds.width, height: 320)
+    }
+    
+    func formatDate(_ dateString: String) -> String {
+       let inputFormatter = DateFormatter()
+       inputFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+       if let date = inputFormatter.date(from: dateString) {
+           let outputFormatter = DateFormatter()
+           outputFormatter.dateFormat = "MMMM yyyy"
+           return outputFormatter.string(from: date)
+       }
+       return ""
     }
     
     func ordinalSuffix(for number: Int) -> String {
@@ -218,278 +263,117 @@ struct EventHeaderView: View {
     }
 }
 
-struct UserStatsCard: View {
-    let participation: UserEventParticipation
-    
-    var body: some View {
-        ZStack {
-            // Gradient Background
-            LinearGradient(
-                colors: [Color(hex: "9C27B0"), Color(hex: "E91E63")],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            
-            HStack {
-                StatItem(label: "POINTS", value: "\(participation.totalPoints)", icon: "star.fill", iconColor: Color(hex: "FFD700"))
-                
-                Divider()
-                    .frame(height: 40)
-                    .background(Color.white.opacity(0.3))
-                
-                StatItem(label: "PREDICTION", value: "\(participation.correctPredictions)/\(participation.totalPredictions)", icon: "brain.head.profile", iconColor: .white)
-                
-                Divider()
-                    .frame(height: 40)
-                    .background(Color.white.opacity(0.3))
-                
-                StatItem(label: "RANK", value: "#\(participation.rank)", icon: "trophy.fill", iconColor: .white)
-            }
-            .padding(20)
-        }
-        .cornerRadius(20)
-        .padding(.horizontal, 16)
-        .shadow(radius: 8)
-    }
-}
+// CategoryHeaderView removed
 
-struct StatItem: View {
-    let label: String
-    let value: String
-    let icon: String
-    let iconColor: Color
+struct NominationShowcaseCard: View {
+    let nomination: AwardNomination
+    let categoryName: String?
     
     var body: some View {
-        VStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 24))
-                .foregroundColor(iconColor)
-            
-            Text(value)
-                .font(.system(size: 20, weight: .black))
-                .foregroundColor(.white)
-            
-            Text(label)
-                .font(.system(size: 10, weight: .bold))
-                .tracking(1)
-                .foregroundColor(.white.opacity(0.8))
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-struct CategorySectionView: View {
-    let category: AwardCategory
-    let nominations: [AwardNomination]
-    let userPrediction: Prediction?
-    let isExpanded: Bool
-    let onExpandToggle: () -> Void
-    let onPredictionClick: (String) -> Void
-    let isMakingPrediction: Bool
-    
-    var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            Button(action: onExpandToggle) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(category.name)
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(.white)
-                        
-                        HStack {
-                            Text("\(category.pointsValue) pts")
-                                .font(.system(size: 12, weight: .bold))
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Color(hex: "FFD700").opacity(0.15))
-                                .cornerRadius(6)
-                                .foregroundColor(Color(hex: "FFD700"))
+        VStack(alignment: .leading, spacing: 6) {
+            // Poster Container
+            // We use a Color.clear to force the aspect ratio layout strictly, 
+            // then overlay the image. This prevents layout jumps or incorrect sizing.
+            ZStack {
+                Color.clear
+                    .aspectRatio(2/3, contentMode: .fit)
+                
+                if let posterUrl = nomination.movieData?.posterUrl, let url = URL(string: posterUrl) {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .scaledToFill()
+                        case .empty:
+                            Rectangle()
+                                .fill(Color(hex: "2D2D3A"))
+                                .overlay(ProgressView().tint(.white))
+                        case .failure:
+                            Rectangle()
+                                .fill(Color(hex: "2D2D3A"))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .stroke(Color(hex: "FFD700").opacity(0.3), lineWidth: 1)
+                                    Image(systemName: "film")
+                                        .font(.largeTitle)
+                                        .foregroundColor(.white.opacity(0.2))
                                 )
-                            
-                            if let prediction = userPrediction {
-                                Text(prediction.isCorrect == true ? "✅ Correct" : "🗳️ Voted")
-                                    .font(.caption)
-                                    .fontWeight(.medium)
-                                    .foregroundColor(prediction.isCorrect == true ? Color(hex: "4CAF50") : Color(hex: "E91E63"))
-                            }
+                        @unknown default:
+                            Rectangle().fill(Color(hex: "2D2D3A"))
                         }
                     }
-                    
-                    Spacer()
-                    
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .foregroundColor(.white.opacity(0.7))
-                        .padding(8)
-                        .background(Color.white.opacity(0.05))
-                        .clipShape(Circle())
-                }
-                .padding()
-                .background(isExpanded ? Color(hex: "2D2D3A").opacity(0.8) : Color.clear)
-                .cornerRadius(12)
-            }
-            .buttonStyle(PlainButtonStyle())
-            
-            if isExpanded {
-                VStack(spacing: 12) {
-                    ForEach(nominations) { nomination in
-                        NominationCardView(
-                            nomination: nomination,
-                            isSelected: userPrediction?.nominationId == nomination.id,
-                            isWinner: nomination.isWinner,
-                            onClick: {
-                                onPredictionClick(nomination.id)
-                            },
-                            isMakingPrediction: isMakingPrediction
-                        )
-                    }
-                }
-                .padding(.top, 8)
-                .padding(.horizontal, 8)
-                
-                Divider()
-                    .background(Color.white.opacity(0.1))
-                    .padding(.top, 16)
-            } else {
-                 Divider()
-                    .background(Color.white.opacity(0.1))
-            }
-        }
-    }
-}
-
-struct NominationCardView: View {
-    let nomination: AwardNomination
-    let isSelected: Bool
-    let isWinner: Bool
-    let onClick: () -> Void
-    let isMakingPrediction: Bool
-    
-    var body: some View {
-        Button(action: onClick) {
-            HStack(alignment: .center, spacing: 16) {
-                // 🖼️ Poster
-                if let posterUrl = nomination.movieData?.posterUrl, let url = URL(string: posterUrl) {
-                    AsyncImage(url: url) { image in
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    } placeholder: {
-                        Rectangle().fill(Color(hex: "1E1E2C"))
-                    }
-                    .frame(width: 70, height: 105)
-                    .cornerRadius(10)
+                    .layoutPriority(-1) // Ensure image doesn't expand parent, but fills it
                 } else {
                     Rectangle()
-                        .fill(Color(hex: "1E1E2C"))
-                        .frame(width: 70, height: 105)
-                        .cornerRadius(10)
-                        .overlay(Image(systemName: "movie").foregroundColor(.white.opacity(0.1)))
+                        .fill(Color(hex: "2D2D3A"))
+                        .overlay(
+                            Image(systemName: "film")
+                                .font(.largeTitle)
+                                .foregroundColor(.white.opacity(0.2))
+                        )
                 }
                 
-                // 📝 Info
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(nomination.nomineeName)
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.white)
-                        .lineLimit(2)
-                    
-                    if let movieTitle = nomination.movieData?.title {
-                        Text(movieTitle)
-                            .font(.system(size: 14))
-                            .italic()
-                            .foregroundColor(.white.opacity(0.7))
-                            .lineLimit(1)
+                // Winner Badge
+                if nomination.isWinner {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Image(systemName: "trophy.circle.fill")
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(Color.white, Color(hex: "FFD700"))
+                                .font(.system(size: 20))
+                                .background(Circle().fill(Color.black.opacity(0.5)))
+                        }
+                        Spacer()
                     }
-                    
-                    HStack(spacing: 4) {
-                        Image(systemName: "person.2.fill")
-                            .font(.caption2)
-                        Text("\(nomination.predictionCount) votes")
-                            .font(.caption)
-                    }
-                    .foregroundColor(.gray)
-                }
-                
-                Spacer()
-                
-                // 🏆 Icons
-                VStack {
-                    if isWinner {
-                        Image(systemName: "trophy.fill")
-                            .font(.system(size: 24))
-                            .foregroundColor(Color(hex: "FFD700"))
-                        Text("WINNER")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(Color(hex: "FFD700"))
-                    } else if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 28))
-                            .foregroundColor(Color(hex: "E91E63"))
-                    } else {
-                        Circle()
-                            .stroke(Color.white.opacity(0.3), lineWidth: 2)
-                            .frame(width: 24, height: 24)
-                    }
+                    .padding(4)
                 }
             }
-            .padding(12)
-            .background(
-                Group {
-                    if isWinner {
-                        Color(hex: "2C2C1E").opacity(0.9)
-                    } else if isSelected {
-                        Color(hex: "2C1E26").opacity(0.9)
-                    } else {
-                        Color(hex: "252535").opacity(0.8)
-                    }
+            .background(Color(hex: "2D2D3A")) // Fallback background
+            .cornerRadius(8)
+            .clipped() // Clip any overflow from scaledToFill
+            
+            // Info
+            VStack(alignment: .leading, spacing: 2) {
+                if let categoryName = categoryName {
+                    Text(categoryName.uppercased())
+                        .font(.system(size: 9, weight: .heavy))
+                        .foregroundColor(Color(hex: "E91E63"))
+                        .lineLimit(1)
                 }
-            )
-            .cornerRadius(16)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(
-                        isWinner ? Color(hex: "FFD700") : (isSelected ? Color(hex: "E91E63") : Color.white.opacity(0.1)),
-                        lineWidth: isWinner || isSelected ? 2 : 1
-                    )
-            )
-            .shadow(color: .black.opacity(0.2), radius: 4)
+                
+                Text(nomination.nomineeName)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                
+                if let movieTitle = nomination.movieData?.title {
+                    Text(movieTitle)
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.6))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
-        .disabled(isMakingPrediction)
-        .buttonStyle(ScaleButtonStyle())
     }
 }
-
-// Helper struct for arbitrary corner rounding
-struct CustomCorner: Shape {
-    var radius: CGFloat = .infinity
-    var corners: UIRectCorner = .allCorners
-
-    func path(in rect: CGRect) -> Path {
-        let path = UIBezierPath(roundedRect: rect, byRoundingCorners: corners, cornerRadii: CGSize(width: radius, height: radius))
-        return Path(path.cgPath)
-    }
-}
-
-
 
 struct StatusBadge: View {
     let status: EventStatus
     
     var body: some View {
-        Text(status.rawValue.capitalized)
-            .font(.system(size: 12, weight: .bold))
-            .tracking(1)
+        Text(status.rawValue.uppercased())
+            .font(.caption)
+            .fontWeight(.bold)
             .foregroundColor(statusColor)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
             .background(statusColor.opacity(0.2))
-            .cornerRadius(12)
+            .cornerRadius(6)
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: 6)
                     .stroke(statusColor.opacity(0.5), lineWidth: 1)
             )
     }
@@ -502,9 +386,3 @@ struct StatusBadge: View {
         }
     }
 }
-
-// Basic Colors extension stub if not exists, though standard Colors struct likely exists.
-// Using explicit Hex helps matching Android. assuming accessible extension.
-// If Colors struct exists, use it?
-
-
