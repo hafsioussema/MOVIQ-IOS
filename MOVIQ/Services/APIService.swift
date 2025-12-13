@@ -189,4 +189,42 @@ class APIService {
     func getSeriesDetails(id: Int) async throws -> TvdbSeriesDetails {
         return try await makeRequest(endpoint: "/tvdb/series/\(id)/details")
     }
+    
+    // MARK: - Multipart Upload
+    func uploadImage(endpoint: String, data: Data, filename: String) async throws -> [String: String] {
+        guard let url = URL(string: baseURL + endpoint) else {
+            throw APIError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        
+        let boundary = UUID().uuidString
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+        if let token = AuthService.shared.getToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        var body = Data()
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"memeImage\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: image/png\r\n\r\n".data(using: .utf8)!)
+        body.append(data)
+        body.append("\r\n".data(using: .utf8)!)
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+        
+        request.httpBody = body
+        
+        let (responseData, response) = try await session.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
+             if let errorString = String(data: responseData, encoding: .utf8) {
+                print("Upload failed: \(errorString)")
+            }
+            throw APIError.httpError((response as? HTTPURLResponse)?.statusCode ?? 500)
+        }
+        
+        return try JSONDecoder().decode([String: String].self, from: responseData)
+    }
 }

@@ -104,11 +104,9 @@ struct MiniGamesView: View {
             case .solo:
                 SoloDifficultyView()
             case .unscramble:
-                UnscrambleTitleGameView()
-                    .foregroundColor(.white)
+                UnscrambleGameView()
             case .replayScene:
-                MovieSwipeGameView()
-                    .foregroundColor(.white)
+                ReplaySceneGameView()
             }
         }
     }

@@ -12,8 +12,13 @@ struct EmojiMovieGamePlayView: View {
             background
             
             if viewModel.isLoading {
-                ProgressView("Loading questions...")
-                    .foregroundColor(.white)
+                VStack(spacing: 20) {
+                    LottieView(filename: "The panda eats popcorn")
+                        .frame(width: 300, height: 300)
+                    Text("Loading questions...")
+                        .foregroundColor(.white)
+                        .font(.system(size: 16))
+                }
             } else if viewModel.showSummary {
                 summaryScreen
             } else {
@@ -34,7 +39,8 @@ extension EmojiMovieGamePlayView {
     
     private var accuracyPercentage: Double {
         guard viewModel.totalRounds > 0 else { return 0 }
-        return (Double(viewModel.score) / Double(viewModel.totalRounds)) * 100
+        let correctCount = viewModel.results.filter { $0.isCorrect }.count
+        return (Double(correctCount) / Double(viewModel.totalRounds)) * 100
     }
 
     private var feedbackText: String {
@@ -58,9 +64,9 @@ extension EmojiMovieGamePlayView {
     private var background: some View {
         LinearGradient(
             colors: [
-                Color.black,
-                Color(red: 0.15, green: 0, blue: 0.25),
-                Color(red: 0.25, green: 0, blue: 0.45)
+                Color(red: 0, green: 0, blue: 0), // 0xFF000000
+                Color(red: 36/255, green: 0, blue: 39/255), // 0xFF240027
+                Color(red: 58/255, green: 0, blue: 103/255) // 0xFF3A0067
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -74,10 +80,43 @@ extension EmojiMovieGamePlayView {
             
             header
             
+            // Timer
+            if viewModel.timeRemaining > 0 {
+                VStack(spacing: 6) {
+                    HStack {
+                        Text("Time: \(viewModel.timeRemaining)s")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(viewModel.timeRemaining <= 5 ? Color(red: 229/255, green: 57/255, blue: 53/255) : .white) // 0xFFE53935
+                        
+                        Spacer()
+                        
+                        Text("⏱️")
+                            .font(.system(size: 16))
+                    }
+                    
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(Color.white.opacity(0.2))
+                                .frame(height: 6)
+                            
+                            Capsule()
+                                .fill(viewModel.timeRemaining <= 5 ? Color(red: 229/255, green: 57/255, blue: 53/255) : Color(red: 209/255, green: 120/255, blue: 255/255)) // 0xFFD178FF
+                                .frame(width: geo.size.width * (CGFloat(viewModel.timeRemaining) / 30.0), height: 6)
+                                .animation(.linear(duration: 1.0), value: viewModel.timeRemaining)
+                        }
+                    }
+                    .frame(height: 6)
+                }
+                .padding(.horizontal, 24)
+            }
+            
             Spacer()
             
             Text(viewModel.questions[viewModel.currentIndex].emojis)
-                .font(.system(size: 80))
+                .font(.system(size: 60)) // Closer to Android's 50sp start
+                .minimumScaleFactor(0.5)
+                .lineLimit(2)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(
@@ -92,27 +131,57 @@ extension EmojiMovieGamePlayView {
                 .background(Color.white.opacity(0.15))
                 .cornerRadius(14)
                 .padding(.horizontal, 24)
+                .disabled(viewModel.isAnswerSubmitted || viewModel.isCheckingAnswer)
             
-            Button(action: viewModel.submitAnswer) {
-                Text("Submit")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        viewModel.userAnswer.isEmpty
-                        ? Color.gray.opacity(0.3)
-                        : Color.purple
-                    )
-                    .foregroundColor(.white)
-                    .cornerRadius(14)
-            }
-            .disabled(viewModel.userAnswer.isEmpty || viewModel.isAnswerSubmitted)
-            .padding(.horizontal, 24)
-            
+            // Show feedback when answer is submitted
             if viewModel.isAnswerSubmitted {
                 feedbackSection
-                nextButton
             }
+            
+            // Show loading indicator when checking answer
+            if viewModel.isCheckingAnswer {
+                HStack(spacing: 8) {
+                    LottieView(filename: "The panda eats popcorn")
+                        .frame(width: 40, height: 40)
+                    Text("Checking answer...")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                .padding(.top, 8)
+            }
+            
+            // Combined Submit/Next button
+            Button(action: {
+                if viewModel.isAnswerSubmitted {
+                    viewModel.nextRound()
+                } else {
+                    viewModel.submitAnswer()
+                }
+            }) {
+                HStack {
+                    if viewModel.isCheckingAnswer {
+                        LottieView(filename: "The panda eats popcorn")
+                            .frame(width: 300, height: 300)
+                            .scaleEffect(0.8)
+                    } else {
+                        Text(viewModel.isAnswerSubmitted 
+                             ? (viewModel.currentIndex + 1 == viewModel.totalRounds ? "See Results" : "Next")
+                             : "Submit")
+                            .fontWeight(.semibold)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    (viewModel.userAnswer.isEmpty && !viewModel.isAnswerSubmitted) || viewModel.isCheckingAnswer
+                    ? Color.gray.opacity(0.3)
+                    : Color(red: 209/255, green: 120/255, blue: 255/255)
+                )
+                .foregroundColor(.white)
+                .cornerRadius(14)
+            }
+            .disabled((viewModel.userAnswer.isEmpty && !viewModel.isAnswerSubmitted) || viewModel.isCheckingAnswer)
+            .padding(.horizontal, 24)
             
             Spacer()
         }
@@ -140,34 +209,19 @@ extension EmojiMovieGamePlayView {
     private var feedbackSection: some View {
         VStack(spacing: 10) {
             if viewModel.lastAnswerCorrect == true {
-                Text("Correct! 🎉")
-                    .foregroundColor(.green)
+                Text("✅ Correct!")
+                    .foregroundColor(Color(red: 76/255, green: 175/255, blue: 80/255)) // 0xFF4CAF50
                     .font(.title2.bold())
             } else {
-                Text("Wrong ❌")
-                    .foregroundColor(.red)
+                Text("❌ Wrong!")
+                    .foregroundColor(Color(red: 229/255, green: 57/255, blue: 53/255)) // 0xFFE53935
                     .font(.title2.bold())
-                
-                Text("Correct answer: \(viewModel.questions[viewModel.currentIndex].answer)")
-                    .foregroundColor(.white.opacity(0.7))
             }
         }
         .padding(.top, 10)
-    }
-    
-    private var nextButton: some View {
-        Button {
-            viewModel.nextRound()
-        } label: {
-            Text(viewModel.currentIndex + 1 == viewModel.totalRounds ? "See Results" : "Next")
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity)
-                .background(Color.white.opacity(0.15))
-                .foregroundColor(.white)
-                .cornerRadius(14)
-        }
         .padding(.horizontal, 24)
     }
+    
     
     private var confettiOverlay: some View {
         Group {
@@ -205,7 +259,7 @@ extension EmojiMovieGamePlayView {
     
     private var scoreCard: some View {
         VStack(spacing: 12) {
-            Text("\(viewModel.score) / \(viewModel.totalRounds)")
+            Text("\(viewModel.score)")
                 .font(.system(size: 34, weight: .bold))
                 .foregroundColor(.white)
             
@@ -222,8 +276,8 @@ extension EmojiMovieGamePlayView {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(red: 0.90, green: 0.50, blue: 1.0),
-                                Color(red: 0.60, green: 0.25, blue: 1.0)
+                                Color(red: 228/255, green: 132/255, blue: 255/255), // 0xFFE484FF
+                                Color(red: 155/255, green: 92/255, blue: 255/255)   // 0xFF9B5CFF
                             ],
                             startPoint: .leading,
                             endPoint: .trailing
@@ -363,10 +417,6 @@ private struct ResultRow: View {
         .background(
             RoundedRectangle(cornerRadius: 18)
                 .fill(Color.white.opacity(0.05))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                )
         )
     }
 }

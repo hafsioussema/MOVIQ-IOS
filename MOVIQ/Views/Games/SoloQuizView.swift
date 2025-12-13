@@ -67,8 +67,8 @@ struct SoloQuizView: View {
             
             LinearGradient(
                 colors: [
-                    Color("GradientTop").opacity(0.8),
-                    Color("GradientBottom").opacity(0.8)
+                    Color(red: 26/255, green: 0, blue: 40/255).opacity(0.8), // Purple gradient top
+                    Color(red: 60/255, green: 0, blue: 97/255).opacity(0.8)  // Purple gradient bottom
                 ],
                 startPoint: .top, endPoint: .bottom
             )

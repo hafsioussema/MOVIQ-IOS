@@ -123,7 +123,6 @@ struct DiscoverView: View {
                             .buttonStyle(EnhancedScaleButtonStyle())
 
 
-
                             // Analysis
                             NavigationLink(destination: VisionView()) {
                                 IconFeatureCard(
@@ -172,7 +171,6 @@ struct DiscoverView: View {
                             }
                             .buttonStyle(EnhancedScaleButtonStyle())
                             
-
                             
                             // Roulette
                             NavigationLink(destination: RouletteEntryView()) {
