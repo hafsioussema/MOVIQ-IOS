@@ -42,6 +42,11 @@ class EmojiMovieGameViewModel: ObservableObject {
         loadQuestions()
     }
     
+    // MARK: Gamification State
+    @Published var gamificationResult: GamificationGameResult? = nil
+
+    // ... (rest of code)
+
     // MARK: Load Questions from API
     func loadQuestions() {
         print("🔥 loadQuestions CALLED — rounds=\(totalRounds), diff=\(selectedDifficulty), cat=\(selectedCategory)")
@@ -63,29 +68,116 @@ class EmojiMovieGameViewModel: ObservableObject {
                     self.questions = response.map { dto in
                         EmojiMovieQuestion(emojis: dto.emojis, answer: dto.answer)
                     }
-                    
-                    // ✅ FULL RESET OF GAME STATE
-                    self.currentIndex = 0
-                    self.userAnswer = ""
-                    self.score = 0
-                    self.results.removeAll()
-                    self.showSummary = false
-                    self.isAnswerSubmitted = false
-                    self.lastAnswerCorrect = nil
-                    self.showConfetti = false
-                    self.isCheckingAnswer = false
-                    self.isLoading = false
-                    
-                    self.startTimer()
+                    self.resetGameState()
                 }
                 
             } catch {
                 print("❌ ERROR in loadQuestions: \(error)")
-                await MainActor.run {
-                    self.isLoading = false
-                    // Keep empty questions array on error
-                    self.questions = []
+                
+                var shouldUseBackup = false
+                
+                if let apiError = error as? APIError {
+                    switch apiError {
+                    case .httpError, .networkError:
+                        // Fallback on both Server Errors (Gemini/Backend) AND Network Errors (Offline/Unreachable)
+                        shouldUseBackup = true
+                    default:
+                        shouldUseBackup = false
+                    }
+                } else {
+                    // Fallback for generic errors too (e.g. decoding)
+                    shouldUseBackup = true
                 }
+                
+                if shouldUseBackup {
+                    print("⚠️ Connection/API Error: Loading BACKUP data.")
+                    await MainActor.run {
+                        let backup = EmojiMovieBackupData.questions.shuffled().prefix(totalRounds)
+                        self.questions = backup.map { dto in
+                            EmojiMovieQuestion(emojis: dto.emojis, answer: dto.answer)
+                        }
+                        self.resetGameState()
+                    }
+                } else {
+                    print("❌ Critical Error: Unable to load questions.")
+                    await MainActor.run {
+                        self.isLoading = false
+                        self.questions = []
+                    }
+                }
+            }
+        }
+    }
+    
+    private func resetGameState() {
+        self.currentIndex = 0
+        self.userAnswer = ""
+        self.score = 0
+        self.results.removeAll()
+        self.showSummary = false
+        self.isAnswerSubmitted = false
+        self.lastAnswerCorrect = nil
+        self.showConfetti = false
+        self.isCheckingAnswer = false
+        self.isLoading = false
+        self.gamificationResult = nil
+        
+        if !self.questions.isEmpty {
+            self.startTimer()
+        }
+    }
+    
+    // ...
+
+    // MARK: Save Score
+    func saveScore() {
+        guard let userId = AuthService.shared.getUserId() else { return }
+        
+        Task {
+            do {
+                let profile = try? await AuthService.shared.getUserProfile()
+                let username = profile?.username ?? profile?.email ?? "Player"
+                
+                let correctCount = results.filter { $0.isCorrect }.count
+                let totalTimeTaken = results.reduce(0.0) { $0 + Double(30 - $1.timeRemaining) }
+                let totalTimeBonus = results.reduce(0) { acc, res in
+                    let timeRatio = Double(res.timeRemaining) / 30.0
+                    return acc + Int(50.0 * timeRatio)
+                }
+                
+                let difficultyMultiplier: Double
+                switch selectedDifficulty {
+                case "Easy": difficultyMultiplier = 1.0
+                case "Medium": difficultyMultiplier = 1.5
+                case "Hard": difficultyMultiplier = 2.0
+                case "Expert": difficultyMultiplier = 2.5
+                default: difficultyMultiplier = 1.0
+                }
+                
+                let submission = ScoreSubmission(
+                    userId: userId,
+                    username: username,
+                    gameMode: "emoji-movie",
+                    totalScore: score,
+                    difficulty: selectedDifficulty,
+                    baseScore: correctCount * 100,
+                    difficultyMultiplier: difficultyMultiplier,
+                    timeBonus: totalTimeBonus,
+                    timeTaken: totalTimeTaken,
+                    correctAnswers: correctCount,
+                    totalQuestions: questions.count
+                )
+                
+                // Use ScoreService to get Gamification Result
+                let response = try await ScoreService.shared.submitScore(submission: submission)
+                
+                await MainActor.run {
+                    self.gamificationResult = response.gamification
+                    print("✅ Score submitted! XP Gained: \(response.gamification?.xpGained ?? 0)")
+                }
+                
+            } catch {
+                print("❌ Failed to submit score: \(error)")
             }
         }
     }
@@ -165,7 +257,23 @@ class EmojiMovieGameViewModel: ObservableObject {
                         isCorrect = response.similarity >= 0.8 || response.correct
                     } catch {
                         print("❌ API ERROR: \(error)")
-                        isCorrect = false 
+                        print("⚠️ Using LOCAL FUZZY FALLBACK")
+                        
+                        // Fallback: Levenshtein Distance for offline play
+                        let distance = self.levenshtein(a: normalizedUser, b: normalizedAnswer)
+                        let maxLength = max(normalizedUser.count, normalizedAnswer.count)
+                        let similarity = 1.0 - (Double(distance) / Double(maxLength))
+                        
+                        print("📊 Local Similarity: \(similarity) (Dist: \(distance))")
+                        
+                        // Allow 80% similarity or max 2 typos for short words
+                        if similarity >= 0.8 {
+                            isCorrect = true
+                        } else if distance <= 2 && normalizedAnswer.count > 3 {
+                            isCorrect = true
+                        } else {
+                            isCorrect = false
+                        }
                     }
                 }
             }
@@ -218,6 +326,32 @@ class EmojiMovieGameViewModel: ObservableObject {
         text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
     }
     
+    // Levenshtein Distance Algorithm
+    func levenshtein(a: String, b: String) -> Int {
+        let a = Array(a)
+        let b = Array(b)
+        let m = a.count
+        let n = b.count
+        
+        var d = [[Int]](repeating: [Int](repeating: 0, count: n + 1), count: m + 1)
+        
+        for i in 0...m { d[i][0] = i }
+        for j in 0...n { d[0][j] = j }
+        
+        for i in 1...m {
+            for j in 1...n {
+                let cost = (a[i - 1] == b[j - 1]) ? 0 : 1
+                d[i][j] = min(
+                    d[i - 1][j] + 1,      // deletion
+                    d[i][j - 1] + 1,      // insertion
+                    d[i - 1][j - 1] + cost // substitution
+                )
+            }
+        }
+        
+        return d[m][n]
+    }
+    
     // MARK: Confetti
     func triggerConfetti() {
         withAnimation {
@@ -259,53 +393,7 @@ class EmojiMovieGameViewModel: ObservableObject {
         loadQuestions()
     }
 
-    // MARK: Save Score
-    func saveScore() {
-        guard let userId = AuthService.shared.getUserId() else { return }
-        
-        Task {
-            do {
-                let profile = try? await AuthService.shared.getUserProfile()
-                let username = profile?.username ?? profile?.email ?? "Player"
-                
-                let correctCount = results.filter { $0.isCorrect }.count
-                let totalTimeTaken = results.reduce(0.0) { $0 + Double(30 - $1.timeRemaining) }
-                let totalTimeBonus = results.reduce(0) { acc, res in
-                    let timeRatio = Double(res.timeRemaining) / 30.0
-                    return acc + Int(50.0 * timeRatio)
-                }
-                
-                let difficultyMultiplier: Double
-                switch selectedDifficulty {
-                case "Easy": difficultyMultiplier = 1.0
-                case "Medium": difficultyMultiplier = 1.5
-                case "Hard": difficultyMultiplier = 2.0
-                case "Expert": difficultyMultiplier = 2.5
-                default: difficultyMultiplier = 1.0
-                }
-                
-                let submission = ScoreSubmission(
-                    userId: userId,
-                    username: username,
-                    gameMode: "emoji-movie",
-                    totalScore: score,
-                    difficulty: selectedDifficulty,
-                    baseScore: correctCount * 100,
-                    difficultyMultiplier: difficultyMultiplier,
-                    timeBonus: totalTimeBonus,
-                    timeTaken: totalTimeTaken,
-                    correctAnswers: correctCount,
-                    totalQuestions: questions.count
-                )
-                
-                _ = try await EmojiMovieAPI.shared.submitScore(submission)
-                print("✅ Score submitted successfully")
-                
-            } catch {
-                print("❌ Failed to submit score: \(error)")
-            }
-        }
-    }
+
     
     deinit {
         stopTimer()

@@ -22,7 +22,13 @@ struct OnlineMultiplayerView: View {
             case "idle", "searching":
                 OnlineMultiplayerMatchmakingView(viewModel: viewModel)
             case "waiting":
-                OnlineMultiplayerWaitingView(viewModel: viewModel)
+                // If we have a join code, we are Hosting a private game.
+                // Stay on MatchmakingView to show the QR Code Overlay.
+                if viewModel.joinCode != nil {
+                    OnlineMultiplayerMatchmakingView(viewModel: viewModel)
+                } else {
+                    OnlineMultiplayerWaitingView(viewModel: viewModel)
+                }
             case "active":
                 OnlineMultiplayerGameView(viewModel: viewModel)
             case "finished":

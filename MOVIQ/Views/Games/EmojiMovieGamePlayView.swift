@@ -6,6 +6,7 @@ struct EmojiMovieGamePlayView: View {
     @StateObject var viewModel: EmojiMovieGameViewModel
     
     @State private var showQuitAlert = false
+    @State private var showRewardDialog = false
     
     var body: some View {
         ZStack {
@@ -21,13 +22,55 @@ struct EmojiMovieGamePlayView: View {
                 }
             } else if viewModel.showSummary {
                 summaryScreen
-            } else {
+            } else if !viewModel.questions.isEmpty {
                 gameplayScreen
+            } else {
+                // Error / Empty State
+                VStack(spacing: 20) {
+                    Image(systemName: "wifi.slash")
+                        .font(.system(size: 50))
+                        .foregroundColor(.white.opacity(0.6))
+                    Text("Connection Failed")
+                        .font(.title2.bold())
+                        .foregroundColor(.white)
+                    Text("Could not load questions.\nPlease check your internet.")
+                        .foregroundColor(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                    
+                    Button("Retry") {
+                        viewModel.loadQuestions()
+                    }
+                    .padding(.horizontal, 30)
+                    .padding(.vertical, 12)
+                    .background(Color.white.opacity(0.2))
+                    .cornerRadius(12)
+                    .foregroundColor(.white)
+                    
+                    Button("Go Back") {
+                        dismiss()
+                    }
+                    .foregroundColor(.white.opacity(0.6))
+                }
+            }
+            
+            // Reward Dialog
+            if let result = viewModel.gamificationResult, showRewardDialog {
+                GamificationRewardDialog(result: result) {
+                    showRewardDialog = false
+                }
             }
         }
         .alert("Quit Game?", isPresented: $showQuitAlert) {
             Button("Cancel", role: .cancel) {}
             Button("Quit", role: .destructive) { dismiss() }
+        }
+        .onChange(of: viewModel.gamificationResult) { result in
+            if let result = result {
+                if result.levelUp || !result.achievementsUnlocked.isEmpty || result.droppedCard != nil {
+                    showRewardDialog = true
+                }
+            }
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden)
@@ -289,6 +332,11 @@ extension EmojiMovieGamePlayView {
                     )
             }
             .frame(width: 220)
+            
+            if let result = viewModel.gamificationResult {
+                SimpleXpDisplay(xp: result.xpGained)
+                    .padding(.top, 8)
+            }
         }
         .padding(18)
         .background(
@@ -355,6 +403,7 @@ extension EmojiMovieGamePlayView {
                     .cornerRadius(18)
             }
             
+            
             Button {
                 dismiss()
             } label: {
@@ -380,7 +429,6 @@ extension EmojiMovieGamePlayView {
     }
 }
 
-// MARK: - Extracted Row (Fixes compiler crash)
 // MARK: - Extracted Row (Fixes compiler crash)
 private struct ResultRow: View {
     let result: EmojiMovieAnswerResult

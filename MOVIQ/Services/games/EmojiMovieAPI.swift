@@ -23,19 +23,7 @@ struct EmojiQuestionWrapper: Codable {
     let questions: [EmojiPuzzleDto]?
 }
 
-struct ScoreSubmission: Codable {
-    let userId: String
-    let username: String
-    let gameMode: String
-    let totalScore: Int
-    let difficulty: String
-    let baseScore: Int
-    let difficultyMultiplier: Double
-    let timeBonus: Int
-    let timeTaken: Double?
-    let correctAnswers: Int
-    let totalQuestions: Int
-}
+// ScoreSubmission is now defined in ScoreService.swift
 
 // MARK: - API Service
 class EmojiMovieAPI {
@@ -115,8 +103,12 @@ class EmojiMovieAPI {
             return []
             
         } catch {
-            print("❌ JSON PARSE ERROR: \(error)")
-            return []
+            print("❌ JSON PARSE ERROR / API FAILED: \(error)")
+            print("⚠️ Falling back to LOCAL BACKUP DATA.")
+            
+            // Fallback: Pick random questions from backup
+            let backup = EmojiMovieBackupData.questions.shuffled().prefix(rounds)
+            return Array(backup)
         }
     }
     

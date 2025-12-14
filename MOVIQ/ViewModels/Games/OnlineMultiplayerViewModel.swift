@@ -20,6 +20,7 @@ class OnlineMultiplayerViewModel: ObservableObject {
     
     // MARK: - Match State
     @Published var matchId: String? = nil
+    @Published var joinCode: String? = nil // Added for Private Games
     @Published var matchStatus: String = "idle" // idle, searching, waiting, active, finished
     @Published var isLoading: Bool = false
     @Published var errorMessage: String? = nil
@@ -66,7 +67,7 @@ class OnlineMultiplayerViewModel: ObservableObject {
     private var statusPollTimer: Timer?
     
     // MARK: - Find Match
-    func findMatch() {
+    func findMatch(isPrivate: Bool = false) {
         guard let userId = AuthService.shared.getUserId() else {
             errorMessage = "Please log in to play online"
             return
@@ -92,34 +93,12 @@ class OnlineMultiplayerViewModel: ObservableObject {
                     userName: userName,
                     difficulty: selectedDifficulty,
                     category: selectedCategory,
-                    rounds: selectedRounds
+                    rounds: selectedRounds,
+                    isPrivate: isPrivate
                 )
                 
                 await MainActor.run {
-                    self.matchId = response.matchId
-                    self.player1Id = response.player1Id
-                    self.player1Name = response.player1Name
-                    self.player1Score = response.player1Score
-                    self.player2Id = response.player2Id
-                    self.player2Name = response.player2Name
-                    self.player2Score = response.player2Score
-                    self.currentRound = response.currentRound
-                    self.totalRounds = response.totalRounds
-                    self.isPlayer1 = (response.player1Id == userId)
-                    
-                    if response.status == "waiting" {
-                        self.matchStatus = "waiting"
-                        self.startPollingStatus()
-                    } else if response.status == "active" {
-                        self.matchStatus = "active"
-                        self.questions = response.questions.map { q in
-                            OnlineMatchQuestion(emojis: q.emojis, answer: q.answer)
-                        }
-                        self.stopPollingStatus()
-                        self.startTimer() // Start timer for first round
-                    }
-                    
-                    self.isLoading = false
+                    self.handleMatchResponse(response, userId: userId)
                 }
             } catch {
                 print("❌ ERROR finding match: \(error)")
@@ -130,6 +109,76 @@ class OnlineMultiplayerViewModel: ObservableObject {
                 }
             }
         }
+    }
+    
+    // MARK: - Join Private Game
+    func joinPrivateGame(code: String) {
+        guard let userId = AuthService.shared.getUserId() else {
+            errorMessage = "Please log in"
+            return
+        }
+        
+        matchStatus = "searching"
+        isLoading = true
+        errorMessage = nil
+        
+        Task {
+            do {
+                let profile = try await AuthService.shared.getUserProfile()
+                let userName = profile.username ?? profile.email ?? "Player"
+                
+                await MainActor.run {
+                    self.myPlayerId = userId
+                    self.myPlayerName = userName
+                }
+                
+                let response = try await OnlineMultiplayerAPI.shared.joinPrivateMatch(
+                    userId: userId,
+                    userName: userName,
+                    joinCode: code
+                )
+                
+                await MainActor.run {
+                    self.handleMatchResponse(response, userId: userId)
+                }
+                
+            } catch {
+                print("❌ ERROR joining match: \(error)")
+                await MainActor.run {
+                    self.errorMessage = "Invalid code or match not available"
+                    self.matchStatus = "idle"
+                    self.isLoading = false
+                }
+            }
+        }
+    }
+    
+    private func handleMatchResponse(_ response: MatchStatusResponse, userId: String) {
+        self.matchId = response.matchId
+        self.joinCode = response.joinCode
+        self.player1Id = response.player1Id
+        self.player1Name = response.player1Name
+        self.player1Score = response.player1Score
+        self.player2Id = response.player2Id
+        self.player2Name = response.player2Name
+        self.player2Score = response.player2Score
+        self.currentRound = response.currentRound
+        self.totalRounds = response.totalRounds
+        self.isPlayer1 = (response.player1Id == userId)
+        
+        if response.status == "waiting" {
+            self.matchStatus = "waiting"
+            self.startPollingStatus()
+        } else if response.status == "active" {
+            self.matchStatus = "active"
+            self.questions = response.questions.map { q in
+                OnlineMatchQuestion(emojis: q.emojis, answer: q.answer)
+            }
+            self.stopPollingStatus()
+            self.startTimer()
+        }
+        
+        self.isLoading = false
     }
     
     // MARK: - Timer Logic
@@ -192,11 +241,12 @@ class OnlineMultiplayerViewModel: ObservableObject {
     
     private func updateMatchState(from response: MatchStatusResponse) {
         let oldRound = currentRound
-        let oldStatus = matchStatus
+        // let oldStatus = matchStatus
         
         matchStatus = response.status
         player1Score = response.player1Score
         player2Score = response.player2Score
+        joinCode = response.joinCode ?? joinCode
         
         // Check for round change
         if response.currentRound > currentRound {
@@ -261,6 +311,7 @@ class OnlineMultiplayerViewModel: ObservableObject {
             stopPollingStatus()
             stopTimer()
             showResults = true
+            saveScore() // Add this
         }
     }
     
@@ -321,6 +372,7 @@ class OnlineMultiplayerViewModel: ObservableObject {
                         self.showResults = true
                         self.stopPollingStatus()
                         self.stopTimer()
+                        self.saveScore()
                     }
                 }
             } catch {
@@ -330,6 +382,62 @@ class OnlineMultiplayerViewModel: ObservableObject {
                     self.errorMessage = "Failed to submit answer. Please try again."
                     // Restart timer if failed? Or just let it be.
                 }
+            }
+        }
+    }
+    
+    // MARK: - Gamification State
+    @Published var gamificationResult: GamificationGameResult? = nil
+    
+    // ... Previous code ...
+
+    // MARK: - Save Score (Gamification)
+    private func saveScore() {
+        guard let userId = AuthService.shared.getUserId() else { return }
+        
+        Task {
+            do {
+                let profile = try? await AuthService.shared.getUserProfile()
+                let username = profile?.username ?? profile?.email ?? "Player"
+                
+                // Calculate correct answers (based on my answers)
+                let correctCount = myAnswers.filter { $0.isCorrect }.count
+                let score = isPlayer1 ? player1Score : player2Score
+                
+                // Calculate multiplier
+                let difficultyMultiplier: Double
+                switch selectedDifficulty {
+                case "Easy": difficultyMultiplier = 1.0
+                case "Medium": difficultyMultiplier = 1.5
+                case "Hard": difficultyMultiplier = 2.0
+                case "Expert": difficultyMultiplier = 2.5
+                default: difficultyMultiplier = 1.0
+                }
+                
+                let submission = ScoreSubmission(
+                    userId: userId,
+                    username: username,
+                    gameMode: "online-multiplayer", // Adjust if needed
+                    totalScore: score,
+                    difficulty: selectedDifficulty,
+                    baseScore: score, // Using total score as base for simplicity in MP
+                    difficultyMultiplier: difficultyMultiplier,
+                    timeBonus: 0, // Calculated in score already? Or add extra?
+                    timeTaken: 0, // Could calculate total time
+                    correctAnswers: correctCount,
+                    totalQuestions: totalRounds
+                )
+                
+                // Use ScoreService to get Gamification Result
+                let response = try await ScoreService.shared.submitScore(submission: submission)
+                
+                await MainActor.run {
+                    self.gamificationResult = response.gamification
+                    print("✅ Score submitted! XP Gained: \(response.gamification?.xpGained ?? 0)")
+                }
+                
+            } catch {
+                print("❌ Failed to submit score: \(error)")
             }
         }
     }
@@ -360,6 +468,7 @@ class OnlineMultiplayerViewModel: ObservableObject {
         stopPollingStatus()
         stopTimer()
         matchId = nil
+        joinCode = nil
         matchStatus = "idle"
         isLoading = false
         errorMessage = nil

@@ -3,6 +3,7 @@ import Foundation
 // MARK: - Models
 struct UnscrambleQuestion: Codable {
     let scrambledTitle: String
+    let availableLetters: [String] // Array of letters for tiles
     let correctTitle: String
     let hint: String
     let year: Int
@@ -16,7 +17,7 @@ struct UnscrambleValidateResponse: Codable {
 // MARK: - API Service
 class UnscrambleTitleAPI {
     static let shared = UnscrambleTitleAPI()
-    private let baseURL = "http://localhost:3000" // Adjust if needed
+    private let baseURL = AppConfig.baseURL // Adjust if needed
     
     private init() {}
     

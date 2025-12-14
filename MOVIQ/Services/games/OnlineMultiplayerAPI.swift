@@ -12,11 +12,19 @@ struct CreateMatchRequest: Codable {
     let difficulty: String
     let category: String
     let rounds: Int
+    let isPrivate: Bool
+}
+
+struct JoinPrivateMatchRequest: Codable {
+    let userId: String
+    let userName: String
+    let joinCode: String
 }
 
 struct MatchStatusResponse: Codable {
     let matchId: String
     let status: String // "waiting" | "active" | "finished"
+    let joinCode: String?
     let player1Id: String
     let player1Name: String
     let player1Score: Int
@@ -70,12 +78,13 @@ class OnlineMultiplayerAPI {
         userName: String,
         difficulty: String,
         category: String,
-        rounds: Int
+        rounds: Int,
+        isPrivate: Bool = false
     ) async throws -> MatchStatusResponse {
         
         print("\n==============================")
         print("➡️ API CALL: /online-match/find-or-create")
-        print("➡️ Sending: userId=\(userId), difficulty=\(difficulty), category=\(category), rounds=\(rounds)")
+        print("➡️ Sending: userId=\(userId), private=\(isPrivate)")
         print("==============================\n")
         
         guard let url = URL(string: "\(baseURL)/online-match/find-or-create") else {
@@ -86,7 +95,6 @@ class OnlineMultiplayerAPI {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
-        // Add auth token
         if let token = AuthService.shared.getToken() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -96,7 +104,8 @@ class OnlineMultiplayerAPI {
             userName: userName,
             difficulty: difficulty,
             category: category,
-            rounds: rounds
+            rounds: rounds,
+            isPrivate: isPrivate
         )
         
         request.httpBody = try JSONEncoder().encode(payload)
@@ -114,8 +123,52 @@ class OnlineMultiplayerAPI {
         let jsonString = String(data: data, encoding: .utf8) ?? ""
         print("⬅️ MATCH CREATED/JOINED:\n\(jsonString)\n")
         
-        let decoder = JSONDecoder()
-        return try decoder.decode(MatchStatusResponse.self, from: data)
+        return try JSONDecoder().decode(MatchStatusResponse.self, from: data)
+    }
+    
+    // MARK: - Join Private Match
+    func joinPrivateMatch(
+        userId: String,
+        userName: String,
+        joinCode: String
+    ) async throws -> MatchStatusResponse {
+        
+        print("\n==============================")
+        print("➡️ API CALL: /online-match/join-private")
+        print("➡️ Sending: code=\(joinCode)")
+        print("==============================\n")
+        
+        guard let url = URL(string: "\(baseURL)/online-match/join-private") else {
+            throw APIError.invalidURL
+        }
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        if let token = AuthService.shared.getToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        let payload = JoinPrivateMatchRequest(
+            userId: userId,
+            userName: userName,
+            joinCode: joinCode
+        )
+        
+        request.httpBody = try JSONEncoder().encode(payload)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw APIError.networkError(NSError(domain: "", code: -1))
+        }
+        
+        guard (200...299).contains(httpResponse.statusCode) else {
+            throw APIError.httpError(httpResponse.statusCode)
+        }
+        
+        return try JSONDecoder().decode(MatchStatusResponse.self, from: data)
     }
     
     // MARK: - Get Match Status
@@ -128,7 +181,6 @@ class OnlineMultiplayerAPI {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         
-        // Add auth token
         if let token = AuthService.shared.getToken() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -143,8 +195,7 @@ class OnlineMultiplayerAPI {
             throw APIError.httpError(httpResponse.statusCode)
         }
         
-        let decoder = JSONDecoder()
-        return try decoder.decode(MatchStatusResponse.self, from: data)
+        return try JSONDecoder().decode(MatchStatusResponse.self, from: data)
     }
     
     // MARK: - Submit Answer
@@ -156,11 +207,6 @@ class OnlineMultiplayerAPI {
         timeRemaining: Int
     ) async throws -> SubmitAnswerResponse {
         
-        print("\n==============================")
-        print("➡️ API CALL: /online-match/submit-answer")
-        print("➡️ Sending: userId=\(userId), matchId=\(matchId), answer=\(answer), round=\(round), time=\(timeRemaining)")
-        print("==============================")
-        
         guard let url = URL(string: "\(baseURL)/online-match/submit-answer") else {
             throw APIError.invalidURL
         }
@@ -169,7 +215,6 @@ class OnlineMultiplayerAPI {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
-        // Add auth token
         if let token = AuthService.shared.getToken() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -194,11 +239,7 @@ class OnlineMultiplayerAPI {
             throw APIError.httpError(httpResponse.statusCode)
         }
         
-        let jsonString = String(data: data, encoding: .utf8) ?? ""
-        print("⬅️ ANSWER SUBMITTED:\n\(jsonString)")
-        
-        let decoder = JSONDecoder()
-        return try decoder.decode(SubmitAnswerResponse.self, from: data)
+        return try JSONDecoder().decode(SubmitAnswerResponse.self, from: data)
     }
     
     // MARK: - Cancel Match
@@ -211,7 +252,6 @@ class OnlineMultiplayerAPI {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
-        // Add auth token
         if let token = AuthService.shared.getToken() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -234,4 +274,3 @@ class OnlineMultiplayerAPI {
         }
     }
 }
-
