@@ -9,17 +9,9 @@ struct StatsView: View {
     
     var body: some View {
         ZStack {
-            // Background gradient animé
-            LinearGradient(
-                colors: [
-                    Color(red: 0.1, green: 0.1, blue: 0.2),
-                    Color(red: 0.2, green: 0.1, blue: 0.3),
-                    Color.black
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+            // 🌌 Aurora Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             ScrollView {
                 VStack(spacing: 25) {

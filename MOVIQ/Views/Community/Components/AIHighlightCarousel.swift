@@ -50,7 +50,7 @@ struct AIHighlightCarousel: View {
 struct AIHighlightCarousel_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             ScrollView {

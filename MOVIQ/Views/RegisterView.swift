@@ -11,8 +11,8 @@ struct RegisterView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎥 Fond vidéo (comme l'état initial)
-                VideoBackgroundView(videoName: "background_video")
+                // 🎥 Fond vidéo (Remplacé par AuroraBackground)
+                AuroraBackground()
                     .ignoresSafeArea()
                 
                 ScrollView {
@@ -81,24 +81,7 @@ struct RegisterView: View {
                         }
                         
                         // 🟣 Bouton Register
-                        Button(action: vm.register) {
-                            if vm.isLoading {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                    .frame(maxWidth: .infinity)
-                                    .padding()
-                                    .background(Color.primaryPurple)
-                                    .cornerRadius(25)
-                            } else {
-                                Text("Create account")
-                                    .font(.headline)
-                                    .foregroundColor(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .padding()
-                                    .background(Color.primaryPurple)
-                                    .cornerRadius(25)
-                            }
-                        }
+                        NebulaButton(title: "Create account", isLoading: vm.isLoading, action: vm.register)
                         .padding(.horizontal)
                         .disabled(!vm.isValid || vm.isLoading)
                         .opacity(vm.isValid ? 1 : 0.6)

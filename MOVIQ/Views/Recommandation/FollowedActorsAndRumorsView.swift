@@ -26,8 +26,8 @@ struct FollowedActorsAndRumorsView: View {
     
     var body: some View {
         ZStack {
-            // Animated gradient background
-            AnimatedGradientBackground()
+            // 🌌 Aurora Background
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {

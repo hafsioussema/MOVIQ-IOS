@@ -46,7 +46,7 @@ struct PostDetailCommentsSection: View {
 struct PostDetailCommentsSection_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             ScrollView {

@@ -79,8 +79,8 @@ struct LoginView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎥 Fond vidéo (comme l'état initial)
-                VideoBackgroundView(videoName: "background_video")
+                // � Fond vidéo (comme l'état initial)
+                AuroraBackground()
                     .ignoresSafeArea()
 
                 // 🧱 Contenu principal
@@ -172,28 +172,11 @@ struct LoginView: View {
                     }
 
                     // 🟣 Bouton Login
-                    Button {
+                    // 🟣 Bouton Login (Nebula Style)
+                    NebulaButton(title: "Log in", isLoading: vm.isLoading) {
                         Task { await vm.login(rememberMe: rememberMe) }
-                    } label: {
-                        if vm.isLoading {
-                            ProgressView()
-                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.primaryPurple)
-                                .cornerRadius(25)
-                        } else {
-                            Text("Log in")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.primaryPurple)
-                                .cornerRadius(25)
-                        }
                     }
                     .padding(.horizontal)
-                    .disabled(vm.isLoading)
                     .opacity(vm.isLoading ? 0.6 : 1)
 
                     // Ligne "or"

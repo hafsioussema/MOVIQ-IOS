@@ -5,7 +5,7 @@ struct AICharacterHubView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {

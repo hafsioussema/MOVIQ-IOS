@@ -9,7 +9,7 @@ struct CineEarView: View {
     var body: some View {
         ZStack {
             // 🎥 Video Background matching Discover
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             // Gradient Overlay for depth

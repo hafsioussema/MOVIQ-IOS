@@ -8,7 +8,7 @@ struct CommunityFeedView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
                 // Background gradient
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
 
                 ScrollViewReader { scrollProxy in

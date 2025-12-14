@@ -14,7 +14,7 @@ struct ResetPasswordView: View {
         NavigationStack {
             ZStack {
                 // 🎬 Fond vidéo animé depuis les Assets
-                VideoBackgroundView(videoName: "background_video")
+                AuroraBackground()
                     .ignoresSafeArea()
                 
                 // 🌫️ Voile sombre pour lisibilité
