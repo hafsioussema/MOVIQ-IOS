@@ -167,14 +167,6 @@ class RouletteService {
         )
     }
     
-    // MARK: - Get Cooldown Info
-    func getCooldownInfo() async throws -> RouletteCooldown {
-        return try await makeRequest(
-            endpoint: "/roulette/cooldown-info",
-            method: "GET"
-        )
-    }
-    
     // MARK: - Reset Swipes
     func resetSwipes() async throws -> Bool {
         struct ResetResponse: Codable {
