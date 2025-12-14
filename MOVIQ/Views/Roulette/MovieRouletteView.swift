@@ -18,10 +18,32 @@ struct MovieRouletteView: View {
     
     // MARK: - View Components
     
-    /// Premium Aurora background
+    /// Premium cinema background, dark, with subtle projector halo
     private var backgroundView: some View {
-        AuroraBackground()
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(hex: "05010B"),
+                    Color(hex: "090013"),
+                    Color(hex: "14021E")
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
             .ignoresSafeArea()
+            
+            RadialGradient(
+                colors: [
+                    Color.white.opacity(0.20),
+                    Color.clear
+                ],
+                center: .init(x: 0.5, y: 0.12),
+                startRadius: 0,
+                endRadius: 450
+            )
+            .blendMode(.softLight)
+            .ignoresSafeArea()
+        }
     }
     
     /// AI banner like on Android (cinema), iOS version
