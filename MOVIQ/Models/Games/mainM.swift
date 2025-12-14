@@ -36,7 +36,7 @@ enum GameMode: String, CaseIterable, Identifiable {
         case .emojiGuess: return "face.smiling"
         case .multiplayer: return "person.3.fill"
         case .miniGames:   return "puzzlepiece.fill"
-        case .visualQuiz:  return "clapperboard.fill"
+        case .visualQuiz:  return "photo.fill"
         }
     }
 }

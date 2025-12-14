@@ -34,6 +34,7 @@ class ReplaySceneGameViewModel: ObservableObject {
     @MainActor
     func loadQuestions(difficulty: String = "medium", category: String = "All") {
         isLoading = true
+        self.gamificationResult = nil
         self.currentCategory = category
         stopTimer()
         Task {
@@ -91,6 +92,7 @@ class ReplaySceneGameViewModel: ObservableObject {
                     self.startTimer()
                 } else {
                     self.gameFinished = true
+                    self.submitFinalScore()
                 }
             }
         } else {
@@ -113,6 +115,7 @@ class ReplaySceneGameViewModel: ObservableObject {
                     self.startTimer()
                 } else {
                     self.gameFinished = true
+                    self.submitFinalScore()
                 }
             }
         }
@@ -121,6 +124,45 @@ class ReplaySceneGameViewModel: ObservableObject {
     @MainActor
     func restartGame() {
         loadQuestions()
+    }
+    
+    // MARK: - Gamification
+    @Published var gamificationResult: GamificationGameResult? = nil
+    
+    @MainActor
+    func submitFinalScore() {
+        guard let userId = AuthService.shared.getUserId() else {
+            print("❌ No User ID found, cannot submit score")
+            return
+        }
+        
+        let difficultyMultiplier = 1.0 // Adjust based on difficulty if needed
+        let totalQuestions = questions.count
+        let correctAnswers = score / 300 // Approximation based on scoring logic
+        
+        let submission = ScoreSubmission(
+            userId: userId,
+            username: "Player", // Backend might fetch real username
+            gameMode: "replay-scene",
+            totalScore: score,
+            difficulty: "Medium",
+            baseScore: score,
+            difficultyMultiplier: difficultyMultiplier,
+            timeBonus: 0,
+            timeTaken: 0.0,
+            correctAnswers: correctAnswers,
+            totalQuestions: totalQuestions
+        )
+        
+        Task {
+            do {
+                let response = try await ScoreService.shared.submitScore(submission: submission)
+                self.gamificationResult = response.gamification
+                print("✅ Score submitted! XP Gained: \(response.gamification?.xpGained ?? 0)")
+            } catch {
+                print("❌ Failed to submit score: \(error)")
+            }
+        }
     }
     
     // MARK: - Timer Logic
@@ -155,6 +197,9 @@ class ReplaySceneGameViewModel: ObservableObject {
             self.startTimer()
         } else {
             self.gameFinished = true
+            Task { @MainActor in
+                self.submitFinalScore()
+            }
         }
     }
 }

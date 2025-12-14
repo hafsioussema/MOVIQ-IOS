@@ -11,6 +11,8 @@ struct ProfileView: View {
     // Valeurs fallback
     @State private var defaultAvatarBoy = "https://avatar.iran.liara.run/public/boy"
     @State private var defaultAvatarGirl = "https://avatar.iran.liara.run/public/girl"
+    
+    @StateObject private var gamificationViewModel = GamificationViewModel()
 
     var body: some View {
         NavigationStack {
@@ -158,6 +160,11 @@ struct ProfileView: View {
                                 withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) {
                                     animateParticles = true
                                 }
+                                
+                                // Load Gamification Data
+                                if gamificationViewModel.profile == nil {
+                                    gamificationViewModel.loadData()
+                                }
                             }
 
                             VStack(spacing: 10) {
@@ -171,6 +178,34 @@ struct ProfileView: View {
                                     .foregroundColor(.white.opacity(0.8))
                                     .tracking(0.8)
                                     .lineLimit(1)
+                                
+                                // 🏅 Equipped Badge
+                                if let badge = gamificationViewModel.profile?.equippedBadge {
+                                    HStack(spacing: 6) {
+                                        if badge.iconUrl.count <= 2 {
+                                            Text(badge.iconUrl)
+                                                .font(.system(size: 20))
+                                        } else {
+                                            AsyncImage(url: URL(string: badge.iconUrl)) { image in
+                                                image.resizable()
+                                                    .interpolation(.high)
+                                            } placeholder: {
+                                                Circle().fill(Color.white.opacity(0.2))
+                                            }
+                                            .frame(width: 24, height: 24)
+                                            .clipShape(Circle())
+                                        }
+                                        
+                                        Text(badge.name)
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 4)
+                                            .background(Color.white.opacity(0.1))
+                                            .cornerRadius(8)
+                                    }
+                                    .padding(.top, 4)
+                                }
                             }
                         }
 
@@ -277,6 +312,45 @@ struct ProfileView: View {
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal)
+                            
+                            VStack(spacing: 12) {
+                                // 📊 Stats Card
+                                NavigationLink(destination: GamificationStatsView()) {
+                                    PremiumInfoRow(
+                                        icon: "chart.bar.fill",
+                                        label: "My Statistics",
+                                        value: "View details"
+                                    )
+                                }
+                                
+                                // 🏆 Achievements
+                                NavigationLink(destination: AchievementsView()) {
+                                    PremiumInfoRow(
+                                        icon: "trophy.fill",
+                                        label: "Achievements",
+                                        value: "View all"
+                                    )
+                                }
+                                
+                                // 🃏 Collection
+                                NavigationLink(destination: CollectionListView()) {
+                                    PremiumInfoRow(
+                                        icon: "rectangle.stack.fill",
+                                        label: "My Collection",
+                                        value: "View cards"
+                                    )
+                                }
+                                
+                                // 🛡️ Badges
+                                NavigationLink(destination: BadgesView()) {
+                                    PremiumInfoRow(
+                                        icon: "shield.fill", // Using shield as in Android
+                                        label: "My Badges",
+                                        value: "Equip badge"
+                                    )
+                                }
+                            }
+                            .padding(.horizontal)
                             
                             // Followed Actors Link
                             NavigationLink(destination: FollowedActorsAndRumorsView()) {

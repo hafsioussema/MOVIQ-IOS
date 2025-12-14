@@ -23,11 +23,11 @@ final class VisualQuizViewModel: ObservableObject {
     @Published var selectedAnswer: String?
     @Published var isCorrect: Bool?
     
-    @Published var score = 0
-    @Published var questionIndex = 1   // Start from question 1
+    @Published var score = 0 // Points (e.g. 100 per question)
+    @Published var correctCount = 0 // Number of correct answers (e.g. 8/10)
+    @Published var questionIndex = 1
     
     private let service = TMDbService.shared
-    
     
     // MARK: - Load New Question
     
@@ -63,11 +63,10 @@ final class VisualQuizViewModel: ObservableObject {
             correctMovieID: -999
         )
     }
+
+    // MARK: - Submit Answer (Auto-Advance)
     
-    
-    // MARK: - Select Answer
-    
-    func selectAnswer(_ answer: String) {
+    func submitAnswer(_ answer: String) {
         guard selectedAnswer == nil else { return }
         
         selectedAnswer = answer
@@ -76,17 +75,56 @@ final class VisualQuizViewModel: ObservableObject {
         isCorrect = correct
         
         if correct {
-            score += 1
+            score += 100 // 100 points per correct answer
+            correctCount += 1
+        }
+        
+        // Auto-advance after delay
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5 seconds
+            await nextQuestion()
         }
     }
     
+    // MARK: - Gamification
+    @Published var gamificationResult: GamificationGameResult? = nil
+    
+    func submitFinalScore() {
+        guard let userId = AuthService.shared.getUserId() else { return }
+        
+        let difficultyMultiplier = 1.0
+        
+        let submission = ScoreSubmission(
+            userId: userId,
+            username: "Player",
+            gameMode: "visual-quiz",
+            totalScore: score, // Actual points (e.g. 800)
+            difficulty: "Medium",
+            baseScore: score,
+            difficultyMultiplier: difficultyMultiplier,
+            timeBonus: 0,
+            timeTaken: 0.0,
+            correctAnswers: correctCount, // 8/10
+            totalQuestions: maxQuestions
+        )
+        
+        Task {
+            do {
+                let response = try await ScoreService.shared.submitScore(submission: submission)
+                self.gamificationResult = response.gamification
+                print("✅ Score submitted! XP: \(response.gamification?.xpGained ?? 0)")
+            } catch {
+                print("❌ Failed to submit score: \(error)")
+            }
+        }
+    }
     
     // MARK: - Next Question
     
     func nextQuestion() async {
-        // If the quiz reached its limit → finish
         if questionIndex >= maxQuestions {
             isQuizFinished = true
+            submitFinalScore()
             return
         }
         
@@ -94,14 +132,15 @@ final class VisualQuizViewModel: ObservableObject {
         await loadNewQuestion()
     }
     
-    
     // MARK: - Reset Quiz
     
     func resetQuiz() async {
         score = 0
+        correctCount = 0
         questionIndex = 1
         usedMovieIDs.removeAll()
         isQuizFinished = false
+        gamificationResult = nil
         await loadNewQuestion()
     }
 }

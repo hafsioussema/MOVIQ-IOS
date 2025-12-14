@@ -122,6 +122,26 @@ struct OnlineMultiplayerResultsView: View {
                 .padding(.bottom, 24)
             }
         }
+
+        .overlay(
+            ZStack {
+                if let result = viewModel.gamificationResult {
+                    Color.black.opacity(0.6).ignoresSafeArea()
+                    
+                    GamificationRewardDialog(
+                        result: result,
+                        onDismiss: {
+                            // Clear result to hide dialog
+                            // viewModel.gamificationResult = nil 
+                            // Or just do nothing and let them exit
+                        },
+                        
+                    )
+                    .transition(.scale.combined(with: .opacity))
+                    .zIndex(10)
+                }
+            }
+        )
     }
 }
 

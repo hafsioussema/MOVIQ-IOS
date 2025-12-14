@@ -17,7 +17,7 @@ struct ReplaySceneValidateResponse: Codable {
 // MARK: - API Service
 class ReplaySceneAPI {
     static let shared = ReplaySceneAPI()
-    private let baseURL = "http://localhost:3000" // Adjust if needed
+    private let baseURL = AppConfig.baseURL // Adjust if needed
     
     private init() {}
     
