@@ -5,20 +5,9 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎬 Fond vidéo MOVIQ
-                VideoBackgroundView(videoName: "background_video")
+                // 🌌 Aurora Background
+                AuroraBackground()
                     .ignoresSafeArea()
-                
-                // 🌫️ Voile léger MOVIQ pour lisibilité
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.4),
-                        Color.primaryPurple.opacity(0.25)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
                 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {

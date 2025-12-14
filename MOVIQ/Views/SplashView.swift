@@ -51,20 +51,8 @@ struct SplashView: View {
     private var splashScreen: some View {
         ZStack {
             // 🎥 Fond vidéo
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
-
-            // 🌫️ Dégradé amélioré avec plus de profondeur
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.7),
-                    Color.primaryPurple.opacity(0.4),
-                    Color.black.opacity(0.6)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
             
             // ✨ Particules flottantes d'arrière-plan
             if animateLogo {

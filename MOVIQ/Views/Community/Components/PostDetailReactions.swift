@@ -53,7 +53,7 @@ struct PostDetailReactions: View {
 struct PostDetailReactions_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack {

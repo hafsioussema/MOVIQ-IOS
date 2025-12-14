@@ -12,20 +12,9 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎥 Fond vidéo MOVIQ
-                VideoBackgroundView(videoName: "background_video")
+                // 🌌 Aurora Background
+                AuroraBackground()
                     .ignoresSafeArea()
-
-                // 🌫️ Dégradé MOVIQ
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.65),
-                        Color.primaryPurple.opacity(0.5)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     // 🌀 Logo MOVIQ

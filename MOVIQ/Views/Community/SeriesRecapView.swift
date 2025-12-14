@@ -11,7 +11,7 @@ struct SeriesRecapView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             ScrollView(showsIndicators: false) {

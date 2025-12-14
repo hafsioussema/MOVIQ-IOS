@@ -189,20 +189,9 @@ struct MainView: View {
 
     var body: some View {
         ZStack {
-            // 🎬 Fond vidéo global MOVIQ
-            VideoBackgroundView(videoName: "background_video")
+            // 🌌 Aurora Background
+            AuroraBackground()
                 .ignoresSafeArea(.all)
-
-            // 🌫️ Voile de lisibilité MOVIQ
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.45),
-                    Color.primaryPurple.opacity(0.25)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea(.all)
 
             // Contenu principal avec NavigationStack pour les NavigationLink
             NavigationStack {

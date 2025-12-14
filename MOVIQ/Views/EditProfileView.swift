@@ -63,7 +63,7 @@ struct EditProfileView: View {
         NavigationStack {
             ZStack {
                 // 🎬 Fond vidéo MOVIQ
-                VideoBackgroundView(videoName: "background_video")
+                AuroraBackground()
                     .ignoresSafeArea()
 
                 // 🌫️ Voile lisibilité premium

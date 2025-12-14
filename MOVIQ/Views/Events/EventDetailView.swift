@@ -15,11 +15,7 @@ struct EventDetailView: View {
     var body: some View {
         ZStack {
             // 🎥 Video Background
-            VideoBackgroundView(videoName: "background_video")
-                .ignoresSafeArea()
-            
-            // 🌑 Dark Overlay
-            Color.black.opacity(0.8)
+            AuroraBackground()
                 .ignoresSafeArea()
             
             // 🌟 Main Content

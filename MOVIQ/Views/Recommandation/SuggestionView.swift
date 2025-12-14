@@ -8,7 +8,7 @@ struct SuggestionView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AnimatedBackground()
+                AuroraBackground()
                     .ignoresSafeArea()
                 
                 ScrollView(showsIndicators: false) {

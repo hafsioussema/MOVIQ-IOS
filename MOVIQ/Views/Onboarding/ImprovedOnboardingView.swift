@@ -28,11 +28,11 @@ struct ImprovedOnboardingView: View {
     var body: some View {
         ZStack {
             // 🎥 Fond vidéo
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
-            // 🌫️ Overlay
-            Color.black.opacity(0.5)
+            // 🌫️ Subtle Overlay for text readability
+            Color.black.opacity(0.15)
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {

@@ -11,21 +11,9 @@ struct EventsListView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎥 Video Background matching Discover
-                VideoBackgroundView(videoName: "background_video")
+                // 🌌 Aurora Background
+                AuroraBackground()
                     .ignoresSafeArea()
-                
-                // Gradient Overlay matching Discover
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.6),
-                        Color.purple.opacity(0.4),
-                        Color.black.opacity(0.7)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
                 
                 VStack(spacing: 0) {
                     // 🌟 Premium Header with Back Button

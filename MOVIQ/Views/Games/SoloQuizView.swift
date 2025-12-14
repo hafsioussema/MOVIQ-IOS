@@ -62,7 +62,7 @@ struct SoloQuizView: View {
         ZStack {
             
             // Background
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             LinearGradient(
