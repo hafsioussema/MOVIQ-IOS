@@ -61,21 +61,12 @@ struct DailyLimitStatus: Codable {
         // Decode nextResetTime as ISO 8601 string
         let dateString = try container.decode(String.self, forKey: .nextResetTime)
         let formatter = ISO8601DateFormatter()
-        
-        // Try with fractional seconds first
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let date = formatter.date(from: dateString) {
             nextResetTime = date
         } else {
-            // Fallback without fractional seconds
-            formatter.formatOptions = [.withInternetDateTime]
-            if let date = formatter.date(from: dateString) {
-                nextResetTime = date
-            } else {
-                // Last resort fallback
-                print("⚠️ Failed to parse nextResetTime: \(dateString)")
-                nextResetTime = Date()
-            }
+            // Fallback if parsing fails
+            nextResetTime = Date()
         }
     }
     

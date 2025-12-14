@@ -11,7 +11,7 @@ struct SeriesRecapView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             ScrollView(showsIndicators: false) {
@@ -142,6 +142,8 @@ struct SeriesRecapView: View {
                     )
                     .cornerRadius(16)
             }
+            .disabled(viewModel.selectedSeries == nil)
+            .opacity(viewModel.selectedSeries == nil ? 0.5 : 1.0)
         }
     }
     

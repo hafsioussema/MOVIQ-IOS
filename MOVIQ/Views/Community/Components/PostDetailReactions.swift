@@ -5,7 +5,6 @@ struct PostDetailReactions: View {
     @Binding var likeCount: Int
     let commentCount: Int
     let onLikeToggle: () -> Void
-    let onShareToggle: () -> Void
     
     var body: some View {
         VStack(spacing: 12) {
@@ -35,13 +34,6 @@ struct PostDetailReactions: View {
                         .foregroundColor(.white)
                 }
                 
-                // Share - Empty action for future implementation
-                Button(action: onShareToggle) {
-                    Image(systemName: "paperplane")
-                        .font(.system(size: 22))
-                        .foregroundColor(.white)
-                }
-                
                 Spacer()
                 
                 
@@ -61,7 +53,7 @@ struct PostDetailReactions: View {
 struct PostDetailReactions_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack {
@@ -69,8 +61,7 @@ struct PostDetailReactions_Previews: PreviewProvider {
                     isLiked: .constant(false),
                     likeCount: .constant(234),
                     commentCount: 12,
-                    onLikeToggle: {},
-                    onShareToggle: {}
+                    onLikeToggle: {}
                 )
                 Spacer()
             }

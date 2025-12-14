@@ -50,11 +50,10 @@ class EventsViewModel: ObservableObject {
                 let eventsList = try await eventsService.getAllEvents(status: nil, type: type)
                 events = eventsList
                 
-                // Filtrer par statut calculé basé sur les dates
-                // Au lieu de se fier uniquement au statut de l'API, on vérifie les dates
-                upcomingEvents = eventsList.filter { $0.calculatedStatus == .upcoming }
-                ongoingEvents = eventsList.filter { $0.calculatedStatus == .ongoing }
-                finishedEvents = eventsList.filter { $0.calculatedStatus == .finished }
+                // Separate by status - use actual status, only include if status matches
+                upcomingEvents = eventsList.filter { $0.status == .upcoming }
+                ongoingEvents = eventsList.filter { $0.status == .ongoing }
+                finishedEvents = eventsList.filter { $0.status == .finished }
                 
                 print("📊 Loaded \(eventsList.count) events")
                 print("📊 Upcoming: \(upcomingEvents.count), Ongoing: \(ongoingEvents.count), Finished: \(finishedEvents.count)")
@@ -100,17 +99,13 @@ class EventsViewModel: ObservableObject {
                     eventsList = try await eventsService.getEventsByStatus(status)
                 }
                 
-                // Filtrer côté client par statut calculé basé sur les dates
-                // pour s'assurer que les dates correspondent au statut demandé
-                let filteredEvents = eventsList.filter { $0.calculatedStatus == status }
-                
                 switch status {
                 case .upcoming:
-                    upcomingEvents = filteredEvents
+                    upcomingEvents = eventsList
                 case .ongoing:
-                    ongoingEvents = filteredEvents
+                    ongoingEvents = eventsList
                 case .finished:
-                    finishedEvents = filteredEvents
+                    finishedEvents = eventsList
                 }
             } catch {
                 errorMessage = "Erreur lors du chargement: \(error.localizedDescription)"

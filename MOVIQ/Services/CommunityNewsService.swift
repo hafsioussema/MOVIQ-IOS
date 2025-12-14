@@ -1,12 +1,13 @@
 import Foundation
 
 struct CommunityArticle: Identifiable, Codable {
-    let id = UUID()
+    let id: String
     let title: String
     let link: String
     let image: String?
     
     enum CodingKeys: String, CodingKey {
+        case id = "_id"
         case title, link, image
     }
 }
@@ -57,42 +58,57 @@ class CommunityNewsService {
             endpoint: "/community-scraping/articles",
             method: "GET"
         )
-        return articles
+        return articles.map { article in
+            var mutableArticle = article
+            if let img = article.image {
+                mutableArticle = CommunityArticle(
+                    id: article.id,
+                    title: article.title,
+                    link: article.link,
+                    image: resolveImageUrl(path: img)
+                )
+            }
+            return mutableArticle
+        }
     }
     
-    func fetchArticleDetail(link: String) async throws -> CommunityArticleDetail? {
-        let payload: [String: Any] = ["data": link]
-        let body = try JSONSerialization.data(withJSONObject: payload)
-        
+    func fetchArticleDetail(id: String) async throws -> CommunityArticleDetail? {
         let response: ArticleDetailResponseDTO = try await APIService.shared.makeRequest(
-            endpoint: "/community-scraping/articles/details",
-            method: "POST",
-            body: body
+            endpoint: "/community-scraping/articles/\(id)",
+            method: "GET"
         )
         
         return CommunityArticleDetail(
-            title: response.article.title,
+            title: response.title,
             subheadline: nil,
-            author: response.article.author?.name,
-            authorAvatar: response.article.author?.avatar,
-            publishDate: response.article.datePublished,
-            publishDateFormatted: response.article.datePublishedFormatted,
-            content: response.article.content.text,
-            contentImages: response.article.media.contentImages
+            author: response.details.author?.name,
+            authorAvatar: resolveImageUrl(path: response.details.author?.avatar),
+            publishDate: response.publishedAt,
+            publishDateFormatted: response.publishedAt?.components(separatedBy: "T").first,
+            content: response.details.content.text,
+            contentImages: response.details.media.contentImages.compactMap { resolveImageUrl(path: $0) }
         )
+    }
+    
+    private func resolveImageUrl(path: String?) -> String? {
+        guard let path = path else { return nil }
+        if path.hasPrefix("http") { return path }
+        if path.hasPrefix("/") { return APIService.shared.baseURL + path }
+        return path
     }
 
     // MARK: - DTOs
+    // The API now returns the article object directly (which matches ArticleDetailResponseDTO structure here)
+    // Structure: { _id, title, publishedAt, details: { content, author, media } }
     private struct ArticleDetailResponseDTO: Codable {
-        let article: ArticleDetailDTO
+        let title: String
+        let publishedAt: String?
+        let details: ArticleDetailsDTO
     }
 
-    private struct ArticleDetailDTO: Codable {
-        let title: String
-        let author: AuthorDTO?
-        let datePublished: String?
-        let datePublishedFormatted: String?
+    private struct ArticleDetailsDTO: Codable {
         let content: ContentDTO
+        let author: AuthorDTO?
         let media: MediaDTO
     }
 

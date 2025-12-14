@@ -5,7 +5,7 @@ struct CommunityNewsListView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
@@ -53,7 +53,7 @@ struct CommunityNewsListView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 16) {
                     ForEach(viewModel.articles) { article in
-                        NavigationLink(destination: CommunityArticleDetailView(link: article.link)) {
+                        NavigationLink(destination: CommunityArticleDetailView(articleId: article.id)) {
                             articleCard(article)
                         }
                         .buttonStyle(PlainButtonStyle())

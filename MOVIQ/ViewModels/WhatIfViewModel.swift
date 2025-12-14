@@ -47,6 +47,7 @@ class WhatIfViewModel: ObservableObject {
     // MARK: - Private Properties
     private let service = WhatIfService.shared
     private let synthesizer = AVSpeechSynthesizer()
+    private var audioPlayer: AVPlayer?
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Actions
@@ -123,17 +124,44 @@ class WhatIfViewModel: ObservableObject {
         stopAudio()
         audioState = .playingNarration
         
-        Task {
-            do {
-                // Try to fetch narration text from URL
-                let narrationText = try await service.fetchNarrationText(from: response.audio.narration)
-                speak(text: narrationText) {
-                    self.audioState = .idle
-                }
-            } catch {
-                // Fallback: speak the scene description
-                speak(text: response.scene) {
-                    self.audioState = .idle
+        let url = response.audio.narration
+        
+        // Ensure we properly encode URL if needed
+        guard let encodedUrlString = url.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let audioUrl = URL(string: encodedUrlString) else {
+            // Fallback for invalid URL
+            speak(text: response.scene) {
+                self.audioState = .idle
+            }
+            return
+        }
+        
+        if url.lowercased().hasSuffix(".mp3") {
+            // Play using AVPlayer
+            let playerItem = AVPlayerItem(url: audioUrl)
+            audioPlayer = AVPlayer(playerItem: playerItem)
+            
+            // Observe completion
+            NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: playerItem, queue: .main) { [weak self] _ in
+                self?.audioState = .idle
+                self?.audioPlayer = nil
+            }
+            
+            audioPlayer?.play()
+        } else {
+            // Fallback to TTS text fetching logic
+            Task {
+                do {
+                    // Try to fetch narration text from URL
+                    let narrationText = try await service.fetchNarrationText(from: url)
+                    speak(text: narrationText) {
+                        self.audioState = .idle
+                    }
+                } catch {
+                    // Fallback: speak the scene description
+                    speak(text: response.scene) {
+                        self.audioState = .idle
+                    }
                 }
             }
         }
@@ -153,6 +181,10 @@ class WhatIfViewModel: ObservableObject {
     
     func stopAudio() {
         synthesizer.stopSpeaking(at: .immediate)
+        audioPlayer?.pause()
+        audioPlayer = nil
+        // Remove observers if possible, but weak self in closure handles nil self safely.
+        // For distinct cleanup we'd need to keep token but one-off is okay for this scope.
         audioState = .idle
     }
     

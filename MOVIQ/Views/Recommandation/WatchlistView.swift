@@ -9,7 +9,7 @@ struct WatchlistView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black
+                AuroraBackground()
                     .ignoresSafeArea()
                 
                 if viewModel.isLoading && viewModel.watchlists.isEmpty {
@@ -28,7 +28,7 @@ struct WatchlistView: View {
                     }
                 }
             }
-            .navigationTitle("Mes Playlists")
+            .navigationTitle("My Playlists")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -63,19 +63,19 @@ struct WatchlistView: View {
                 .font(.system(size: 60))
                 .foregroundColor(.white.opacity(0.3))
             
-            Text("Aucune playlist")
+            Text("No playlists")
                 .font(.title2)
                 .fontWeight(.semibold)
                 .foregroundColor(.white)
             
-            Text("Créez votre première playlist pour sauvegarder vos films à regarder plus tard")
+            Text("Create your first playlist to save movies to watch later")
                 .font(.subheadline)
                 .foregroundColor(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             
             Button(action: { showCreateWatchlist = true }) {
-                Text("Créer une playlist")
+                Text("Create a playlist")
                     .font(.headline)
                     .foregroundColor(.white)
                     .padding()
@@ -113,7 +113,7 @@ struct WatchlistCard: View {
                             .foregroundColor(.white.opacity(0.7))
                     }
                     
-                    Text("\(watchlist.movies.count) film\(watchlist.movies.count > 1 ? "s" : "")")
+                    Text("\(watchlist.movies.count) movie\(watchlist.movies.count > 1 ? "s" : "")")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.5))
                 }
@@ -129,7 +129,7 @@ struct WatchlistCard: View {
             }
             
             if watchlist.movies.isEmpty {
-                Text("Aucun film dans cette playlist")
+                Text("No movies in this playlist")
                     .font(.caption)
                     .foregroundColor(.white.opacity(0.5))
                     .padding(.vertical, 8)
@@ -189,7 +189,7 @@ struct WatchlistCard: View {
                 }
             }
         } message: {
-            Text("Êtes-vous sûr de vouloir supprimer cette playlist ?")
+            Text("Are you sure you want to delete this playlist?")
         }
     }
 }
@@ -203,29 +203,29 @@ struct CreateWatchlistSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(header: Text("Nom de la playlist")) {
-                    TextField("Ma playlist", text: $name)
+                Section(header: Text("Playlist Name")) {
+                    TextField("My playlist", text: $name)
                 }
                 
-                Section(header: Text("Description (optionnel)")) {
+                Section(header: Text("Description (optional)")) {
                     TextField("Description", text: $description, axis: .vertical)
                         .lineLimit(3...6)
                 }
             }
-            .navigationTitle("Nouvelle playlist")
+            .navigationTitle("New playlist")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Annuler") {
+                    Button("Cancel") {
                         isPresented = false
                     }
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Créer") {
+                    Button("Create") {
                         Task {
                             let success = await viewModel.createWatchlist(
-                                name: name.isEmpty ? "Ma playlist" : name,
+                                name: name.isEmpty ? "My playlist" : name,
                                 description: description.isEmpty ? nil : description
                             )
                             if success {
@@ -275,7 +275,7 @@ struct WatchlistDetailView: View {
                                     .foregroundColor(.white)
                                     .lineLimit(2)
                                 
-                                Text("Ajouté le \(formatDate(watchlistMovie.addedAt))")
+                                Text("Added on \(formatDate(watchlistMovie.addedAt))")
                                     .font(.caption)
                                     .foregroundColor(.white.opacity(0.6))
                             }

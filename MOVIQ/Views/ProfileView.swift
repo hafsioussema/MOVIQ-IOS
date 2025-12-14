@@ -18,34 +18,9 @@ struct ProfileView: View {
         NavigationStack {
             ZStack {
                 // 🎬 Fond vidéo MOVIQ
-                VideoBackgroundView(videoName: "background_video")
+                AuroraBackground()
                     .ignoresSafeArea()
-
-                // 🌫️ Voile lisibilité premium
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.55),
-                        Color.primaryPurple.opacity(0.35),
-                        Color.black.opacity(0.50)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
                 
-                // ✨ Particules décoratives animées
-                Canvas { context, size in
-                    for i in 0..<20 {
-                        var path = Path()
-                        let x = Double(i % 5) * 100
-                        let y = Double(i / 5) * 150
-                        let scale = animateParticles ? 1.2 : 0.8
-                        path.addEllipse(in: CGRect(x: x, y: y, width: 3 * scale, height: 3 * scale))
-                        context.fill(path, with: .color(.purple.opacity(Double.random(in: 0.15...0.35))))
-                    }
-                }
-                .ignoresSafeArea()
-
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 32) {
                         // 👤 Avatar Section - Premium (EN PREMIER)

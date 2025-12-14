@@ -4,11 +4,11 @@ struct CommunityArticleDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = CommunityArticleDetailViewModel()
     
-    let link: String
+    let articleId: String
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             content
@@ -19,7 +19,7 @@ struct CommunityArticleDetailView: View {
         .toolbarBackground(Color.black.opacity(0.3), for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            await viewModel.load(link: link)
+            await viewModel.load(articleId: articleId)
         }
         .navigationBarBackButtonHidden(true)
     }
@@ -59,7 +59,7 @@ struct CommunityArticleDetailView: View {
                     .multilineTextAlignment(.center)
                     .padding()
                 Button("Retry") {
-                    Task { await viewModel.load(link: link) }
+                    Task { await viewModel.load(articleId: articleId) }
                 }
                 .buttonStyle(.bordered)
                 .tint(.white)
@@ -168,9 +168,9 @@ struct CommunityArticleDetailView: View {
     
     private var isLoading: Bool { viewModel.isLoading }
 }
-
+/*
 #Preview {
     NavigationStack {
         CommunityArticleDetailView(link: "https://example.com")
     }
-}
+}*/

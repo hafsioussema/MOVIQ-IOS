@@ -11,7 +11,7 @@ struct PostDetailView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             VStack(spacing: 0) {
                 PostDetailHeader(dismissAction: { presentationMode.wrappedValue.dismiss() })
@@ -50,10 +50,6 @@ struct PostDetailView: View {
                                         Task {
                                             await viewModel.toggleLike()
                                         }
-                                    },
-                                    onShareToggle: {
-                                        // TODO: Implement share functionality
-                                        print("Share post: \(viewModel.post.id)")
                                     }
                                 )
                                 

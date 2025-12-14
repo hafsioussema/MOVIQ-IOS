@@ -38,7 +38,8 @@ class QuoteDetectorViewModel: ObservableObject {
             results = items
         } catch {
             results = []
-            self.error = error.localizedDescription
+            self.error = "Could not find any quotes. Please check your connection and try again."
+            print("Search error: \(error)")
         }
         
         isLoading = false
@@ -53,7 +54,8 @@ class QuoteDetectorViewModel: ObservableObject {
             results = items
         } catch {
             results = []
-            self.error = error.localizedDescription
+            self.error = "Search failed. Please try again."
+            print("Search error: \(error)")
         }
         
         isLoading = false

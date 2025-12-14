@@ -7,16 +7,9 @@ struct AdvancedSearchView: View {
     
     var body: some View {
         ZStack {
-            // Background gradient
-            LinearGradient(
-                colors: [
-                    Color(red: 0.1, green: 0.1, blue: 0.18),
-                    Color(red: 0.06, green: 0.13, blue: 0.38)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // 🌌 Aurora Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             VStack(spacing: 0) {
                 // Header with search bar

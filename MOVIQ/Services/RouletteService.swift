@@ -214,21 +214,6 @@ class RouletteService {
             method: "GET"
         )
     }
-    
-    func getCooldownInfo() async throws -> RouletteCooldown? {
-        do {
-            let cooldown: RouletteCooldown = try await makeRequest(
-                endpoint: "/roulette/cooldown-info",
-                method: "GET"
-            )
-            return cooldown
-        } catch APIError.httpError(404) {
-            // Pas en cooldown
-            return nil
-        } catch {
-            throw error
-        }
-    }
 
     func claimDailyBonus() async throws -> ClaimDailyBonusResponse {
         return try await makeRequest(

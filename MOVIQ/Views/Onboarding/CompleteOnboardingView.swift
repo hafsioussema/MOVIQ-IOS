@@ -32,10 +32,10 @@ struct CompleteOnboardingView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
-            Color.black.opacity(0.5)
+            Color.black.opacity(0.15)
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {

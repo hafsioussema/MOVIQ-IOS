@@ -25,7 +25,7 @@ struct FloatingActionButton: View {
 struct FloatingActionButton_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack {

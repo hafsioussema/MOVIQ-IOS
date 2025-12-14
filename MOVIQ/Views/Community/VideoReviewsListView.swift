@@ -5,7 +5,7 @@ struct VideoReviewsListView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
@@ -100,6 +100,8 @@ struct VideoReviewsListView: View {
                     )
                     .cornerRadius(16)
             }
+            .disabled(viewModel.selectedMovie == nil)
+            .opacity(viewModel.selectedMovie == nil ? 0.5 : 1.0)
         }
     }
     

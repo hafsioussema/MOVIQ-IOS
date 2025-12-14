@@ -99,14 +99,14 @@ struct UltraAttractiveActorProfile: View {
                 // Statistics Section with Interactive Cards
                 StatisticsSection(details: details)
                 
-                // Career Timeline
-                if !details.recentMovies.isEmpty {
-                    CareerTimelineSection(movies: details.recentMovies)
-                }
-                
                 // Biography Section
                 if let biography = details.biography, !biography.isEmpty {
                     BiographySection(biography: biography)
+                }
+                
+                // Career Timeline
+                if !details.recentMovies.isEmpty {
+                    CareerTimelineSection(movies: details.recentMovies)
                 }
                 
                 // Personal Information
@@ -844,7 +844,7 @@ struct ActionButtonsSection: View {
             }
             
             // Follow Button
-            Button(action: { 
+            Button(action: {
                 isFollowing.toggle()
                 if isFollowing {
                     FollowedActorsManager.shared.saveFollowedActor(details)
@@ -1238,9 +1238,9 @@ struct GenreDistributionChart: View {
                 
                 // Genre bars with real data
                 VStack(spacing: 16) {
-                    ForEach(Array(genreData.prefix(8).enumerated()), id: \.element.genre) { index, genreCount in
+                    ForEach(0..<min(genreData.count, 8), id: \.self) { index in
                         GenreBarRow(
-                            genreCount: genreCount,
+                            genreCount: genreData[index],
                             color: colorPalette[index % colorPalette.count],
                             totalMovies: details.totalMovies
                         )
@@ -1352,7 +1352,7 @@ struct GenrePieChart: View {
         HStack(spacing: 24) {
             // Pie chart
             ZStack {
-                ForEach(Array(genreData.enumerated()), id: \.element.genre) { index, genreCount in
+                ForEach(genreData.indices, id: \.self) { index in
                     PieSlice(
                         startAngle: startAngle(for: index),
                         endAngle: endAngle(for: index),
@@ -1364,7 +1364,8 @@ struct GenrePieChart: View {
             
             // Legend
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(genreData.enumerated()), id: \.element.genre) { index, genreCount in
+                ForEach(genreData.indices, id: \.self) { index in
+                    let genreCount = genreData[index]
                     HStack(spacing: 8) {
                         Circle()
                             .fill(colorPalette[index % colorPalette.count])
@@ -1818,4 +1819,3 @@ struct ActorDetailView_Previews: PreviewProvider {
         .preferredColorScheme(.dark)
     }
 }
-
