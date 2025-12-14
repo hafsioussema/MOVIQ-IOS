@@ -734,6 +734,7 @@ struct RecapVideosView: View {
 }
 
 struct QuoteDetectorView: View {
+    @EnvironmentObject var appViewModel: AppViewModel
     @StateObject private var viewModel = QuoteDetectorViewModel()
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
@@ -857,15 +858,33 @@ struct QuoteDetectorView: View {
             Spacer()
             QuoteLoadingView()
             Spacer()
-        } else if let error = viewModel.error {
+        } else if let _ = viewModel.error {
             Spacer()
             VStack(spacing: 12) {
-                Text(error)
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 40))
+                    .foregroundColor(.white.opacity(0.5))
+                Text("Something went wrong")
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
+                Text("Please try searching again.")
+                    .font(.system(size: 14))
+                    .foregroundColor(.white.opacity(0.6))
+                
                 Button("Retry") {
                     viewModel.search()
                 }
+                .padding(.top, 8)
+            }
+            .onChange(of: viewModel.error) { newError in
+                if let err = newError {
+                    appViewModel.showToast(message: err)
+                }
+            }
+            .onAppear {
+                 if let err = viewModel.error {
+                     appViewModel.showToast(message: err)
+                 }
             }
             Spacer()
         } else if viewModel.results.isEmpty {

@@ -40,6 +40,21 @@ struct MOVIQApp: App {
                         .transition(.opacity)
                         .zIndex(100)
                 }
+                
+                // Transient Error Toast
+                if let message = appViewModel.errorMessage {
+                    VStack {
+                        Spacer()
+                        ToastView(message: message, type: .error) {
+                            withAnimation {
+                                appViewModel.errorMessage = nil
+                            }
+                        }
+                        .padding(.bottom, 20)
+                    }
+                    .zIndex(101)
+                    .transition(.move(edge: .bottom))
+                }
             }
             .animation(.easeInOut, value: networkMonitor.isConnected)
         }
