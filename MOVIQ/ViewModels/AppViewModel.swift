@@ -6,6 +6,14 @@ class AppViewModel: ObservableObject {
     @Published var isAuthenticated = false
     @Published var shouldShowOnboarding = false
     @Published var userProfile: UserProfile?
+    @Published var hasServerError = false
+    @Published var errorMessage: String? // For transient errors
+    
+    func showToast(message: String) {
+        withAnimation {
+            errorMessage = message
+        }
+    }
     
     init() {
         checkAuthentication()
@@ -45,19 +53,27 @@ class AppViewModel: ObservableObject {
                     shouldShowOnboarding = true
                 }
                 
+                
             } catch APIError.httpError(401) {
                 print("❌ Token is invalid or expired - user needs to login")
                 // Clear invalid token
                 try? await AuthService.shared.logout()
                 isAuthenticated = false
                 shouldShowOnboarding = false
+                showToast(message: "Session expired. Please login again.")
+            } catch APIError.httpError(500...599), APIError.networkError {
+                // Server or Network Error
+                print("❌ Server/Network Error - Cannot connect to server")
+                hasServerError = true
+                isAuthenticated = true // Keep local session if possible
                 
             } catch {
                 print("❌ Error checking authentication: \(error)")
                 // On network error, let user stay logged in locally
                 // They might be offline
-                isAuthenticated = true
+                isAuthenticated = false
                 shouldShowOnboarding = false
+                showToast(message: "Error: \(error.localizedDescription)")
             }
             
             isCheckingAuth = false
