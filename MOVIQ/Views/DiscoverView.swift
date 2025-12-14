@@ -16,19 +16,8 @@ struct DiscoverView: View {
     var body: some View {
         ZStack {
             // Same background as RecommandationHomeView
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
-            
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.6),
-                    Color.purple.opacity(0.4),
-                    Color.black.opacity(0.7)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
             
             // Content
             VStack(spacing: 0) {
@@ -81,21 +70,10 @@ struct DiscoverView: View {
                 .padding(.top, 68)
                 .padding(.bottom, 18)
                 .background(
-                    ZStack {
-                        LinearGradient(
-                            colors: [
-                                Color.black.opacity(0.7),
-                                Color.clear
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        
-                        Rectangle()
-                            .fill(Color.white.opacity(0.05))
-                            .blur(radius: 20)
-                    }
-                    .edgesIgnoringSafeArea(.top)
+                    Rectangle()
+                        .fill(Color.white.opacity(0.05))
+                        .blur(radius: 20)
+                        .edgesIgnoringSafeArea(.top)
                 )
                 .padding(.bottom, 12)
                 .opacity(isAppeared ? 1 : 0)
@@ -112,7 +90,7 @@ struct DiscoverView: View {
                         LazyVGrid(columns: columns, spacing: 16) {
                             // Suggestion
                             NavigationLink(destination: SuggestionView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "brain.head.profile",
                                     title: "Suggestion",
                                     subtitle: "Personalized movie",
@@ -120,23 +98,12 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
 
-                            // AI Assistant
-                            NavigationLink(destination: ChatbotView()) {
-                                IconFeatureCard(
-                                    systemIcon: "bubble.left.and.bubble.right",
-                                    title: "AI Assistant",
-                                    subtitle: "Personalized advice",
-                                    gradient: gradients[1],
-                                    height: 140
-                                )
-                            }
-                            .buttonStyle(EnhancedScaleButtonStyle())
 
                             // Analysis
                             NavigationLink(destination: VisionView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "camera.viewfinder",
                                     title: "Analysis",
                                     subtitle: "Image recognition",
@@ -144,11 +111,11 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
 
                             // Statistics
                             NavigationLink(destination: StatsView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "chart.bar.fill",
                                     title: "Statistics",
                                     subtitle: "Your trends",
@@ -156,11 +123,11 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
                             
                             // Watchlist
                             NavigationLink(destination: WatchlistView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "list.bullet.rectangle",
                                     title: "Watchlist",
                                     subtitle: "My playlists",
@@ -168,11 +135,11 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
                             
                             // Globe
                             NavigationLink(destination: GlobeView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "globe",
                                     title: "Globe",
                                     subtitle: "Explore by country",
@@ -180,23 +147,12 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
                             
-                            // AI Roulette
-                            NavigationLink(destination: AIRouletteView()) {
-                                IconFeatureCard(
-                                    systemIcon: "circle.fill",
-                                    title: "AI Roulette",
-                                    subtitle: "Holographic wheel",
-                                    gradient: [Color(hex: "00FFFF"), Color(hex: "CC00FF")],
-                                    height: 140
-                                )
-                            }
-                            .buttonStyle(EnhancedScaleButtonStyle())
                             
                             // Roulette
                             NavigationLink(destination: RouletteEntryView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "die.face.5.fill",
                                     title: "Roulette",
                                     subtitle: "Swipe & discover",
@@ -204,11 +160,11 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
                             
                             // CineEar
                             NavigationLink(destination: CineEarView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "waveform.circle.fill",
                                     title: "CineEar",
                                     subtitle: "Audio Analysis",
@@ -216,13 +172,13 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
                             
 
                             
                             // Advanced Search
                             NavigationLink(destination: AdvancedSearchView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "magnifyingglass",
                                     title: "Search",
                                     subtitle: "Advanced search",
@@ -230,11 +186,11 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
                             
                             // Followed Actors
                             NavigationLink(destination: FollowedActorsAndRumorsView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "person.2.fill",
                                     title: "Followed Actors",
                                     subtitle: "My followed actors",
@@ -242,11 +198,10 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
                             
                             // Events
                             NavigationLink(destination: EventsListView()) {
-                                IconFeatureCard(
+                                UltraAttractiveCard(
                                     systemIcon: "trophy.fill",
                                     title: "Events",
                                     subtitle: "Cinematic awards",
@@ -254,7 +209,7 @@ struct DiscoverView: View {
                                     height: 140
                                 )
                             }
-                            .buttonStyle(EnhancedScaleButtonStyle())
+                            .buttonStyle(PlainButtonStyle())
                         }
                         .padding(.horizontal, 20)
                         .opacity(isAppeared ? 1 : 0)

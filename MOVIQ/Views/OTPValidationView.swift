@@ -12,7 +12,7 @@ struct OTPValidationView: View {
         NavigationStack {
             ZStack {
                 // 🎬 Fond vidéo animé depuis Assets
-                VideoBackgroundView(videoName: "background_video")
+                AuroraBackground()
                     .ignoresSafeArea()
                 
                 // 🌫️ Voile sombre pour lisibilité

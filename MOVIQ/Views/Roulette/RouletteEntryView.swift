@@ -7,17 +7,9 @@ struct RouletteEntryView: View {
     
     var body: some View {
         ZStack {
-            // Elegant gradient background
-            LinearGradient(
-                colors: [
-                    Color(hex: "6B4CE5"),
-                    Color(hex: "4A2C9A"),
-                    Color(hex: "1a1a2e")
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+            // 🌌 Aurora Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             ScrollView {
                 VStack(spacing: 40) {

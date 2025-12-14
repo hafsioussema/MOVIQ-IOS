@@ -34,7 +34,7 @@ struct PostDetailHeader: View {
 struct PostDetailHeader_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack {

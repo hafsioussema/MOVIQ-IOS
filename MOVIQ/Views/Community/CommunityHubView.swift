@@ -6,7 +6,7 @@ struct CommunityHubView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                VideoBackgroundView(videoName: "background_video")
+                AuroraBackground()
                     .ignoresSafeArea()
                 
                 ScrollView(showsIndicators: false) {
@@ -344,37 +344,14 @@ struct CommunityHubCard: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: size == .large ? 40 : 32))
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            
-            Spacer()
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: size == .large ? 22 : 18, weight: .bold))
-                    .foregroundColor(.white)
-                
-                Text(subtitle)
-                    .font(.system(size: size == .large ? 15 : 13))
-                    .foregroundColor(.white.opacity(0.8))
-            }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, minHeight: size == .large ? 200 : 160)
-        .background(
-            RoundedRectangle(cornerRadius: 24)
-                .fill(
-                    LinearGradient(
-                        colors: gradientColors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+        // Simply use UltraAttractiveCard for perfect consistency
+        UltraAttractiveCard(
+            systemIcon: icon,
+            title: title,
+            subtitle: subtitle,
+            gradient: gradientColors,
+            height: size == .large ? 180 : 140
         )
-        .shadow(color: gradientColors[0].opacity(0.3), radius: 15, x: 0, y: 8)
     }
 }
 
@@ -440,7 +417,7 @@ struct NewsReviewsView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
@@ -577,7 +554,7 @@ struct MovieReviewsView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {
@@ -742,7 +719,7 @@ struct QuoteDetectorView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(alignment: .leading, spacing: 16) {

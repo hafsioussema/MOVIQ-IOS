@@ -35,7 +35,7 @@ struct FilterPillsView: View {
 struct FilterPillsView_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             FilterPillsView(selectedFilter: .trending, onFilterChange: { _ in })

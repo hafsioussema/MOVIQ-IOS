@@ -11,21 +11,9 @@ struct EventsListView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 🎥 Video Background matching Discover
-                VideoBackgroundView(videoName: "background_video")
+                // 🌌 Aurora Background
+                AuroraBackground()
                     .ignoresSafeArea()
-                
-                // Gradient Overlay matching Discover
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.6),
-                        Color.purple.opacity(0.4),
-                        Color.black.opacity(0.7)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
                 
                 VStack(spacing: 0) {
                     // 🌟 Premium Header with Back Button
@@ -51,34 +39,8 @@ struct EventsListView: View {
                         
                         Spacer()
                         
-                        HStack(spacing: 12) {
-                            // Refresh Button
-                            Button(action: { viewModel.refreshEvents() }) {
-                                Image(systemName: "arrow.clockwise")
-                                    .font(.system(size: 18, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(10)
-                                    .background(Circle().fill(Color.white.opacity(0.15)))
-                                    .overlay(Circle().stroke(Color.white.opacity(0.3), lineWidth: 1))
-                            }
-                            
-                            ZStack {
-                                Circle()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Color(hex: "9C27B0"), Color(hex: "E91E63")],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
-                                    .frame(width: 48, height: 48)
-                                    .shadow(color: Color(hex: "E91E63").opacity(0.5), radius: 10, x: 0, y: 4)
-                                
-                                Image(systemName: "trophy.fill")
-                                    .font(.system(size: 20, weight: .bold))
-                                    .foregroundStyle(.white)
-                            }
-                        }
+                        // Buttons removed
+
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 10)

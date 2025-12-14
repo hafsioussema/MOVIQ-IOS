@@ -11,7 +11,7 @@ struct SoloDifficultyView: View {
             ZStack {
                 
                 // Background
-                VideoBackgroundView(videoName: "background_video")
+                AuroraBackground()
                     .ignoresSafeArea()
                 
                 LinearGradient(

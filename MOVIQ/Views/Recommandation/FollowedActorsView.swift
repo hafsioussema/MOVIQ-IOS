@@ -53,7 +53,9 @@ struct FollowedActorsView: View {
                         .padding(16)
                         .background(
                             RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(hex: "4DABF7").opacity(0.2))
+                                .fill(
+                                    Color(hex: "4DABF7").opacity(0.2)
+                                )
                         )
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)

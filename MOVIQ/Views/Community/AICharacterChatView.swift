@@ -7,7 +7,7 @@ struct AICharacterChatView: View {
     
     var body: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {

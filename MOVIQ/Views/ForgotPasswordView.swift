@@ -9,11 +9,11 @@ struct ForgotPasswordView: View {
         NavigationStack {
             ZStack {
                 // 🎬 Fond vidéo depuis les Assets
-                VideoBackgroundView(videoName: "background_video")
+                AuroraBackground()
                     .ignoresSafeArea()
                 
-                // 🌫️ Voile léger pour lisibilité
-                Color.black.opacity(0.35)
+                // 🌫️ Subtle overlay for readability
+                Color.black.opacity(0.1)
                     .ignoresSafeArea()
                 
                 // 🧱 Contenu principal

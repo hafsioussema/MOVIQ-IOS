@@ -28,19 +28,8 @@ struct RecommandationHomeView: View {
             } else {
                 NavigationStack {
                     ZStack {
-                        VideoBackgroundView(videoName: "background_video")
+                        AuroraBackground()
                             .ignoresSafeArea()
-                        
-                        LinearGradient(
-                            colors: [
-                                Color.black.opacity(0.6),
-                                Color.purple.opacity(0.4),
-                                Color.black.opacity(0.7)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .ignoresSafeArea()
                         
                         contentView
                     }

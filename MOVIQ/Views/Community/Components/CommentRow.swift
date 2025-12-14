@@ -212,7 +212,7 @@ struct EditCommentSheet: View {
 struct CommentRow_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            VideoBackgroundView(videoName: "background_video")
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack {

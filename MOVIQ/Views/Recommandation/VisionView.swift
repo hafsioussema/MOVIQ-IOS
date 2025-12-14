@@ -7,21 +7,9 @@ struct VisionView: View {
 
     var body: some View {
         ZStack {
-            // 🎥 Background video (same as Home)
-            VideoBackgroundView(videoName: "background_video")
+            // 🌌 Aurora Background
+            AuroraBackground()
                 .ignoresSafeArea()
-            
-            // Overlay gradient for cinema effect
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    Color(red: 0.02, green: 0.01, blue: 0.09).opacity(0.8),
-                    Color(red: 0.02, green: 0.01, blue: 0.09).opacity(0.65),
-                    Color.black.opacity(0.5)
-                ]),
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
             
             // Vision Background Aura
             VisionBackgroundAura()
