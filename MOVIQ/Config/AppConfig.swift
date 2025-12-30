@@ -2,13 +2,13 @@ import Foundation
 
 struct AppConfig {
     /// Base URL for the API server
-    /// For development: http://172.18.6.197:3000
+    /// For development: http://172.18.0.204:3000
     /// For production: update with your production server URL
     static let baseURL: String = {
         #if DEBUG
         // Development: use localhost for simulator
         // If testing on physical device, replace 'localhost' with your machine's local IP address
-        return "http://172.18.6.197:3000"
+        return "http://172.18.0.204:3000"
         #else
         // Production: update with your production URL
         return "https://your-production-api.com"

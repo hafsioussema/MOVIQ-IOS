@@ -278,10 +278,11 @@ private struct SwipeSelector: View {
             .gesture(
                 DragGesture()
                     .onChanged { value in
-                        slideOffset = value.translation.width / 4
+                        // Smoother: 1.5 divisor instead of 4
+                        slideOffset = value.translation.width / 1.5
                     }
                     .onEnded { value in
-                        let threshold: CGFloat = 75
+                        let threshold: CGFloat = 40 // Lower threshold for easier trigger
                         
                         if value.translation.width < -threshold {
                             // Swipe left - next option
@@ -294,11 +295,6 @@ private struct SwipeSelector: View {
                                 // Bounce back
                                 withAnimation(.spring(response: 0.3)) {
                                     slideOffset = -20
-                                }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    withAnimation {
-                                        slideOffset = 0
-                                    }
                                 }
                             }
                         } else if value.translation.width > threshold {
@@ -313,17 +309,12 @@ private struct SwipeSelector: View {
                                 withAnimation(.spring(response: 0.3)) {
                                     slideOffset = 20
                                 }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    withAnimation {
-                                        slideOffset = 0
-                                    }
-                                }
                             }
-                        } else {
-                            // Reset if not enough swipe
-                            withAnimation {
-                                slideOffset = 0
-                            }
+                        }
+                        
+                        // Always reset offset
+                        withAnimation {
+                            slideOffset = 0
                         }
                     }
             )
