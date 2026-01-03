@@ -44,8 +44,9 @@ struct BadgesView: View {
                                     ) {
                                         if isOwned(badge) && !isEquipped(badge) {
                                             if let _ = AuthService.shared.getToken() {
-                                                // Using "me" as userId placeholder since we are authenticated
-                                                viewModel.equipBadge(userId: "me", badgeId: badge.id) 
+                                                // Try to get userId from AuthService or UserDefaults
+                                                let userId = AuthService.shared.getUserId() ?? UserDefaults.standard.string(forKey: "userId") ?? "me"
+                                                viewModel.equipBadge(userId: userId, badgeId: badge.id) 
                                             }
                                         }
                                     }
@@ -61,6 +62,12 @@ struct BadgesView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .onAppear {
                 viewModel.loadData()
+            }
+            .alert(item: Binding<AlertItem?>(
+                get: { viewModel.errorMessage.map { AlertItem(message: $0) } },
+                set: { viewModel.errorMessage = $0?.message }
+            )) { item in
+                Alert(title: Text("Error"), message: Text(item.message), dismissButton: .default(Text("OK")))
             }
         }
     }
@@ -142,4 +149,9 @@ struct BadgeItem: View {
         }
         .disabled(!isOwned)
     }
+}
+
+struct AlertItem: Identifiable {
+    var id = UUID()
+    var message: String
 }

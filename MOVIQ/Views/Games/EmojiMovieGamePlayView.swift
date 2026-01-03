@@ -355,13 +355,7 @@ struct EmojiCard: View {
     }
 }
 
-struct ConfettiOverlay: View {
-    var body: some View {
-        LottieView(filename: "Confetti")
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-    }
-}
+// ConfettiOverlay is now in GamificationComponents.swift
 
 struct RedFlashOverlay: View {
     var body: some View {
