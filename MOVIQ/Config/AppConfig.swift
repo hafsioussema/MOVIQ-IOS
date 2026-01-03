@@ -8,7 +8,7 @@ struct AppConfig {
         #if DEBUG
         // Development: use localhost for simulator
         // If testing on physical device, replace 'localhost' with your machine's local IP address
-        return "http://172.18.0.204:3000"
+        return "http://10.37.91.92:3000"
         #else
         // Production: update with your production URL
         return "https://your-production-api.com"

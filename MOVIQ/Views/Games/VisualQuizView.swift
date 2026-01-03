@@ -78,6 +78,12 @@ struct VisualQuizView: View {
                 handleAutoAdvance()
             }
         }
+        .onChange(of: viewModel.isQuizFinished) { finished in
+            if finished {
+                // Ensure confetti is hidden when showing summary
+                viewModel.showConfetti = false
+            }
+        }
     }
 
 

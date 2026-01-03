@@ -11,6 +11,7 @@ class ReplaySceneGameViewModel: ObservableObject {
     @Published var isLoading: Bool = false
     @Published var gameFinished: Bool = false
     @Published var currentCategory: String = "General"
+    @Published var isAnswerCorrect: Bool? = nil
     @Published var showConfetti: Bool = false
     @Published var showWrongAnswer: Bool = false
     @Published var shakeOffset: CGFloat = 0
@@ -49,6 +50,7 @@ class ReplaySceneGameViewModel: ObservableObject {
                 self.selectedAnswer = nil
                 self.score = 0
                 self.gameFinished = false
+                self.isAnswerCorrect = nil
                 self.isLoading = false
                 self.startTimer()
             } catch {
@@ -65,57 +67,81 @@ class ReplaySceneGameViewModel: ObservableObject {
     @MainActor
     func submitAnswerAndGoNext() {
         guard let question = currentQuestion, let answer = selectedAnswer else { return }
+        guard isAnswerCorrect == nil else { return } // Prevent double submission
         
         stopTimer()
         
-        // Local Validation (Bypassing crashing backend)
-        // The options are exact strings, so direct equality check is safe and correct
-        if answer == question.correctAnswer {
-            // Time-based scoring: 100-300 points based on speed
-            // 30s remaining = 300 points
-            // 15s remaining = 200 points
-            // 0s remaining = 100 points
-            let timeBonus = Int((Double(timeRemaining) / 30.0) * 200) + 100
-            self.score += timeBonus
-            
-            // Show confetti for correct answer
-            self.showConfetti = true
-            
-            // Delay before moving to next question to show celebration
-            Task {
-                try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5 seconds
-                self.showConfetti = false
+        Task {
+            do {
+                // Try API validation first
+                let result = try await ReplaySceneAPI.shared.validateAnswer(
+                    userAnswer: answer,
+                    correctAnswer: question.correctAnswer
+                )
                 
-                if self.currentIndex < self.totalQuestions - 1 {
-                    self.currentIndex += 1
-                    self.selectedAnswer = nil
-                    self.startTimer()
+                self.isAnswerCorrect = result.correct
+                
+                if result.correct {
+                    // Fixed scoring: 300 points per correct answer (matching Android)
+                    self.score += 300
+                    
+                    // Show feedback for 1.5 seconds
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    
+                    if self.currentIndex < self.totalQuestions - 1 {
+                        self.currentIndex += 1
+                        self.selectedAnswer = nil
+                        self.isAnswerCorrect = nil
+                        self.startTimer()
+                    } else {
+                        self.gameFinished = true
+                        self.submitFinalScore()
+                    }
                 } else {
-                    self.gameFinished = true
-                    self.submitFinalScore()
+                    // Wrong answer - show feedback for 0.8 seconds
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    
+                    if self.currentIndex < self.totalQuestions - 1 {
+                        self.currentIndex += 1
+                        self.selectedAnswer = nil
+                        self.isAnswerCorrect = nil
+                        self.startTimer()
+                    } else {
+                        self.gameFinished = true
+                        self.submitFinalScore()
+                    }
                 }
-            }
-        } else {
-            // Wrong answer - show feedback then move to next
-            self.showWrongAnswer = true
-            
-            // Trigger shake animation
-            withAnimation(.default.repeatCount(3, autoreverses: true).speed(6)) {
-                self.shakeOffset = 10
-            }
-            
-            Task {
-                try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
-                self.showWrongAnswer = false
-                self.shakeOffset = 0
+            } catch {
+                // Fallback to local validation if API fails
+                let isCorrect = answer == question.correctAnswer
+                self.isAnswerCorrect = isCorrect
                 
-                if self.currentIndex < self.totalQuestions - 1 {
-                    self.currentIndex += 1
-                    self.selectedAnswer = nil
-                    self.startTimer()
+                if isCorrect {
+                    self.score += 300
+                    
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    
+                    if self.currentIndex < self.totalQuestions - 1 {
+                        self.currentIndex += 1
+                        self.selectedAnswer = nil
+                        self.isAnswerCorrect = nil
+                        self.startTimer()
+                    } else {
+                        self.gameFinished = true
+                        self.submitFinalScore()
+                    }
                 } else {
-                    self.gameFinished = true
-                    self.submitFinalScore()
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    
+                    if self.currentIndex < self.totalQuestions - 1 {
+                        self.currentIndex += 1
+                        self.selectedAnswer = nil
+                        self.isAnswerCorrect = nil
+                        self.startTimer()
+                    } else {
+                        self.gameFinished = true
+                        self.submitFinalScore()
+                    }
                 }
             }
         }

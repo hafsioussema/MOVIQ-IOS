@@ -16,7 +16,7 @@ struct MiniGamesView: View {
     var body: some View {
         ZStack {
             // Background
-            Color.black.opacity(0.7)
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(spacing: 30) {

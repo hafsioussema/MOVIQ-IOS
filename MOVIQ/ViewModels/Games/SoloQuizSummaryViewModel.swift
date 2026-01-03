@@ -10,6 +10,8 @@ class SoloQuizSummaryViewModel: ObservableObject {
 
     let onRetry: () -> Void
     let onGoBack: () -> Void
+    
+    @Published var gamificationResult: GamificationGameResult? = nil
 
     init(score: Int,
          correct: Int,
@@ -27,21 +29,40 @@ class SoloQuizSummaryViewModel: ObservableObject {
         self.onRetry = onRetry
         self.onGoBack = onGoBack
     }
-
-    // MARK: - Medal Based on Performance
-    var medalImage: String {
-        switch correct {
-        case 8...10: return "medal_gold"
-        case 5...7:  return "medal_gold"
-        default:     return "medal_gold"
+    
+    // MARK: - Submit Score
+    @MainActor
+    func submitScore() {
+        guard let userId = AuthService.shared.getUserId() else {
+            print("❌ No User ID found, cannot submit score")
+            return
         }
-    }
-
-    // MARK: - Time Formatting
-    var formattedTime: String {
-        let minutes = timeSpent / 60
-        let seconds = timeSpent % 60
-        return String(format: "%02d:%02d", minutes, seconds)
+        
+        let capitalizedDifficulty = difficulty.capitalized
+        
+        let submission = ScoreSubmission(
+            userId: userId,
+            username: "Player",
+            gameMode: "solo-quiz",
+            totalScore: score,
+            difficulty: capitalizedDifficulty,
+            baseScore: score,
+            difficultyMultiplier: 1.0,
+            timeBonus: 0,
+            timeTaken: Double(timeSpent),
+            correctAnswers: correct,
+            totalQuestions: total
+        )
+        
+        Task {
+            do {
+                let response = try await ScoreService.shared.submitScore(submission: submission)
+                self.gamificationResult = response.gamification
+                print("✅ Score submitted! XP Gained: \(response.gamification?.xpGained ?? 0)")
+            } catch {
+                print("❌ Failed to submit score: \(error)")
+            }
+        }
     }
 }
 

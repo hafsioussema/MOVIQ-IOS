@@ -187,6 +187,7 @@ final class VisualQuizViewModel: ObservableObject {
     
     func nextRound() {
         if currentIndex + 1 >= totalRounds {
+            showConfetti = false // Reset confetti before showing summary
             isQuizFinished = true
             submitFinalScore()
             return

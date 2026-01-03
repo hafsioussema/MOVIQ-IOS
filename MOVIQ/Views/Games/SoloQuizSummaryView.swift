@@ -3,6 +3,7 @@ import SwiftUI
 struct SoloQuizSummaryView: View {
 
     @StateObject var vm: SoloQuizSummaryViewModel
+    @State private var showReward = true
 
     // Convenience initializer so callers can create the summary by
     // supplying only the retry / go back closures without building a VM.
@@ -25,109 +26,167 @@ struct SoloQuizSummaryView: View {
     }
     
     var body: some View {
-        ZStack {
+        GeometryReader { geo in
+            let h = geo.size.height
+            let w = geo.size.width
+            let isSmallScreen = h < 700
             
-            // Background Gradient
-            LinearGradient(
-                colors: [Color.purple.opacity(0.95), Color.black.opacity(0.95)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            VStack(spacing: 25) {
-
-                Spacer()
-
-                // Medal Image
-                Image(vm.medalImage)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 150)
-
-                // Score Card
-                VStack(spacing: 10) {
-                    Text("Great Job!")
-                        .font(.title)
-                        .fontWeight(.bold)
-                        .foregroundColor(.white)
-
-                    Text("\(vm.score) pts")
-                        .font(.system(size: 40, weight: .heavy))
-                        .foregroundColor(.purple.opacity(0.9))
-                }
-                .padding()
-                .background(Color.white.opacity(0.08))
-                .cornerRadius(25)
-                .padding(.horizontal)
-
-                // Stats Row
-                HStack(spacing: 25) {
-
-                    // Correct Answers
-                    VStack {
-                        Text("Correct")
-                            .foregroundColor(.white.opacity(0.7))
-                            .font(.caption)
-
-                        Text("\(vm.correct)/\(vm.total)")
+            ZStack {
+                // Background (Keep Solo theme background)
+                AuroraBackground()
+                    .ignoresSafeArea()
+                
+                LinearGradient(
+                    colors: [
+                        Color(red: 0, green: 0, blue: 0),
+                        Color(red: 30/255, green: 0, blue: 61/255),
+                        Color(red: 53/255, green: 0, blue: 102/255)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+                
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        Spacer().frame(height: h * 0.06)
+                        
+                        Text("Quiz Results")
+                            .font(.system(size: isSmallScreen ? 26 : 32, weight: .heavy))
                             .foregroundColor(.white)
-                            .font(.headline)
-                            .fontWeight(.bold)
-                    }
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(Color.white.opacity(0.07))
-                    .cornerRadius(20)
-
-                    // Time
-                    VStack {
-                        Text("Time")
+                        
+                        Text(accuracyText)
+                            .font(.system(size: isSmallScreen ? 15 : 17))
                             .foregroundColor(.white.opacity(0.7))
-                            .font(.caption)
-
-                        Text(vm.formattedTime)
-                            .foregroundColor(.white)
-                            .font(.headline)
-                            .fontWeight(.bold)
+                            .padding(.top, 4)
+                        
+                        Spacer().frame(height: h * 0.04)
+                        
+                        // Badge & Card Overlap
+                        ZStack(alignment: .top) {
+                            // Card
+                            VStack(spacing: 8) {
+                                Text("\(vm.score) Points") // "Point" in Visual? Using "Points" here seems safer/better but sticking to reference structure
+                                    .font(.system(size: isSmallScreen ? 28 : 36, weight: .heavy))
+                                    .foregroundColor(.white)
+                                
+                                Text("Correct: \(vm.correct) / \(vm.total)")
+                                    .foregroundColor(.white.opacity(0.7))
+                                    .font(.system(size: isSmallScreen ? 14 : 16))
+                                
+                                if let res = vm.gamificationResult {
+                                    Spacer().frame(height: 20)
+                                    SimpleXpDisplay(xp: res.xpGained)
+                                    Spacer().frame(height: 16)
+                                    
+                                    // Accuracy Bar
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(Color.white.opacity(0.1))
+                                            .frame(height: 6)
+                                        
+                                        Capsule().fill(
+                                            LinearGradient(colors: [Color(red: 209/255, green: 120/255, blue: 255/255), Color(red: 139/255, green: 76/255, blue: 255/255)], startPoint: .leading, endPoint: .trailing)
+                                        )
+                                        .frame(width: max(0, CGFloat(accuracyPercent) * min(w * 0.5, 200) / 100.0)) // accuracyPercent is 0-100 in Solo logic, Visual used 0-1 float 'accuracy'
+                                    }
+                                    .frame(width: min(w * 0.5, 200), height: 6)
+                                }
+                                
+                                Spacer().frame(height: 16)
+                            }
+                            .padding(.top, isSmallScreen ? 60 : 80)
+                            .padding(.bottom, isSmallScreen ? 32 : 44)
+                            .padding(.horizontal, 24)
+                            .background(
+                                RoundedRectangle(cornerRadius: 24)
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [Color.white.opacity(0.22), Color.white.opacity(0.08), Color.white.opacity(0.04)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(LinearGradient(colors: [Color.white.opacity(0.4), Color.white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2)
+                            )
+                            .padding(.top, isSmallScreen ? 40 : 50)
+                            
+                            // Badge Lottie
+                            LottieView(filename: badgeFilename, loopMode: .playOnce)
+                                .frame(width: min(w * 0.55, 220), height: min(w * 0.55, 220))
+                                .offset(y: isSmallScreen ? -60 : -80)
+                        }
+                        .padding(.horizontal, 24)
+                        
+                        Spacer().frame(height: h * 0.04)
+                        
+                        // Buttons
+                        Button(action: vm.onRetry) {
+                            Text("Play Again")
+                                .font(.system(size: isSmallScreen ? 16 : 17, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: isSmallScreen ? 48 : 56)
+                                .background(Color(red: 184/255, green: 107/255, blue: 255/255))
+                                .cornerRadius(16)
+                        }
+                        .padding(.horizontal, 24)
+                        
+                        Spacer().frame(height: 12)
+                        
+                        Button(action: vm.onGoBack) {
+                            Text("Back to Menu")
+                                .font(.system(size: isSmallScreen ? 15 : 16))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: isSmallScreen ? 48 : 56)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .stroke(Color.white.opacity(0.3), lineWidth: 1.2)
+                                )
+                        }
+                        .padding(.horizontal, 24)
+                        
+                        Spacer().frame(height: h * 0.04)
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(Color.white.opacity(0.07))
-                    .cornerRadius(20)
                 }
-                .padding(.horizontal)
-
-                Spacer()
-
-                // Retry Button
-                Button(action: vm.onRetry) {
-                    Text("Retry Quiz")
-                        .fontWeight(.bold)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.purple)
-                        .foregroundColor(.white)
-                        .cornerRadius(25)
-                }
-                .padding(.horizontal, 30)
-
-                // Go Back Button
-                Button(action: vm.onGoBack) {
-                    Text("Go Back")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.white.opacity(0.07))
-                        .foregroundColor(.white)
-                        .cornerRadius(25)
-                }
-                .padding(.horizontal, 30)
-
-                Spacer()
             }
+            .overlay(
+                 Group {
+                     if let res = vm.gamificationResult, showReward {
+                         GamificationRewardDialog(result: res) {
+                             showReward = false
+                         }
+                     }
+                 }
+            )
         }
-        .navigationBarBackButtonHidden(true)   // ⬅ remove back arrow on this screen
+        .navigationBarBackButtonHidden(true)
+        .onAppear {
+            vm.submitScore()
+        }
+    }
+    
+    // Normalized to 0.0-100.0 for logic reuse
+    var accuracyPercent: Double {
+        guard vm.total > 0 else { return 0 }
+        return Double(vm.correct) / Double(vm.total) * 100.0
+    }
+
+    var accuracyText: String {
+        return accuracyPercent >= 70 ? "🎬 Masterful performance!" : "🍿 Keep watching movies!"
+    }
+    
+    var badgeFilename: String {
+        if accuracyPercent >= 90 {
+            return "gold_badge"
+        } else if accuracyPercent >= 70 {
+            return "silver_badge"
+        } else {
+            return "bronze_badge"
+        }
     }
 }
 
