@@ -5,7 +5,7 @@ struct OnlineMultiplayerMatchmakingView: View {
     @Environment(\.dismiss) private var dismiss
     
     @State private var currentAnimationIndex = 0
-    @State private var showFriendsDialog = false // Added state variable
+    // showFriendsDialog moved to ViewModel to persist state
     private let lottieFiles = ["Fire", "Idea", "Money"]
     private let cycleTimer = Timer.publish(every: 1.6, on: .main, in: .common).autoconnect()
     
@@ -140,7 +140,7 @@ struct OnlineMultiplayerMatchmakingView: View {
                 // Play with Friends
                 Button(action: {
                     withAnimation {
-                        showFriendsDialog = true
+                        viewModel.showFriendsDialog = true
                     }
                 }) {
                     Text("Play with Friends")
@@ -168,8 +168,8 @@ struct OnlineMultiplayerMatchmakingView: View {
         } // End of VStack
         
         // Full Screen Overlay for Play with Friends (Inside ZStack)
-        if showFriendsDialog {
-            PlayWithFriendsOverlay(viewModel: viewModel, isPresented: $showFriendsDialog)
+        if viewModel.showFriendsDialog {
+            PlayWithFriendsOverlay(viewModel: viewModel, isPresented: $viewModel.showFriendsDialog)
                 .transition(.move(edge: .trailing))
                 .zIndex(2) // Ensure it's on top
         }
@@ -482,6 +482,7 @@ private struct SwipeSelector: View {
                                 withAnimation {
                                     currentIndex += 1
                                     selectedOption = options[currentIndex]
+                                    slideOffset = 0
                                 }
                             } else {
                                 // Bounce back
@@ -500,6 +501,7 @@ private struct SwipeSelector: View {
                                 withAnimation {
                                     currentIndex -= 1
                                     selectedOption = options[currentIndex]
+                                    slideOffset = 0
                                 }
                             } else {
                                 // Bounce back

@@ -14,8 +14,8 @@ struct NineGuessGameView: View {
     var body: some View {
         let currentGroup = viewModel.groups.indices.contains(viewModel.currentPlayerIndex)
             ? viewModel.groups[viewModel.currentPlayerIndex]
-            : PlayerGroup(name: "Group", members: [], color: .gray)
-        let currentRound = viewModel.currentRoundIndex + 1
+            : PlayerGroup(name: "Group", color: .gray)
+        let currentRound = (viewModel.currentRoundIndex / max(1, viewModel.groups.count)) + 1
         let totalRounds = viewModel.selectedRounds
         
         return VStack(spacing: 16) {
@@ -96,9 +96,6 @@ struct NineGuessGameView: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(answerer.color)
                         }
-                        Text("\(answerer.playerCount) player\(answerer.playerCount > 1 ? "s" : "")")
-                            .font(.system(size: 11))
-                            .foregroundColor(answerer.color.opacity(0.7))
                     }
                 }
                 .padding(.horizontal, 12)

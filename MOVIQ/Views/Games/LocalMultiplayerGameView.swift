@@ -96,7 +96,7 @@ private struct LocalMultiplayerGameContent: View {
         let currentRound = viewModel.currentRoundIndex + 1
         let currentGroup = viewModel.groups.indices.contains(viewModel.currentPlayerIndex)
             ? viewModel.groups[viewModel.currentPlayerIndex]
-            : PlayerGroup(name: "Group", members: [], color: .gray)
+            : PlayerGroup(name: "Group", color: .gray)
         
         return VStack(spacing: 18) {
             // Header

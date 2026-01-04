@@ -8,78 +8,122 @@ struct LocalMultiplayerSummaryView: View {
         viewModel.scores.sorted { $0.value > $1.value }
     }
     
+    var totalRounds: Int {
+        viewModel.selectedRounds
+    }
+    
     var body: some View {
-        GeometryReader { geometry in
-            VStack(spacing: 0) {
-                // Fixed Header Section
-                VStack(spacing: 12) {
-                    // Community Animation
-                    LottieView(filename: "Gaming community", loopMode: .playOnce)
-                        .frame(height: 160)
-                        .padding(.bottom, 10)
+        ZStack {
+            // Background (Matches Android)
+            LinearGradient(
+                colors: [
+                    Color(red: 0, green: 0, blue: 0),
+                    Color(red: 0.14, green: 0, blue: 0.15),
+                    Color(red: 0.23, green: 0, blue: 0.40)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            
+            VStack(alignment: .center, spacing: 0) {
+                // Header Section
+                VStack(spacing: 8) {
+                    // Victory Pill
+                    Text("VICTORY")
+                        .font(.system(size: 12, weight: .bold))
+                        .tracking(1) // letterSpacing
+                        .foregroundColor(Color(red: 0.24, green: 0.39, blue: 1.0)) // #3E64FF
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(Color(red: 0.15, green: 0.16, blue: 0.25)) // #252A40
+                        )
                     
-                    // Header
-                    Text("Game Results")
-                        .font(.system(size: 26, weight: .bold))
+                    Text("Game Over")
+                        .font(.system(size: 32, weight: .bold))
                         .foregroundColor(.white)
                     
-                    Text("Rounds: \(viewModel.selectedRounds) • Groups: \(viewModel.groups.count)")
+                    Spacer().frame(height: 8)
+                    
+                    Text("Rounds: \(totalRounds) • Teams: \(viewModel.groups.count)")
                         .font(.system(size: 14))
                         .foregroundColor(.white.opacity(0.8))
-                    
                 }
                 .padding(.top, 24)
-                .padding(.bottom, 20)
                 
-                // Podium Display
-                HStack(alignment: .bottom, spacing: 12) {
-                    // Left Column: 2nd Place (or Spacer if single player)
-                    if ranking.count >= 2 {
-                        PodiumPosition(
-                            place: 2,
-                            groupName: ranking[1].0,
-                            score: ranking[1].1,
-                            maxScore: viewModel.selectedRounds,
-                            color: viewModel.groups.first(where: { $0.name == ranking[1].0 })?.color ?? .gray,
-                            playerCount: viewModel.groups.first(where: { $0.name == ranking[1].0 })?.playerCount ?? 0,
-                            height: 120
-                        )
-                    } else {
-                        Spacer()
+                Spacer().frame(height: 28) // Increased spacer
+                
+                // Podium Section
+                if !ranking.isEmpty {
+                    HStack(alignment: .bottom, spacing: 16) {
+                        // 2nd Place (Left)
+                        if ranking.count >= 2 {
+                            let item = ranking[1]
+                            let color = viewModel.groups.first(where: { $0.name == item.0 })?.color ?? .gray
+                            PodiumSpot(
+                                rank: 2,
+                                name: item.0,
+                                score: item.1,
+                                color: color,
+                                height: 140
+                            )
+                        } else {
+                             // Balance spacing if only 1 player? No, typical flow centers 1st.
+                        }
+                        
+                        // 1st Place (Center - Tallest)
+                        if ranking.count >= 1 {
+                            let item = ranking[0]
+                            let color = viewModel.groups.first(where: { $0.name == item.0 })?.color ?? .gray
+                            PodiumSpot(
+                                rank: 1,
+                                name: item.0,
+                                score: item.1,
+                                color: color,
+                                height: 220
+                            )
+                        }
+                        
+                        // 3rd Place (Right)
+                        if ranking.count >= 3 {
+                            let item = ranking[2]
+                            let color = viewModel.groups.first(where: { $0.name == item.0 })?.color ?? .gray
+                            PodiumSpot(
+                                rank: 3,
+                                name: item.0,
+                                score: item.1,
+                                color: color,
+                                height: 110
+                            )
+                        }
                     }
+                    .padding(.horizontal, 16)
                     
-                    // Center Column: 1st Place
-                    if ranking.count >= 1 {
-                        PodiumPosition(
-                            place: 1,
-                            groupName: ranking[0].0,
-                            score: ranking[0].1,
-                            maxScore: viewModel.selectedRounds,
-                            color: viewModel.groups.first(where: { $0.name == ranking[0].0 })?.color ?? .gray,
-                            playerCount: viewModel.groups.first(where: { $0.name == ranking[0].0 })?.playerCount ?? 0,
-                            height: 160
-                        )
-                    }
+                    Spacer().frame(height: 32)
                     
-                    // Right Column: 3rd Place (or Spacer if single player)
-                    if ranking.count >= 3 {
-                        PodiumPosition(
-                            place: 3,
-                            groupName: ranking[2].0,
-                            score: ranking[2].1,
-                            maxScore: viewModel.selectedRounds,
-                            color: viewModel.groups.first(where: { $0.name == ranking[2].0 })?.color ?? .gray,
-                            playerCount: viewModel.groups.first(where: { $0.name == ranking[2].0 })?.playerCount ?? 0,
-                            height: 90
-                        )
-                    } else if ranking.count == 1 {
-                        Spacer()
+                    // Other Teams List
+                    if ranking.count > 3 {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Other Teams")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(.white.opacity(0.7))
+                            
+                            VStack(spacing: 8) {
+                                ForEach(3..<ranking.count, id: \.self) { index in
+                                    let item = ranking[index]
+                                    PlayerScoreRow(name: item.0, score: item.1, rank: index + 1)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 20)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 20)
                 
-                // Fixed Back Button
+                Spacer()
+                
+                // Back Button
                 Button(action: onExit) {
                     Text("Back to Games")
                         .font(.system(size: 16, weight: .semibold))
@@ -92,122 +136,181 @@ struct LocalMultiplayerSummaryView: View {
                         )
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 20)
                 .padding(.bottom, 24)
             }
         }
     }
 }
 
-// MARK: - Podium Position
-private struct PodiumPosition: View {
-    let place: Int
-    let groupName: String
+// MARK: - Components
+
+private struct PodiumSpot: View {
+    let rank: Int
+    let name: String
     let score: Int
-    let maxScore: Int
     let color: Color
-    let playerCount: Int
     let height: CGFloat
     
-    var trophy: String {
-        switch place {
-        case 1: return "🥇"
-        case 2: return "🥈"
-        case 3: return "🥉"
-        default: return "\(place)"
-        }
-    }
-    
-    var medalColor: Color {
-        switch place {
-        case 1: return Color(red: 1.0, green: 0.84, blue: 0.0) // Gold
-        case 2: return Color(red: 0.75, green: 0.75, blue: 0.75) // Silver
-        case 3: return Color(red: 0.8, green: 0.5, blue: 0.2) // Bronze
-        default: return .gray
-        }
-    }
-    
     var body: some View {
-        VStack(spacing: 0) {
-            // Team name above podium
-            Text(groupName)
-                .font(.system(size: place == 1 ? 18 : 15, weight: .bold))
-                .foregroundColor(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.bottom, 8)
-            
-            // Avatar/Icon placeholder (using color circle for now)
-            Circle()
-                .fill(color)
-                .frame(width: place == 1 ? 50 : 40, height: place == 1 ? 50 : 40)
-                .overlay(
-                    Circle()
-                        .stroke(Color.white.opacity(0.3), lineWidth: 2)
-                )
-                .padding(.bottom, 12)
-            
-            // Pentagon Shield with place number
-            ZStack {
-                // Pentagon shape (approximated with rounded rectangle for simplicity)
-                PentagonShape()
-                    .fill(medalColor)
-                    .frame(width: place == 1 ? 120 : 90, height: place == 1 ? 110 : 85)
-                    .shadow(color: medalColor.opacity(0.5), radius: 10, x: 0, y: 5)
+        VStack(spacing: 6) {
+            // Avatar + Name Pill
+            ZStack(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    // Crown for 1st place
+                    if rank == 1 {
+                        Text("👑")
+                            .font(.system(size: 28))
+                            .offset(y: 4) // Nudge down slightly
+                            .zIndex(1)
+                    } else {
+                        // Spacer to align heads if side by side? 
+                        // Android uses Spacer(height: 32) for non-1st place to push down, 
+                        // but since we align bottom in HStack, this might happen naturally?
+                        // Actually, we want the *bottoms* of the bars to align. 
+                        // The bars have fixed height. 
+                        // The avatars sit on top of the bars.
+                    }
+                    
+                    // Avatar Circle
+                    ZStack {
+                        Circle()
+                            .fill(color)
+                            .frame(width: rank == 1 ? 80 : 65, height: rank == 1 ? 80 : 65)
+                        
+                        Circle() // Border
+                            .stroke(Color.white, lineWidth: 3)
+                            .frame(width: rank == 1 ? 80 : 65, height: rank == 1 ? 80 : 65)
+                        
+                        Text(name.prefix(1).uppercased())
+                            .font(.system(size: rank == 1 ? 32 : 24, weight: .bold))
+                            .foregroundColor(.white)
+                    }
+                }
+                .padding(.bottom, 12) // Space for the overlapped pill
                 
-                // Place number
-                Text("\(place)")
-                    .font(.system(size: place == 1 ? 56 : 44, weight: .black))
+                // Name Pill
+                Text(name)
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundColor(.white)
-            }
-            .padding(.bottom, 16)
-            
-            // Score
-            Text("\(score)")
-                .font(.system(size: place == 1 ? 28 : 22, weight: .bold))
-                .foregroundColor(.white)
-            
-            // Podium base
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.15, green: 0.1, blue: 0.3),
-                            Color(red: 0.1, green: 0.05, blue: 0.2)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule()
+                            .fill(color.opacity(0.9))
                     )
-                )
-                .frame(height: height)
-                .overlay(
-                    Rectangle()
-                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                )
+                    .lineLimit(1)
+                    .frame(maxWidth: 100)
+            }
+            .offset(y: 6) // Pull down slightly to touch bar
+            .zIndex(1) // Ensure on top of bar
+            
+            // Bar
+            ZStack(alignment: .top) {
+                // Gradient Bar
+                RoundedCorners(tl: 16, tr: 16, bl: 0, br: 0)
+                    .fill(
+                        LinearGradient(
+                            colors: [color.opacity(0.8), color.opacity(0.2)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: rank == 1 ? 100 : 85, height: height)
+                
+                // Score inside bar
+                VStack(spacing: 0) {
+                    Text("\(score)")
+                        .font(.system(size: 24, weight: .black))
+                        .foregroundColor(.white)
+                    
+                    Text("POINTS")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(1)
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                .padding(.top, 16)
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
-// MARK: - Pentagon Shape
-struct PentagonShape: Shape {
+private struct PlayerScoreRow: View {
+    let name: String
+    let score: Int
+    let rank: Int
+    
+    var body: some View {
+        HStack {
+            // Rank Circle
+            Text("\(rank)")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.white.opacity(0.7))
+                .frame(width: 24, height: 24)
+                .background(
+                    Circle()
+                        .fill(Color.white.opacity(0.1))
+                )
+            
+            Spacer().frame(width: 12)
+            
+            Text(name)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(.white)
+                .lineLimit(1)
+            
+            Spacer()
+            
+            Text("\(score) pts")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.06))
+        )
+    }
+}
+
+// Helper Shape for custom rounded corners (top only)
+private struct RoundedCorners: Shape {
+    var tl: CGFloat = 0.0
+    var tr: CGFloat = 0.0
+    var bl: CGFloat = 0.0
+    var br: CGFloat = 0.0
+
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        
-        let width = rect.width
-        let height = rect.height
-        
-        // Pentagon points (approximation)
-        path.move(to: CGPoint(x: width * 0.5, y: 0))
-        path.addLine(to: CGPoint(x: width, y: height * 0.38))
-        path.addLine(to: CGPoint(x: width * 0.82, y: height))
-        path.addLine(to: CGPoint(x: width * 0.18, y: height))
-        path.addLine(to: CGPoint(x: 0, y: height * 0.38))
+
+        let w = rect.size.width
+        let h = rect.size.height
+
+        // Make sure we do not exceed the size of the rectangle
+        let tr = min(min(self.tr, h/2), w/2)
+        let tl = min(min(self.tl, h/2), w/2)
+        let bl = min(min(self.bl, h/2), w/2)
+        let br = min(min(self.br, h/2), w/2)
+
+        path.move(to: CGPoint(x: w / 2.0, y: 0))
+        path.addLine(to: CGPoint(x: w - tr, y: 0))
+        path.addArc(center: CGPoint(x: w - tr, y: tr), radius: tr,
+                    startAngle: Angle(degrees: -90), endAngle: Angle(degrees: 0), clockwise: false)
+
+        path.addLine(to: CGPoint(x: w, y: h - br))
+        path.addArc(center: CGPoint(x: w - br, y: h - br), radius: br,
+                    startAngle: Angle(degrees: 0), endAngle: Angle(degrees: 90), clockwise: false)
+
+        path.addLine(to: CGPoint(x: bl, y: h))
+        path.addArc(center: CGPoint(x: bl, y: h - bl), radius: bl,
+                    startAngle: Angle(degrees: 90), endAngle: Angle(degrees: 180), clockwise: false)
+
+        path.addLine(to: CGPoint(x: 0, y: tl))
+        path.addArc(center: CGPoint(x: tl, y: tl), radius: tl,
+                    startAngle: Angle(degrees: 180), endAngle: Angle(degrees: 270), clockwise: false)
+
         path.closeSubpath()
-        
+
         return path
     }
 }
-
-
-
