@@ -2,7 +2,7 @@ import SwiftUI
 
 struct BadgesView: View {
     @Environment(\.dismiss) var dismiss
-    @StateObject private var viewModel = GamificationViewModel()
+    @ObservedObject var viewModel: GamificationViewModel
     
     // Grid layout
     private let columns = [
