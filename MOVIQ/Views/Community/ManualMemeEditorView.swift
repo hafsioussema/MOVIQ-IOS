@@ -365,6 +365,22 @@ struct ManualMemeEditorView: View {
                     step: 0.05
                 )
                 .accentColor(accentColor)
+                
+                // Rotation slider
+                Text("Rotation: \(Int(textItems[index].rotation))°")
+                    .font(.system(size: 12))
+                    .foregroundColor(accentColor)
+                    .padding(.top, 8)
+                
+                Slider(
+                    value: Binding(
+                        get: { textItems[index].rotation },
+                        set: { textItems[index].rotation = $0 }
+                    ),
+                    in: -180...180,
+                    step: 5
+                )
+                .accentColor(accentColor)
             }
         }
     }
@@ -617,7 +633,6 @@ struct DraggableTextItemView: View {
         }
         .position(x: pixelX + dragOffset.width, y: pixelY + dragOffset.height)
         .scaleEffect(item.scale * gestureScale)
-        .rotationEffect(.degrees(item.rotation) + gestureRotation)
         .rotationEffect(.degrees(item.rotation) + gestureRotation)
         .zIndex(isSelected ? 1000 : 0)
         // Only enable drag if NOT editing to avoid conflict with text selection

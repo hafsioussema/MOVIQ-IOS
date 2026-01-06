@@ -11,16 +11,9 @@ struct LocalMultiplayerPlayersView: View {
     var body: some View {
         ZStack {
             // Background
-            LinearGradient(
-                colors: [
-                    Color.black,
-                    Color(red: 0.23, green: 0.0, blue: 0.27),
-                    Color(red: 0.29, green: 0.0, blue: 0.51)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             VStack(spacing: 16) {
                 // Header
@@ -167,40 +160,25 @@ struct LocalMultiplayerPlayersView: View {
                     
                     // Done/Cancel buttons
                     HStack(spacing: 12) {
-                        Button(action: {
+                        NebulaButton(
+                            title: "Cancel",
+                            isSecondary: true
+                        ) {
                             viewModel.cancelEditingGroup()
                             groupNameInput = ""
                             memberNameInput = ""
-                        }) {
-                            Text("Cancel")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(.white.opacity(0.8))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .fill(Color.white.opacity(0.1))
-                                )
                         }
                         
-                        Button(action: {
+                        NebulaButton(
+                            title: "Done",
+                            isEnabled: viewModel.currentEditingGroup?.members.isEmpty == false
+                        ) {
                             viewModel.finishEditingGroup()
                             if viewModel.currentEditingGroup == nil {
                                 groupNameInput = ""
                                 memberNameInput = ""
                             }
-                        }) {
-                            Text("Done")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .fill(viewModel.currentEditingGroup?.members.isEmpty == false ? (viewModel.currentEditingGroup?.color ?? Color(red: 0.72, green: 0.42, blue: 1.0)) : Color.white.opacity(0.2))
-                                )
                         }
-                        .disabled(viewModel.currentEditingGroup?.members.isEmpty != false)
                     }
                     .padding(.horizontal, 20)
                 }
@@ -245,22 +223,12 @@ struct LocalMultiplayerPlayersView: View {
                 
                 // Continue Button (only show when not editing)
                 if viewModel.currentEditingGroup == nil {
-                    Button(action: onNext) {
-                        Text("Continue")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(
-                                RoundedRectangle(cornerRadius: 18)
-                                    .fill(
-                                        viewModel.groups.count >= 2
-                                        ? Color(red: 0.72, green: 0.42, blue: 1.0)
-                                        : Color.white.opacity(0.2)
-                                    )
-                            )
+                    NebulaButton(
+                        title: "Continue",
+                        isEnabled: viewModel.groups.count >= 2
+                    ) {
+                        onNext()
                     }
-                    .disabled(viewModel.groups.count < 2)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
                 }

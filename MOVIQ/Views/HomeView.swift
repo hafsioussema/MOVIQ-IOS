@@ -112,14 +112,7 @@ struct HomeView: View {
                         
                         // 🚪 Navigation vers le profil
                         NavigationLink(destination: ProfileView()) {
-                            Text("Go to Profile")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.primaryPurple)
-                                .cornerRadius(25)
-                                .shadow(radius: 2)
+                            NebulaVisuals(title: "Go to Profile")
                                 .padding(.horizontal)
                         }
                         .padding(.bottom, 40)

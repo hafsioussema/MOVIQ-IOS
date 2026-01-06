@@ -24,7 +24,8 @@ struct MovieDetailView: View {
     var body: some View {
         ZStack(alignment: .top) {
             // Dynamic gradient background
-            backgroundGradient
+            // Aurora Background
+            AuroraBackground()
                 .ignoresSafeArea()
             
             // Back button
@@ -54,9 +55,6 @@ struct MovieDetailView: View {
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 30)
-                    .background(Color.black)
-                    .cornerRadius(30, corners: [.topLeft, .topRight])
-                    .offset(y: -30)
                 }
             }
             .ignoresSafeArea(.all, edges: .top)
@@ -72,21 +70,39 @@ struct MovieDetailView: View {
         .onAppear {
             withAnimation { isAnimating = true }
             Task {
-                // Load full movie details with cast
-                await movieDetailsViewModel.loadMovieDetails(movieId: movie.id)
-                // Update displayMovie with full details if available
-                if let fullMovie = movieDetailsViewModel.movie {
-                    displayMovie = fullMovie
+                // Execute independent tasks concurrently
+                await withTaskGroup(of: Void.self) { group in
+                    // Task 1: Load Details and update display
+                    group.addTask {
+                        await movieDetailsViewModel.loadMovieDetails(movieId: movie.id)
+                        await MainActor.run {
+                            if let fullMovie = movieDetailsViewModel.movie {
+                                displayMovie = fullMovie
+                            }
+                        }
+                    }
+                    
+                    // Task 2: Watch Providers
+                    group.addTask {
+                        await movieDetailsViewModel.loadWatchProviders(movieId: movie.id)
+                    }
+                    
+                    // Task 3: Videos
+                    group.addTask {
+                        await movieDetailsViewModel.loadMovieVideos(movieId: movie.id)
+                    }
+                    
+                    // Task 4: Reviews
+                    group.addTask {
+                        let year = extractYear(from: movie.releaseDate)
+                        await movieDetailsViewModel.loadRottenTomatoesReviews(movieTitle: movie.title, year: year)
+                    }
+                    
+                    // Task 5: Similar Movies
+                    group.addTask {
+                        await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
+                    }
                 }
-                // Load watch providers
-                await movieDetailsViewModel.loadWatchProviders(movieId: movie.id)
-                // Load movie videos/trailers
-                await movieDetailsViewModel.loadMovieVideos(movieId: movie.id)
-                // Load Rotten Tomatoes reviews
-                let year = extractYear(from: movie.releaseDate)
-                await movieDetailsViewModel.loadRottenTomatoesReviews(movieTitle: movie.title, year: year)
-                // Load similar movies
-                await similarMoviesViewModel.loadSimilarMovies(for: movie.id, limit: 10)
             }
         }
     }
@@ -141,7 +157,7 @@ struct MovieDetailView: View {
             }
             .overlay(
                 LinearGradient(
-                    gradient: Gradient(colors: [.clear, .black.opacity(0.7), .black]),
+                    gradient: Gradient(colors: [.clear, .black.opacity(0.5), .black.opacity(0.85)]),
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -235,7 +251,7 @@ struct MovieDetailView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "sparkles")
                         .font(.title2)
-                    Text("Univers")
+                    Text("Universe")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -673,7 +689,7 @@ struct MovieDetailView: View {
                     .font(.title2)
                     .foregroundColor(.white)
                 
-                Text("Où regarder")
+                Text("Where to Watch")
                     .font(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(.white)
@@ -719,7 +735,7 @@ struct MovieDetailView: View {
                             Image(systemName: "dollarsign.circle.fill")
                                 .font(.title3)
                                 .foregroundColor(.orange)
-                            Text("Location")
+                            Text("Rent")
                                 .font(.title3)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.white)
@@ -749,7 +765,7 @@ struct MovieDetailView: View {
                             Image(systemName: "cart.fill")
                                 .font(.title3)
                                 .foregroundColor(.blue)
-                            Text("Achat")
+                            Text("Buy")
                                 .font(.title3)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.white)
@@ -897,9 +913,9 @@ struct WatchProviderCard: View {
                     VStack(spacing: 1) {
                         Image(systemName: "star.fill")
                             .font(.system(size: 12, weight: .bold))
-                        Text("Meilleur")
+                        Text("Best")
                             .font(.system(size: 8, weight: .bold))
-                        Text("prix")
+                        Text("Price")
                             .font(.system(size: 8, weight: .bold))
                     }
                     .foregroundColor(.white)
@@ -1008,7 +1024,7 @@ struct TrailerPlayerView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Bande-annonce")
+            Text("Trailer")
                 .font(.title3)
                 .fontWeight(.semibold)
                 .foregroundColor(.white)

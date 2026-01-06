@@ -253,15 +253,45 @@ class RecommendationViewModel: NSObject, ObservableObject {
             }             receiveValue: { [weak self] profile in
                 self?.userProfile = profile
                 print("✅ Loaded user profile: \(profile.username)")
-                // Load personalized recommendations
-                self?.getPersonalizedRecommendations(limit: 20)
             }
             .store(in: &cancellables)
     }
     
+    private let kPersonalizedMoviesCacheKey = "cached_personalized_movies"
+    private let kTrendingMoviesCacheKey = "cached_trending_movies"
+    
+    override init() {
+        super.init()
+        loadCachedData()
+    }
+    
+    private func loadCachedData() {
+        if let data = UserDefaults.standard.data(forKey: kPersonalizedMoviesCacheKey) {
+            if let movies = try? JSONDecoder().decode([Movie].self, from: data) {
+                print("📦 Loaded \(movies.count) personalized movies from cache")
+                self.personalizedMovies = movies
+            }
+        }
+        if let data = UserDefaults.standard.data(forKey: kTrendingMoviesCacheKey) {
+            if let movies = try? JSONDecoder().decode([Movie].self, from: data) {
+                print("📦 Loaded \(movies.count) trending movies from cache")
+                self.trendingMovies = movies
+            }
+        }
+    }
+    
+    private func saveToCache(movies: [Movie], key: String) {
+        if let data = try? JSONEncoder().encode(movies) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+    
     // MARK: - Get Personalized Recommendations
     func getPersonalizedRecommendations(limit: Int = 20) {
-        isPersonalizedLoading = true
+        // If we have cached data, don't show loading spinner, but background refresh
+        if personalizedMovies.isEmpty {
+            isPersonalizedLoading = true
+        }
         errorMessage = nil
         
         var urlComponents = URLComponents(string: "\(apiBaseURL)/api/recommendations/personalized/advanced")
@@ -298,6 +328,7 @@ class RecommendationViewModel: NSObject, ObservableObject {
                 }
             } receiveValue: { [weak self] movies in
                 self?.personalizedMovies = movies
+                self?.saveToCache(movies: movies, key: self?.kPersonalizedMoviesCacheKey ?? "")
                 print("✅ Loaded \(movies.count) advanced personalized movies")
             }
             .store(in: &cancellables)
@@ -305,7 +336,10 @@ class RecommendationViewModel: NSObject, ObservableObject {
     
     // MARK: - Get Trending Movies
     func getTrendingMovies(timeframe: String = "week", limit: Int = 5) {
-        isTrendingLoading = true
+        // If we have cached data, don't show loading spinner, but background refresh
+        if trendingMovies.isEmpty {
+            isTrendingLoading = true
+        }
         errorMessage = nil
         
         var urlComponents = URLComponents(string: "\(apiBaseURL)/api/recommendations/movies/trending")
@@ -343,6 +377,7 @@ class RecommendationViewModel: NSObject, ObservableObject {
                 }
             } receiveValue: { [weak self] movies in
                 self?.trendingMovies = movies
+                self?.saveToCache(movies: movies, key: self?.kTrendingMoviesCacheKey ?? "")
                 print("✅ Loaded \(movies.count) trending movies")
             }
             .store(in: &cancellables)

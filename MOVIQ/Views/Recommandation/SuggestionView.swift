@@ -87,9 +87,13 @@ struct SuggestionView: View {
                 HStack(spacing: 8) {
                     ForEach(viewModel.moods, id: \.self) { mood in
                         MoodButton(
-                            title: mood == "all" ? "All" : mood.capitalized,
-                            isSelected: viewModel.selectedMood == mood,
-                            action: { viewModel.selectedMood = mood }
+                            title: mood.capitalized,
+                            isSelected: viewModel.selectedMoods.contains(mood),
+                            action: {
+                                withAnimation {
+                                    viewModel.toggleMood(mood)
+                                }
+                            }
                         )
                     }
                 }
@@ -141,6 +145,7 @@ struct SuggestionView: View {
                 viewModel.getQuickSuggestion()
             }
             .disabled(viewModel.isLoading)
+            .opacity(viewModel.isLoading ? 0.6 : 1.0)
             
             Button(action: {
                 // TODO: send 'not interested' feedback to backend

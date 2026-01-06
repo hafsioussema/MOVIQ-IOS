@@ -9,6 +9,7 @@ struct MiniGamesView: View {
         case solo
         case unscramble
         case replayScene
+        case leaderboard
         
         var id: Int { hashValue }
     }
@@ -16,16 +17,9 @@ struct MiniGamesView: View {
     var body: some View {
         ZStack {
             // Background
-            LinearGradient(
-                colors: [
-                    Color.black,
-                    Color(hex: "#3B0A45"),
-                    Color(hex: "#4B0082")
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             VStack(spacing: 30) {
                 
@@ -89,6 +83,16 @@ struct MiniGamesView: View {
                     .onTapGesture {
                         selectedMiniGame = .replayScene
                     }
+                    
+                    // Leaderboard
+                    miniGameCard(
+                        icon: "trophy.fill",
+                        title: "Leaderboard",
+                        subtitle: "See top players"
+                    )
+                    .onTapGesture {
+                        selectedMiniGame = .leaderboard
+                    }
                 }
                 .padding(.horizontal, 20)
                 
@@ -107,6 +111,8 @@ struct MiniGamesView: View {
                 UnscrambleGameView()
             case .replayScene:
                 ReplaySceneGameView()
+            case .leaderboard:
+                LeaderboardView(userId: AuthService.shared.getUserId())
             }
         }
     }

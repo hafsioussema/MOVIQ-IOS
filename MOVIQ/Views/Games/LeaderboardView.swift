@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct RankingView: View {
+struct LeaderboardView: View {
     @StateObject private var viewModel = LeaderboardViewModel()
     @Environment(\.dismiss) private var dismiss
     
@@ -12,17 +12,9 @@ struct RankingView: View {
     
     var body: some View {
         ZStack {
-            // Background gradient matching Android
-            LinearGradient(
-                colors: [
-                    Color(red: 0, green: 0, blue: 0), // 0xFF000000
-                    Color(red: 36/255, green: 0, blue: 39/255), // 0xFF240027
-                    Color(red: 58/255, green: 0, blue: 103/255) // 0xFF3A0067
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             VStack(spacing: 0) {
                 // Header
@@ -59,7 +51,7 @@ struct RankingView: View {
         HStack {
             Button(action: { dismiss() }) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 32))
+                    .font(.system(size: 24, weight: .bold))
                     .foregroundColor(.white)
             }
             
@@ -89,11 +81,12 @@ struct RankingView: View {
         VStack {
             Spacer()
             ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: Color(red: 209/255, green: 120/255, blue: 255/255))) // 0xFFD178FF
+                .progressViewStyle(CircularProgressViewStyle(tint: .white))
                 .scaleEffect(1.5)
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(height: 300)
     }
     
     // MARK: - Error View
@@ -103,18 +96,17 @@ struct RankingView: View {
             Text(message)
                 .font(.system(size: 16))
                 .foregroundColor(.white.opacity(0.8))
+                .multilineTextAlignment(.center)
             
-            Button("Retry") {
+            NebulaButton(title: "Retry", action: {
                 viewModel.refresh(userId: userId)
-            }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 12)
-            .background(Color(red: 184/255, green: 107/255, blue: 255/255)) // 0xFFB86BFF
-            .foregroundColor(.white)
-            .cornerRadius(8)
+            })
+            .frame(width: 120)
+            
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(height: 300)
     }
     
     // MARK: - Empty View
@@ -127,6 +119,7 @@ struct RankingView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(height: 300)
     }
     
     // MARK: - Content View
@@ -295,10 +288,14 @@ private struct PlayerCard: View {
                 .fill(isCurrentUser 
                       ? Color(red: 209/255, green: 120/255, blue: 255/255).opacity(0.25) // 0xFFD178FF
                       : Color.white.opacity(0.08))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(Color.white.opacity(isCurrentUser ? 0.4 : 0.1), lineWidth: 1)
+                )
         )
     }
 }
 
 #Preview {
-    RankingView()
+    LeaderboardView()
 }

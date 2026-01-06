@@ -13,16 +13,9 @@ struct LocalMultiplayerSettingsView: View {
     var body: some View {
         ZStack {
             // Background
-            LinearGradient(
-                colors: [
-                    Color.black,
-                    Color(red: 0.23, green: 0.0, blue: 0.27),
-                    Color(red: 0.29, green: 0.0, blue: 0.51)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             VStack(spacing: 16) {
                 // Header
@@ -107,17 +100,10 @@ struct LocalMultiplayerSettingsView: View {
                 Spacer()
                 
                 // Start Button
-                Button(action: onStartGame) {
-                    Text("Start Game")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18)
-                                .fill(Color(red: 0.72, green: 0.42, blue: 1.0))
-                        )
-                }
+                NebulaButton(
+                    title: "Start Game",
+                    action: onStartGame
+                )
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }

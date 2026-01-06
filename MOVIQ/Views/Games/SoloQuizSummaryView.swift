@@ -28,12 +28,9 @@ struct SoloQuizSummaryView: View {
         ZStack {
             
             // Background Gradient
-            LinearGradient(
-                colors: [Color.purple.opacity(0.95), Color.black.opacity(0.95)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
 
             VStack(spacing: 25) {
 
@@ -99,28 +96,24 @@ struct SoloQuizSummaryView: View {
                 .padding(.horizontal)
 
                 Spacer()
-
-                // Retry Button
-                Button(action: vm.onRetry) {
-                    Text("Retry Quiz")
-                        .fontWeight(.bold)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.purple)
-                        .foregroundColor(.white)
-                        .cornerRadius(25)
-                }
-                .padding(.horizontal, 30)
-
-                // Go Back Button
-                Button(action: vm.onGoBack) {
-                    Text("Go Back")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.white.opacity(0.07))
-                        .foregroundColor(.white)
-                        .cornerRadius(25)
+                
+                VStack(spacing: 16) {
+                    // Retry Button
+                    NebulaButton(
+                        title: "Retry Quiz",
+                        icon: "arrow.clockwise"
+                    ) {
+                        vm.onRetry()
+                    }
+                    
+                    // Go Back Button
+                    NebulaButton(
+                        title: "Go Back",
+                        icon: "arrow.left",
+                        isSecondary: true
+                    ) {
+                        vm.onGoBack()
+                    }
                 }
                 .padding(.horizontal, 30)
 

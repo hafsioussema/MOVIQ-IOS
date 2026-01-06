@@ -7,16 +7,9 @@ struct OnlineMultiplayerGameView: View {
     var body: some View {
         ZStack {
             // Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0, green: 0, blue: 0), // 0xFF000000
-                    Color(red: 36/255, green: 0, blue: 39/255), // 0xFF240027
-                    Color(red: 58/255, green: 0, blue: 103/255) // 0xFF3A0067
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             if viewModel.showResults {
                 OnlineMultiplayerResultsView(viewModel: viewModel, onExit: {
@@ -263,32 +256,14 @@ private struct OnlineMultiplayerGameplayContent: View {
                     }
                     .disabled(viewModel.isSubmitting)
                 
-                // Submit Button
-                Button(action: {
-                    viewModel.submitAnswer()
-                }) {
-                    HStack {
-                        if viewModel.isSubmitting {
-                            ProgressView()
-                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                .scaleEffect(0.8)
-                        } else {
-                            Text("Submit Answer")
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundColor(.white)
-                        }
+                NebulaButton(
+                    title: "Submit Answer",
+                    isEnabled: !(viewModel.userAnswer.isEmpty || viewModel.isSubmitting),
+                    isLoading: viewModel.isSubmitting,
+                    action: {
+                        viewModel.submitAnswer()
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 18)
-                            .fill(
-                                viewModel.userAnswer.isEmpty || viewModel.isSubmitting
-                                ? Color.white.opacity(0.2)
-                                : Color(red: 0.25, green: 0.72, blue: 1.0)
-                            )
-                    )
-                }
+                )
                 .disabled(viewModel.userAnswer.isEmpty || viewModel.isSubmitting)
                 .padding(.horizontal, 20)
             }

@@ -8,15 +8,9 @@ struct UnscrambleGameView: View {
     var body: some View {
         ZStack {
             // Background: App Theme Purple Gradient
-            LinearGradient(
-                colors: [
-                    Color(red: 26/255, green: 0, blue: 40/255), // 0xFF1A0028
-                    Color(red: 60/255, green: 0, blue: 97/255)  // 0xFF3C0061
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             if viewModel.isLoading {
                 LottieView(filename: "The panda eats popcorn")
@@ -154,50 +148,25 @@ struct UnscrambleGameView: View {
             // Action Buttons Row
             HStack(spacing: 12) {
                 // Clear Button
-                Button(action: {
-                    viewModel.clearAnswer()
-                }) {
-                    Text("Clear")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(Color.white.opacity(0.1))
-                        .cornerRadius(16)
-                }
-                .disabled(viewModel.answerSlots.allSatisfy { $0 == nil || $0 == " " })
-                .opacity(viewModel.answerSlots.allSatisfy { $0 == nil || $0 == " " } ? 0.4 : 1.0)
+                NebulaButton(
+                    title: "Clear",
+                    isEnabled: !viewModel.answerSlots.allSatisfy { $0 == nil || $0 == " " },
+                    isSecondary: true,
+                    action: { viewModel.clearAnswer() }
+                )
                 
                 // Submit/Next Button
-                Button(action: {
-                    if viewModel.feedbackMessage == nil {
-                        viewModel.submitAnswer()
-                    } else {
-                        viewModel.nextQuestion()
+                NebulaButton(
+                    title: viewModel.feedbackMessage == nil ? "Submit" : "Next",
+                    isEnabled: viewModel.feedbackMessage != nil || viewModel.isAnswerComplete,
+                    action: {
+                        if viewModel.feedbackMessage == nil {
+                            viewModel.submitAnswer()
+                        } else {
+                            viewModel.nextQuestion()
+                        }
                     }
-                }) {
-                    Text(viewModel.feedbackMessage == nil ? "Submit" : "Next")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(
-                            LinearGradient(
-                                colors: (viewModel.feedbackMessage != nil || viewModel.isAnswerComplete) ? [
-                                    Color(red: 157/255, green: 78/255, blue: 221/255), // 0xFF9D4EDD
-                                    Color(red: 120/255, green: 40/255, blue: 180/255)  // 0xFF7828B4
-                                ] : [
-                                    Color(red: 90/255, green: 48/255, blue: 104/255),
-                                    Color(red: 60/255, green: 31/255, blue: 74/255)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .cornerRadius(16)
-                        .shadow(color: .black.opacity(0.3), radius: (viewModel.feedbackMessage != nil || viewModel.isAnswerComplete) ? 8 : 2, x: 0, y: 2)
-                }
-                .disabled(viewModel.feedbackMessage == nil && !viewModel.isAnswerComplete)
+                )
                 .opacity((viewModel.feedbackMessage == nil && !viewModel.isAnswerComplete) ? 0.6 : 1.0)
             }
             .padding(.horizontal, 20)
@@ -238,43 +207,18 @@ struct UnscrambleGameView: View {
             Spacer()
             
             // Replay Button
-            Button(action: { 
-                viewModel.restartGame()
-            }) {
-                HStack {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 18, weight: .bold))
-                    Text("Play Again")
-                        .font(.system(size: 18, weight: .bold))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 120/255, green: 40/255, blue: 180/255),
-                            Color(red: 80/255, green: 20/255, blue: 140/255)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .cornerRadius(16)
-                .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
-            }
+            NebulaButton(
+                title: "Play Again",
+                action: { viewModel.restartGame() }
+            )
             .padding(.horizontal, 30)
             
             // Back Button
-            Button(action: { dismiss() }) {
-                Text("Back to Menu")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.7))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(Color.white.opacity(0.1))
-                    .cornerRadius(16)
-            }
+            NebulaButton(
+                title: "Back to Menu",
+                isSecondary: true,
+                action: { dismiss() }
+            )
             .padding(.horizontal, 30)
             .padding(.bottom, 40)
         }

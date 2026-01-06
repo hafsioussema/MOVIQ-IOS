@@ -38,19 +38,18 @@ struct EmojiMovieGamePlayView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                     
-                    Button("Retry") {
-                        viewModel.loadQuestions()
-                    }
+                    NebulaButton(
+                        title: "Retry",
+                        action: { viewModel.loadQuestions() }
+                    )
                     .padding(.horizontal, 30)
                     .padding(.vertical, 12)
-                    .background(Color.white.opacity(0.2))
-                    .cornerRadius(12)
-                    .foregroundColor(.white)
                     
-                    Button("Go Back") {
-                        dismiss()
-                    }
-                    .foregroundColor(.white.opacity(0.6))
+                    NebulaButton(
+                        title: "Go Back",
+                        isSecondary: true,
+                        action: { dismiss() }
+                    )
                 }
             }
             
@@ -105,16 +104,8 @@ extension EmojiMovieGamePlayView {
     
     // Background
     private var background: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0, green: 0, blue: 0), // 0xFF000000
-                Color(red: 36/255, green: 0, blue: 39/255), // 0xFF240027
-                Color(red: 58/255, green: 0, blue: 103/255) // 0xFF3A0067
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
+        AuroraBackground()
+            .ignoresSafeArea()
     }
     
     // MARK: Gameplay Screen
@@ -193,36 +184,20 @@ extension EmojiMovieGamePlayView {
                 .padding(.top, 8)
             }
             
-            // Combined Submit/Next button
-            Button(action: {
-                if viewModel.isAnswerSubmitted {
-                    viewModel.nextRound()
-                } else {
-                    viewModel.submitAnswer()
-                }
-            }) {
-                HStack {
-                    if viewModel.isCheckingAnswer {
-                        LottieView(filename: "The panda eats popcorn")
-                            .frame(width: 300, height: 300)
-                            .scaleEffect(0.8)
+            NebulaButton(
+                title: viewModel.isAnswerSubmitted
+                    ? (viewModel.currentIndex + 1 == viewModel.totalRounds ? "See Results" : "Next")
+                    : "Submit",
+                isEnabled: !((viewModel.userAnswer.isEmpty && !viewModel.isAnswerSubmitted) || viewModel.isCheckingAnswer),
+                isLoading: viewModel.isCheckingAnswer,
+                action: {
+                    if viewModel.isAnswerSubmitted {
+                        viewModel.nextRound()
                     } else {
-                        Text(viewModel.isAnswerSubmitted 
-                             ? (viewModel.currentIndex + 1 == viewModel.totalRounds ? "See Results" : "Next")
-                             : "Submit")
-                            .fontWeight(.semibold)
+                        viewModel.submitAnswer()
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(
-                    (viewModel.userAnswer.isEmpty && !viewModel.isAnswerSubmitted) || viewModel.isCheckingAnswer
-                    ? Color.gray.opacity(0.3)
-                    : Color(red: 209/255, green: 120/255, blue: 255/255)
-                )
-                .foregroundColor(.white)
-                .cornerRadius(14)
-            }
+            )
             .disabled((viewModel.userAnswer.isEmpty && !viewModel.isAnswerSubmitted) || viewModel.isCheckingAnswer)
             .padding(.horizontal, 24)
             
@@ -382,41 +357,17 @@ extension EmojiMovieGamePlayView {
     
     private var summaryButtons: some View {
         VStack(spacing: 12) {
-            Button {
-                viewModel.restartGame()
-            } label: {
-                Text("Play Again")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.90, green: 0.50, blue: 1.0),
-                                Color(red: 0.60, green: 0.25, blue: 1.0)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .foregroundColor(.white)
-                    .cornerRadius(18)
-            }
+            NebulaButton(
+                title: "Play Again",
+                action: { viewModel.restartGame() }
+            )
             
             
-            Button {
-                dismiss()
-            } label: {
-                Text("Back")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 18)
-                            .stroke(Color.white.opacity(0.6), lineWidth: 1)
-                    )
-                    .foregroundColor(.white)
-            }
+            NebulaButton(
+                title: "Back",
+                isSecondary: true,
+                action: { dismiss() }
+            )
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 32)

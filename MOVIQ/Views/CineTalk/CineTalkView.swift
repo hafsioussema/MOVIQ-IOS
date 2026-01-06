@@ -10,7 +10,8 @@ struct CineTalkView: View {
     
     var body: some View {
         ZStack {
-            Color(hex: "141414").edgesIgnoringSafeArea(.all)
+            AuroraBackground()
+                .ignoresSafeArea()
             
             if let character = viewModel.selectedCharacter {
                 ChatView(viewModel: viewModel, character: character) {
@@ -40,7 +41,7 @@ struct CharacterSelectionView: View {
                         .font(.title2)
                 }
                 Spacer()
-                Text("Ciné-Talk")
+                Text("Cine-Talk")
                     .font(.headline)
                     .fontWeight(.bold)
                     .foregroundColor(.white)
@@ -156,7 +157,9 @@ struct ChatView: View {
     
     var body: some View {
         ZStack {
-            animatedBackground
+            // Standard Aurora Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             VStack(spacing: 0) {
                 chatHeader
@@ -165,7 +168,7 @@ struct ChatView: View {
                 inputArea
             }
         }
-        .background(backgroundGradient)
+        .background(Color.clear) // Unified background handled by ZStack
         .alert("Voice Error", isPresented: .constant(voiceManager.errorMessage != nil)) {
             Button("OK") {
                 voiceManager.errorMessage = nil
@@ -420,7 +423,7 @@ struct ChatView: View {
                     
                     Spacer()
                     
-                    Text(voiceManager.recognizedText.isEmpty ? "Parlez plus fort" : "Microphone actif")
+                    Text(voiceManager.recognizedText.isEmpty ? "Speak louder" : "Microphone active")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(.white.opacity(0.9))
                 }

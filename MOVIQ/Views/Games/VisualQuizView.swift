@@ -20,16 +20,9 @@ struct VisualQuizView: View {
     var body: some View {
         ZStack {
             // Background: Matches Android Gradient (Black -> #240027 -> #3A0067)
-            LinearGradient(
-                colors: [
-                    Color(red: 0, green: 0, blue: 0),
-                    Color(red: 36/255, green: 0, blue: 39/255),
-                    Color(red: 58/255, green: 0, blue: 103/255)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background: Aurora
+            AuroraBackground()
+                .ignoresSafeArea()
             
             if vm.isLoading {
                 VStack(spacing: 20) {
@@ -250,27 +243,14 @@ struct VisualQuizView: View {
             
             Spacer()
             
-            Button(action: {
-                Task { await vm.resetQuiz() }
-            }) {
-                Text("Play Again")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Color(red: 184/255, green: 107/255, blue: 255/255))
-                    .cornerRadius(18)
-            }
-            .padding(.horizontal, 20)
-            
-            Button(action: { dismiss() }) {
-                Text("Back to Menu")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Color.white.opacity(0.1))
-                    .cornerRadius(18)
+            VStack(spacing: 16) {
+                NebulaButton(title: "Play Again") {
+                    Task { await vm.resetQuiz() }
+                }
+                
+                NebulaButton(title: "Back to Menu", isSecondary: true) {
+                    dismiss()
+                }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 30)
@@ -287,15 +267,10 @@ struct VisualQuizView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             
-            Button(action: {
+            NebulaButton(title: "Try Again") {
                 Task { await vm.loadNewQuestion() }
-            }) {
-                Text("Try Again")
-                    .foregroundColor(.white)
-                    .padding()
-                    .background(Color.white.opacity(0.2))
-                    .cornerRadius(8)
             }
+            .frame(width: 200)
         }
     }
 }

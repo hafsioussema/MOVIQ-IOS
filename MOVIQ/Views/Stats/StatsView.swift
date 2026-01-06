@@ -50,11 +50,11 @@ struct StatsView: View {
     private var headerView: some View {
         HStack {
             VStack(alignment: .leading, spacing: 5) {
-                Text("Vos Statistiques")
+                Text("Your Statistics")
                     .font(.system(size: 34, weight: .bold))
                     .foregroundColor(.white)
                 
-                Text("Découvrez votre activité")
+                Text("Discover your activity")
                     .font(.subheadline)
                     .foregroundColor(.gray)
             }
@@ -137,7 +137,7 @@ struct StatsView: View {
             GridItem(.flexible())
         ], spacing: 15) {
             StatsCard(
-                title: "Films vus",
+                title: "Movies Watched",
                 value: "\(viewModel.stats.moviesWatched)",
                 icon: "film.fill",
                 color: .purple,
@@ -145,7 +145,7 @@ struct StatsView: View {
             )
             
             StatsCard(
-                title: "Acteurs",
+                title: "Actors",
                 value: "\(viewModel.stats.actorsDiscovered)",
                 icon: "person.2.fill",
                 color: .pink,
@@ -153,7 +153,7 @@ struct StatsView: View {
             )
             
             StatsCard(
-                title: "Temps total",
+                title: "Total Time",
                 value: viewModel.stats.totalWatchTime,
                 icon: "clock.fill",
                 color: .blue,
@@ -162,7 +162,7 @@ struct StatsView: View {
             
             StatsCard(
                 title: "Streak",
-                value: "\(viewModel.stats.currentStreak) j",
+                value: "\(viewModel.stats.currentStreak) d",
                 icon: "flame.fill",
                 color: .orange,
                 trend: viewModel.stats.streakTrend
@@ -173,7 +173,7 @@ struct StatsView: View {
     // MARK: - Activity Chart
     private var activityChart: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("Activité")
+            Text("Activity")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundColor(.white)
             
@@ -196,8 +196,8 @@ struct StatsView: View {
                     Chart {
                         ForEach(viewModel.activityData) { data in
                             LineMark(
-                                x: .value("Jour", data.day),
-                                y: .value("Films", data.count)
+                                x: .value("Day", data.day),
+                                y: .value("Movies", data.count)
                             )
                             .foregroundStyle(
                                 LinearGradient(
@@ -209,8 +209,8 @@ struct StatsView: View {
                             .interpolationMethod(.catmullRom)
                             
                             AreaMark(
-                                x: .value("Jour", data.day),
-                                y: .value("Films", data.count)
+                                x: .value("Day", data.day),
+                                y: .value("Movies", data.count)
                             )
                             .foregroundStyle(
                                 LinearGradient(
@@ -247,7 +247,7 @@ struct StatsView: View {
     // MARK: - Genre Distribution
     private var genreDistribution: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("Genres préférés")
+            Text("Favorite Genres")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundColor(.white)
             
@@ -279,7 +279,7 @@ struct StatsView: View {
     // MARK: - Top Items Section
     private var topItemsSection: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("Top Acteurs")
+            Text("Top Actors")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundColor(.white)
             
@@ -296,7 +296,7 @@ struct StatsView: View {
     // MARK: - Watch Time Section
     private var watchTimeSection: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("Temps de visionnage")
+            Text("Watch Time")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundColor(.white)
             
@@ -339,7 +339,7 @@ struct StatsView: View {
                                 .font(.system(size: 32, weight: .bold))
                                 .foregroundColor(.white)
                             
-                            Text("de votre objectif")
+                            Text("of your goal")
                                 .font(.caption)
                                 .foregroundColor(.gray)
                         }
@@ -350,7 +350,7 @@ struct StatsView: View {
                             Text("\(viewModel.stats.hoursThisWeek)")
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundColor(.white)
-                            Text("Cette semaine")
+                            Text("This week")
                                 .font(.caption)
                                 .foregroundColor(.gray)
                         }
@@ -359,7 +359,7 @@ struct StatsView: View {
                             Text("\(viewModel.stats.averagePerDay)")
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundColor(.white)
-                            Text("Par jour")
+                            Text("Per day")
                                 .font(.caption)
                                 .foregroundColor(.gray)
                         }

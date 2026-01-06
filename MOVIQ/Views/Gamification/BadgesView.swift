@@ -43,9 +43,11 @@ struct BadgesView: View {
                                         isEquipped: isEquipped(badge)
                                     ) {
                                         if isOwned(badge) && !isEquipped(badge) {
-                                            if let _ = AuthService.shared.getToken() {
-                                                // Using "me" as userId placeholder since we are authenticated
-                                                viewModel.equipBadge(userId: "me", badgeId: badge.id) 
+                                            // Get user ID from AuthService or fallback to UserDefaults
+                                            if let userId = AuthService.shared.getUserId() ?? UserDefaults.standard.string(forKey: "userId") {
+                                                viewModel.equipBadge(userId: userId, badgeId: badge.id)
+                                            } else {
+                                                print("Error: User ID not found")
                                             }
                                         }
                                     }

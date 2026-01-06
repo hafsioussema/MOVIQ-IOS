@@ -13,16 +13,8 @@ struct CineEarView: View {
                 .ignoresSafeArea()
             
             // Gradient Overlay for depth
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.5),
-                    Color.purple.opacity(0.3),
-                    Color.black.opacity(0.6)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Gradient Overlay removed to use standard AuroraBackground purely
+            Color.clear
             
             // Floating Particles
             if viewModel.isRecording {
@@ -442,7 +434,7 @@ struct ResultView: View {
                 // Main Result Card with 3D Effect
                 GlassCard {
                     VStack(spacing: 20) {
-                        Text(result.type == "unknown" ? "Mystère..." : (result.title ?? "Inconnu"))
+                        Text(result.type == "unknown" ? "Mystery..." : (result.title ?? "Unknown"))
                             .font(.system(size: 32, weight: .bold))
                             .foregroundStyle(
                                 LinearGradient(
@@ -481,7 +473,7 @@ struct ResultView: View {
                 
                 // Recommendations
                 VStack(alignment: .leading, spacing: 15) {
-                    Text("Recommandations")
+                    Text("Recommendations")
                         .font(.system(size: 24, weight: .bold))
                         .foregroundStyle(
                             LinearGradient(
@@ -533,7 +525,7 @@ struct ResultView: View {
                     HStack {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 18, weight: .bold))
-                        Text("Nouvelle Écoute")
+                        Text("New Listening")
                             .font(.system(size: 18, weight: .bold))
                     }
                     .foregroundColor(.white)

@@ -29,15 +29,9 @@ struct EmojiMovieGameStartView: View {
         ZStack {
             
             // Background
-            LinearGradient(
-                colors: [
-                    Color(red: 26/255, green: 0, blue: 40/255), // 0xFF1A0028
-                    Color(red: 60/255, green: 0, blue: 97/255)  // 0xFF3C0061
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             
             VStack(spacing: 16) {
@@ -120,42 +114,15 @@ struct EmojiMovieGameStartView: View {
                 
                 
                 // Start Button
-                Button(action: {
-                    if selectedRounds != nil {
+                NebulaButton(
+                    title: selectedRounds == nil ? "Choose number of rounds" : "Start Game",
+                    isEnabled: selectedRounds != nil,
+                    action: {
                         navigateToGame = true
                     }
-                }) {
-                    Text(selectedRounds == nil ? "Choose number of rounds" : "Start Game")
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .foregroundColor(.white)
-                }
-                .background(
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(
-                            selectedRounds == nil
-                            ? AnyShapeStyle(Color.white.opacity(0.15))
-                            : AnyShapeStyle(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 0.85, green: 0.40, blue: 0.98),
-                                        Color(red: 0.60, green: 0.25, blue: 1.00)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.white.opacity(selectedRounds == nil ? 0.25 : 0), lineWidth: 1)
                 )
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
-                .opacity(selectedRounds == nil ? 0.7 : 1)
-                .disabled(selectedRounds == nil)
                 
                 
                 // ----------------------------------------------------------- //

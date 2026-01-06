@@ -133,7 +133,7 @@ class CommunityFeedViewModel: ObservableObject {
             filtered = filtered.filter { post in
                 post.content.localizedCaseInsensitiveContains(searchText) ||
                 post.user.username?.localizedCaseInsensitiveContains(searchText) ?? false ||
-                post.tags.contains { $0.localizedCaseInsensitiveContains(searchText) }
+                ((post.tags?.contains { $0.localizedCaseInsensitiveContains(searchText) }) != nil)
             }
         }
         

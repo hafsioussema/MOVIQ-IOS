@@ -80,17 +80,10 @@ struct LocalMultiplayerSummaryView: View {
                 .padding(.vertical, 20)
                 
                 // Fixed Back Button
-                Button(action: onExit) {
-                    Text("Back to Games")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18)
-                                .fill(Color(red: 0.72, green: 0.42, blue: 1.0))
-                        )
-                }
+                NebulaButton(
+                    title: "Back to Games",
+                    action: onExit
+                )
                 .padding(.horizontal, 20)
                 .padding(.top, 20)
                 .padding(.bottom, 24)

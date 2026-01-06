@@ -12,16 +12,9 @@ struct OnlineMultiplayerMatchmakingView: View {
     var body: some View {
         ZStack {
             // Background
-            LinearGradient(
-                colors: [
-                    Color.black,
-                    Color(red: 0.23, green: 0.0, blue: 0.27),
-                    Color(red: 0.29, green: 0.0, blue: 0.51)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             VStack(spacing: 24) {
                 // Header
@@ -114,46 +107,21 @@ struct OnlineMultiplayerMatchmakingView: View {
             // Buttons Row
             HStack(spacing: 12) {
                 // Find Random Match
-                Button(action: {
-                    viewModel.findMatch(isPrivate: false)
-                }) {
-                    HStack {
-                        if viewModel.isLoading {
-                            ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .scaleEffect(0.8)
-                        } else {
-                            Text("Find Match")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(.white)
-                                .padding(.vertical, 12)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .background(
-                        RoundedRectangle(cornerRadius: 18)
-                            .fill(viewModel.isLoading ? Color.white.opacity(0.2) : Color(red: 0.25, green: 0.72, blue: 1.0))
-                    )
-                }
-                .disabled(viewModel.isLoading)
+                NebulaButton(
+                    title: "Find Match",
+                    isEnabled: !viewModel.isLoading,
+                    isLoading: viewModel.isLoading,
+                    action: { viewModel.findMatch(isPrivate: false) }
+                )
                 
                 // Play with Friends
-                Button(action: {
-                    withAnimation {
-                        showFriendsDialog = true
+                NebulaButton(
+                    title: "Play with Friends",
+                    isEnabled: !viewModel.isLoading,
+                    action: {
+                        withAnimation { showFriendsDialog = true }
                     }
-                }) {
-                    Text("Play with Friends")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.vertical, 12)
-                        .frame(maxWidth: .infinity)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18)
-                                .fill(viewModel.isLoading ? Color.white.opacity(0.2) : Color(red: 0.61, green: 0.15, blue: 0.69))
-                        )
-                }
-                .disabled(viewModel.isLoading)
+                )
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
@@ -187,10 +155,8 @@ struct PlayWithFriendsOverlay: View {
     var body: some View {
         ZStack {
             // Background
-            LinearGradient(
-                colors: [Color.black, Color(red: 0.23, green: 0.0, blue: 0.27), Color(red: 0.29, green: 0.0, blue: 0.51)],
-                startPoint: .top, endPoint: .bottom
-            ).ignoresSafeArea()
+            // Background
+            AuroraBackground().ignoresSafeArea()
             
             VStack {
                 // Header
@@ -366,24 +332,14 @@ struct JoinView: View {
                 }
             }
             
-            Button(action: {
-                viewModel.joinPrivateGame(code: joinCodeInput)
-            }) {
-                if viewModel.isLoading {
-                    ProgressView().tint(.white)
-                } else {
-                    Text("Connect")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(.white)
+            NebulaButton(
+                title: "Connect",
+                isEnabled: joinCodeInput.count == 6 && !viewModel.isLoading,
+                isLoading: viewModel.isLoading,
+                action: {
+                    viewModel.joinPrivateGame(code: joinCodeInput)
                 }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(joinCodeInput.count == 6 ? Color(red: 0.25, green: 0.72, blue: 1.0) : Color.gray)
             )
-            .disabled(joinCodeInput.count != 6 || viewModel.isLoading)
             .padding(.horizontal)
         }
     }

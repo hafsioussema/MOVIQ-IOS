@@ -1,12 +1,13 @@
 import Foundation
 import Combine
+import SwiftUI
 
 class SuggestionViewModel: ObservableObject {
     @Published var suggestion: QuickSuggestion?
     @Published var suggestions: [Movie] = []
     @Published var isLoading = false
     @Published var errorMessage: String?
-    @Published var selectedMood: String = ""
+    @Published var selectedMoods: Set<String> = []
     @Published var availableMinutes: Int = 120
     @Published var historyOfSuggestions: [QuickSuggestion] = []
     @Published var selectedDuration: Int = 0
@@ -19,36 +20,76 @@ class SuggestionViewModel: ObservableObject {
     
     private let recommendationService = RecommendationService.shared
     
-    let moods = ["Happy", "Sad", "Thriller", "Exciting", "Drama"]
+    let moods = ["Happy", "Sad", "Excited", "Bored", "Relaxed", "Stressed", "Angry", "Romantic", "Lonely", "Tired"]
     let durations = [0, 90, 120, 121]
+    
+    // MARK: - Toggle Mood
+    func toggleMood(_ mood: String) {
+        if selectedMoods.contains(mood) {
+            selectedMoods.remove(mood)
+        } else {
+            // Auto-resolve conflicts: specific pairs cannot coexist
+            let conflicting = getConflictingMoods(for: mood)
+            for conflict in conflicting {
+                if selectedMoods.contains(conflict) {
+                    selectedMoods.remove(conflict)
+                }
+            }
+            selectedMoods.insert(mood)
+        }
+    }
+    
+    // MARK: - Check Conflicts
+    private func getConflictingMoods(for newMood: String) -> [String] {
+        let conflicts: [String: [String]] = [
+            "Happy": ["Sad", "Angry", "Stressed", "Lonely", "Bored", "Depressed"],
+            "Sad": ["Happy", "Excited", "Relaxed"],
+            "Excited": ["Sad", "Bored", "Tired", "Relaxed", "Calm"],
+            "Bored": ["Excited", "Stressed", "Happy", "Angry"],
+            "Relaxed": ["Stressed", "Angry", "Excited", "Anxious", "Scared"],
+            "Stressed": ["Relaxed", "Bored", "Happy", "Calm"],
+            "Angry": ["Happy", "Relaxed", "Bored", "Calm"],
+            "Tired": ["Excited", "Energetic"],
+            "Romantic": ["Angry"], // Hard to be romantic when angry
+            "Lonely": ["Happy"]
+        ]
+        
+        return conflicts[newMood] ?? []
+    }
     
     // MARK: - Get Quick Suggestion
     func getQuickSuggestion() {
-        if selectedMood.isEmpty {
-            errorMessage = "Please select a mood to get a suggestion"
+        if selectedMoods.isEmpty {
+            errorMessage = "Please select at least one mood"
             return
         }
         
-        isLoading = true
-        errorMessage = nil
-        suggestions = [] // Clear previous suggestions but keep current suggestion if any
+        withAnimation {
+            isLoading = true
+            suggestion = nil // Force UI reset to show loading state effectively
+            errorMessage = nil
+        }
+        
+        suggestions = []
         allRecommendations = []
         currentPage = 0
         
-        let currentMood = selectedMood
+        let currentMoods = selectedMoods.joined(separator: ",")
         let currentTime = availableMinutes
+        
+        print("🧠 Getting suggestion for moods: \(currentMoods)")
         
         Task {
             do {
                 // Get the main suggestion
                 let suggestion = try await recommendationService.getQuickSuggestion(
-                    mood: currentMood,
+                    mood: currentMoods,
                     availableTime: currentTime
                 )
                 
                 // Get similar movies based on the suggestion
                 async let similarMovies = recommendationService.getRecommendations(
-                    mood: currentMood,
+                    mood: currentMoods,
                     availableTime: currentTime,
                     limit: 10
                 )
@@ -82,8 +123,8 @@ class SuggestionViewModel: ObservableObject {
     
     // MARK: - Get Multiple Recommendations
     func getMultipleSuggestions(limit: Int = 20) {
-        if selectedMood.isEmpty {
-            errorMessage = "Please select a mood to get suggestions"
+        if selectedMoods.isEmpty {
+            errorMessage = "Please select at least one mood"
             return
         }
         
@@ -92,15 +133,15 @@ class SuggestionViewModel: ObservableObject {
         suggestions = []
         showingList = true
         
-        let currentMood = selectedMood
+        let currentMoods = selectedMoods.joined(separator: ",")
         let currentTime = availableMinutes
         
-        print("🔄 Fetching ALL recommendations for mood: \(currentMood)")
+        print("🔄 Fetching ALL recommendations for mood: \(currentMoods)")
         
         Task {
             do {
                 let movies = try await recommendationService.getRecommendations(
-                    mood: currentMood,
+                    mood: currentMoods,
                     availableTime: currentTime,
                     limit: limit
                 )
@@ -200,7 +241,7 @@ class SuggestionViewModel: ObservableObject {
     func reset() {
         suggestion = nil
         suggestions = []
-        selectedMood = ""
+        selectedMoods = []
         selectedDuration = 0
         errorMessage = nil
     }

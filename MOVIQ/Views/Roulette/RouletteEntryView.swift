@@ -103,28 +103,11 @@ struct RouletteEntryView: View {
                     .padding(.top, 10)
                     
                     // Start button
-                    Button(action: {
+                    NebulaButton(
+                        title: "Start Roulette",
+                        icon: "play.fill"
+                    ) {
                         showRoulette = true
-                    }) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "play.fill")
-                                .font(.system(size: 18, weight: .semibold))
-                            
-                            Text("Start Roulette")
-                                .font(.system(size: 18, weight: .semibold))
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(hex: "6B4CE5"), Color(hex: "8B6CE5")],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .cornerRadius(16)
-                        .shadow(color: Color(hex: "6B4CE5").opacity(0.4), radius: 15, x: 0, y: 8)
                     }
                     .padding(.horizontal, 40)
                     .padding(.top, 20)

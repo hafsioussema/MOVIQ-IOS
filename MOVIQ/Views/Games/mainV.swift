@@ -40,7 +40,7 @@ struct GamesView: View {
                         Spacer()
                         
                         // Right: Floating Ranking Button - navigates to leaderboard (matching Android)
-                        NavigationLink(destination: RankingView(userId: AuthService.shared.getUserId())) {
+                        NavigationLink(destination: LeaderboardView(userId: AuthService.shared.getUserId())) {
                             ZStack {
                                 Circle()
                                     .fill(Color.white.opacity(0.15))

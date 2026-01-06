@@ -13,12 +13,8 @@ struct MovieSwipeGameView: View {
             .foregroundColor(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
-                LinearGradient(
-                    colors: [Color.black, Color(hex: "#3B0A45"), Color(hex: "#4B0082")],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+                AuroraBackground()
+                    .ignoresSafeArea()
             )
     }
 }

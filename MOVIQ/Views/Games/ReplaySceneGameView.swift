@@ -8,15 +8,8 @@ struct ReplaySceneGameView: View {
     var body: some View {
         ZStack {
             // Background: Matches Android Gradient (0xFF1A0028 -> 0xFF3C0061)
-            LinearGradient(
-                colors: [
-                    Color(red: 26/255, green: 0, blue: 40/255), // #1A0028
-                    Color(red: 60/255, green: 0, blue: 97/255)  // #3C0061
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            AuroraBackground()
+                .ignoresSafeArea()
             
             if viewModel.isLoading {
                 ProgressView()
@@ -203,31 +196,23 @@ struct ReplaySceneGameView: View {
             
             Spacer()
             
-            // Play Again Button
-            Button(action: { 
-                viewModel.restartGame()
-            }) {
-                Text("Play Again")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Color(red: 120/255, green: 40/255, blue: 180/255))
-                    .cornerRadius(18)
-            }
-            .padding(.horizontal, 30)
-            
-            Spacer().frame(height: 16)
-            
-            // Back Button
-            Button(action: { dismiss() }) {
-                Text("Back to Menu")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Color.white.opacity(0.1))
-                    .cornerRadius(18)
+            VStack(spacing: 16) {
+                // Play Again Button
+                NebulaButton(
+                    title: "Play Again",
+                    icon: "arrow.clockwise"
+                ) {
+                    viewModel.restartGame()
+                }
+                
+                // Back Button
+                NebulaButton(
+                    title: "Back to Menu",
+                    icon: "arrow.left",
+                    isSecondary: true
+                ) {
+                    dismiss()
+                }
             }
             .padding(.horizontal, 30)
             .padding(.bottom, 30)
