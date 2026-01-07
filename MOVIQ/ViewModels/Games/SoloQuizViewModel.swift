@@ -21,9 +21,11 @@ class SoloQuizViewModel: ObservableObject {
     
     private var timer: AnyCancellable?
     var difficulty: String = "easy"
+    var rounds: Int = 10
 
-    init(difficulty: String = "easy") {
+    init(difficulty: String = "easy", rounds: Int = 10) {
         self.difficulty = difficulty
+        self.rounds = rounds
         
         switch difficulty {
         case "easy":   timeLeft = 30
@@ -62,8 +64,8 @@ class SoloQuizViewModel: ObservableObject {
             }.resume()
         }
 
-        let filmURL   = "https://opentdb.com/api.php?amount=5&type=multiple&category=11&difficulty=\(difficulty)"
-        let seriesURL = "https://opentdb.com/api.php?amount=5&type=multiple&category=14&difficulty=\(difficulty)"
+        let filmURL   = "https://opentdb.com/api.php?amount=\(rounds)&type=multiple&category=11&difficulty=\(difficulty)"
+        let seriesURL = "https://opentdb.com/api.php?amount=\(rounds)&type=multiple&category=14&difficulty=\(difficulty)"
 
         var finalQuestions: [QuizQuestion] = []
 
@@ -75,10 +77,10 @@ class SoloQuizViewModel: ObservableObject {
                     DispatchQueue.main.async {
                         finalQuestions.append(contentsOf: seriesQuestions)
 
-                        if finalQuestions.count < 10 {
+                        if finalQuestions.count < self.rounds {
                             self.fetchMoreQuestions(alreadyHave: finalQuestions)
                         } else {
-                            self.questions = Array(finalQuestions.shuffled().prefix(10))
+                            self.questions = Array(finalQuestions.shuffled().prefix(self.rounds))
                             self.startTimer()
                         }
                     }
@@ -95,10 +97,15 @@ class SoloQuizViewModel: ObservableObject {
             return
         }
 
+        // Capitalize difficulty for backend (Easy, Medium, Hard)
+        let capitalizedDifficulty = difficulty.prefix(1).uppercased() + difficulty.dropFirst()
+        
         ScoreService.shared.saveScore(
             userId: userId,
             score: self.score,
-            difficulty: self.difficulty
+            difficulty: capitalizedDifficulty,
+            totalQuestions: self.questions.count,
+            correctAnswers: self.correctAnswers
         ) { success in
             if success {
                 print("✅ Score saved successfully!")
@@ -122,7 +129,7 @@ class SoloQuizViewModel: ObservableObject {
                   let decoded = try? JSONDecoder().decode(TriviaResponse.self, from: data) else {
 
                 DispatchQueue.main.async {
-                    if current.count < 10 {
+                    if current.count < self.rounds {
                         self.fetchMoreQuestions(alreadyHave: current)
                     }
                 }
@@ -142,10 +149,10 @@ class SoloQuizViewModel: ObservableObject {
             current.append(contentsOf: mapped)
 
             DispatchQueue.main.async {
-                if current.count < 10 {
+                if current.count < self.rounds {
                     self.fetchMoreQuestions(alreadyHave: current)
                 } else {
-                    self.questions = Array(current.shuffled().prefix(10))
+                    self.questions = Array(current.shuffled().prefix(self.rounds))
                     self.startTimer()
                 }
             }
@@ -154,18 +161,8 @@ class SoloQuizViewModel: ObservableObject {
 
     // MARK: - Timer
     func startTimer() {
+        // Redundant timer logic removed. Use View-driven timer instead.
         timer?.cancel()
-
-        timer = Timer.publish(every: 1, on: .main, in: .common)
-            .autoconnect()
-            .sink { _ in
-                if self.timeLeft > 0 {
-                    self.timeLeft -= 1
-                    self.totalTimeSpent += 1
-                } else {
-                    self.handleTimeOut()
-                }
-            }
     }
 
     func handleTimeOut() {
@@ -194,7 +191,7 @@ class SoloQuizViewModel: ObservableObject {
         }
     }
 
-    func goNext() {
+    func goNext() -> Bool {
         disableAnswers = false
         selectedAnswer = nil
         isCorrect = nil
@@ -203,11 +200,17 @@ class SoloQuizViewModel: ObservableObject {
             currentIndex += 1
             timeLeft = initialTimeForDifficulty()
             startTimer()
+            return false // Not finished
         } else {
             timer?.cancel()
             sendScoreToBackend()
             quizFinished = true
+            return true // Finished
         }
+    }
+    
+    func submitAnswerAndGoNext() -> Bool {
+        return goNext()
     }
 
     func initialTimeForDifficulty() -> Int {

@@ -13,7 +13,9 @@ final class SoloDifficultyViewModel: ObservableObject {
     @Published var difficulties: [Difficulty]
     
     // NEW — for navigation
-    @Published var selectedDifficulty: Difficulty? = nil
+    @Published var selectedDifficulty: String? = nil
+    @Published var selectedCategory: String? = nil
+    @Published var selectedRounds: Int? = nil
     @Published var navigateToQuiz: Bool = false
     
     // Default initializer
@@ -25,11 +27,18 @@ final class SoloDifficultyViewModel: ObservableObject {
         self.difficulties = difficulties
     }
     
-    // Trigger navigation here
-    func onDifficultySelected(_ difficulty: Difficulty) {
+    // Trigger navigation here (new signature matching Android)
+    func onDifficultySelected(difficulty: String, category: String, rounds: Int) {
         selectedDifficulty = difficulty
-        print("[SoloDifficultyViewModel] onDifficultySelected: \(difficulty.title)")
+        selectedCategory = category
+        selectedRounds = rounds
+        print("[SoloDifficultyViewModel] onDifficultySelected: difficulty=\(difficulty), category=\(category), rounds=\(rounds)")
         navigateToQuiz = true     // <- this activates NavigationLink in the view
+    }
+    
+    // Legacy method for compatibility
+    func onDifficultySelected(_ difficulty: Difficulty) {
+        onDifficultySelected(difficulty: difficulty.title.lowercased(), category: "All Genres", rounds: 10)
     }
 }
 

@@ -7,9 +7,16 @@ struct LocalMultiplayerGameView: View {
     var body: some View {
         ZStack {
             // Background
-            // Background
-            AuroraBackground()
-                .ignoresSafeArea()
+            LinearGradient(
+                colors: [
+                    Color.black,
+                    Color(red: 0.23, green: 0.0, blue: 0.27),
+                    Color(red: 0.29, green: 0.0, blue: 0.51)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
             
             if viewModel.isLoading {
                 LocalGameLoadingView()
@@ -89,7 +96,7 @@ private struct LocalMultiplayerGameContent: View {
         let currentRound = viewModel.currentRoundIndex + 1
         let currentGroup = viewModel.groups.indices.contains(viewModel.currentPlayerIndex)
             ? viewModel.groups[viewModel.currentPlayerIndex]
-            : PlayerGroup(name: "Group", members: [], color: .gray)
+            : PlayerGroup(name: "Group", color: .gray)
         
         return VStack(spacing: 18) {
             // Header
@@ -186,14 +193,32 @@ private struct LocalMultiplayerGameContent: View {
                 "Next Player"
             }
             
-            NebulaButton(
-                title: buttonLabel,
-                isEnabled: !(viewModel.userAnswer.isEmpty || viewModel.isSubmitting), isLoading: viewModel.isLoading,
-                action: {
-                    print("🚀 SUBMIT pressed by \(currentGroup.name) → \(viewModel.userAnswer)")
-                    viewModel.submitAnswerAndNext()
+            Button(action: {
+                print("🚀 SUBMIT pressed by \(currentGroup.name) → \(viewModel.userAnswer)")
+                viewModel.submitAnswerAndNext()
+            }) {
+                HStack {
+                    if viewModel.isLoading {
+                        LottieView(filename: "The panda eats popcorn")
+                            .frame(width: 300, height: 300)
+                            .scaleEffect(0.8)
+                    } else {
+                        Text(buttonLabel)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
                 }
-            )
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    RoundedRectangle(cornerRadius: 18)
+                        .fill(
+                            viewModel.userAnswer.isEmpty || viewModel.isSubmitting
+                            ? Color.white.opacity(0.2)
+                            : Color(red: 0.72, green: 0.42, blue: 1.0)
+                        )
+                )
+            }
             .disabled(viewModel.userAnswer.isEmpty || viewModel.isSubmitting)
             .padding(.horizontal, 20)
             .padding(.bottom, 24)

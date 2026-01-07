@@ -40,7 +40,7 @@ struct GamesView: View {
                         Spacer()
                         
                         // Right: Floating Ranking Button - navigates to leaderboard (matching Android)
-                        NavigationLink(destination: LeaderboardView(userId: AuthService.shared.getUserId())) {
+                        NavigationLink(destination: RankingView(userId: AuthService.shared.getUserId())) {
                             ZStack {
                                 Circle()
                                     .fill(Color.white.opacity(0.15))
@@ -66,75 +66,89 @@ struct GamesView: View {
                     Spacer()
                         .frame(height: 160)
                     
-                    // Categories in rows of 2 - matching Android structure
-                    VStack(spacing: 20) {
-                        ForEach(Array(viewModel.modes.chunked(into: 2)), id: \.self) { row in
-                            HStack(spacing: 20) {
-                                ForEach(row) { mode in
-                                    ZStack {
-                                        // CARD
-                                        GameModeCard(mode: mode) {
+                    // Categories in rows of 2
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            ForEach(Array(viewModel.modes.chunked(into: 2)), id: \.self) { row in
+                                HStack(spacing: 20) {
+                                    ForEach(row) { mode in
+                                        GameModeCell(mode: mode, selectedMode: $viewModel.selectedMode) {
                                             viewModel.select(mode: mode)
                                         }
-                                        
-                                        // Navigation Links
-                                        if mode == .emojiGuess {
-                                            NavigationLink(
-                                                destination: EmojiMovieGameStartView(),
-                                                tag: mode,
-                                                selection: $viewModel.selectedMode,
-                                                label: { EmptyView() }
-                                            )
-                                            .hidden()
-                                        }
-                                        
-                                        if mode == .visualQuiz {
-                                            NavigationLink(
-                                                destination: VisualQuizView(),
-                                                tag: mode,
-                                                selection: $viewModel.selectedMode,
-                                                label: { EmptyView() }
-                                            )
-                                            .hidden()
-                                        }
-                                        
-                                        if mode == .miniGames {
-                                            NavigationLink(
-                                                destination: MiniGamesView(),
-                                                tag: mode,
-                                                selection: $viewModel.selectedMode,
-                                                label: { EmptyView() }
-                                            )
-                                            .hidden()
-                                        }
-                                        
-                                        if mode == .multiplayer {
-                                            NavigationLink(
-                                                destination: MultiplayerSelectionView(),
-                                                tag: mode,
-                                                selection: $viewModel.selectedMode,
-                                                label: { EmptyView() }
-                                            )
-                                            .hidden()
-                                        }
+                                        .frame(height: 150)
                                     }
-                                    .frame(height: 150)
-                                }
-                                
-                                // Add spacer if only one item in row (matching Android)
-                                if row.count == 1 {
-                                    Spacer()
+                                    
+                                    // Add spacer if only one item in row
+                                    if row.count == 1 {
+                                        Spacer()
+                                    }
                                 }
                             }
                         }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 20)
                     }
-                    .padding(.horizontal, 20)
                     
                     Spacer()
                 }
             }
             .onAppear {
                 animateTrophy = true
+            }
+        }
+    }
+}
+
+// Extracted Subview to fix compiler timeout and navigation issues
+struct GameModeCell: View {
+    let mode: GameMode
+    @Binding var selectedMode: GameMode?
+    let action: () -> Void
+    
+    var body: some View {
+        ZStack {
+            // CARD
+            GameModeCard(mode: mode, action: action)
+            
+            // Navigation Links
+            // We use hidden NavigationLinks triggered by the selection binding
+            
+            if mode == .emojiGuess {
+                NavigationLink(
+                    destination: EmojiMovieGameStartView(),
+                    tag: mode,
+                    selection: $selectedMode,
+                    label: { EmptyView() }
+                )
+                .hidden()
+            }
+            else if mode == .visualQuiz {
+                // Points to StartView instead of GameView directly
+                NavigationLink(
+                    destination: VisualQuizStartView(),
+                    tag: mode,
+                    selection: $selectedMode,
+                    label: { EmptyView() }
+                )
+                .hidden()
+            }
+            else if mode == .miniGames {
+                NavigationLink(
+                    destination: MiniGamesView(),
+                    tag: mode,
+                    selection: $selectedMode,
+                    label: { EmptyView() }
+                )
+                .hidden()
+            }
+            else if mode == .multiplayer {
+                NavigationLink(
+                    destination: MultiplayerSelectionView(),
+                    tag: mode,
+                    selection: $selectedMode,
+                    label: { EmptyView() }
+                )
+                .hidden()
             }
         }
     }

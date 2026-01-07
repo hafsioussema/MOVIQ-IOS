@@ -317,7 +317,7 @@ struct ProfileView: View {
                                 }
                                 
                                 // 🛡️ Badges
-                                NavigationLink(destination: BadgesView()) {
+                                NavigationLink(destination: BadgesView(viewModel: gamificationViewModel)) {
                                     PremiumInfoRow(
                                         icon: "shield.fill", // Using shield as in Android
                                         label: "My Badges",

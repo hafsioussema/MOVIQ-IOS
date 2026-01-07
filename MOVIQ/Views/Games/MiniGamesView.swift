@@ -9,14 +9,12 @@ struct MiniGamesView: View {
         case solo
         case unscramble
         case replayScene
-        case leaderboard
         
         var id: Int { hashValue }
     }
     
     var body: some View {
         ZStack {
-            // Background
             // Background
             AuroraBackground()
                 .ignoresSafeArea()
@@ -26,9 +24,9 @@ struct MiniGamesView: View {
                 // HEADER
                 HStack {
                     Button(action: { dismiss() }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 30, weight: .bold))
-                            .foregroundColor(.white.opacity(0.85))
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 32, weight: .bold))
+                            .foregroundColor(.white)
                     }
                     
                     Spacer()
@@ -54,44 +52,37 @@ struct MiniGamesView: View {
                 // ⭐ 3 CARDS
                 VStack(spacing: 24) {
                     
-                    // Emoji Movie
+                    // Solo Quiz
                     miniGameCard(
-                        icon: "person.fill",
+                        icon: "book.fill", // Android: AutoStories
                         title: "Solo Quiz",
                         subtitle: "Play alone and improve your skills."
                     )
+                    .contentShape(Rectangle()) // Make full width tappable
                     .onTapGesture {
                         selectedMiniGame = .solo
                     }
                     
                     // Unscramble
                     miniGameCard(
-                        icon: "textformat.abc",
+                        icon: "abc", // Android: Abc
                         title: "Unscramble",
                         subtitle: "Rebuild the movie title"
                     )
+                    .contentShape(Rectangle())
                     .onTapGesture {
                         selectedMiniGame = .unscramble
                     }
                     
                     // Replay Scene
                     miniGameCard(
-                        icon: "arrow.triangle.2.circlepath",
+                        icon: "arrow.counterclockwise", // Android: Replay
                         title: "Replay the Scene",
                         subtitle: "Repeat the emoji sequence"
                     )
+                    .contentShape(Rectangle())
                     .onTapGesture {
                         selectedMiniGame = .replayScene
-                    }
-                    
-                    // Leaderboard
-                    miniGameCard(
-                        icon: "trophy.fill",
-                        title: "Leaderboard",
-                        subtitle: "See top players"
-                    )
-                    .onTapGesture {
-                        selectedMiniGame = .leaderboard
                     }
                 }
                 .padding(.horizontal, 20)
@@ -111,8 +102,6 @@ struct MiniGamesView: View {
                 UnscrambleGameView()
             case .replayScene:
                 ReplaySceneGameView()
-            case .leaderboard:
-                LeaderboardView(userId: AuthService.shared.getUserId())
             }
         }
     }
@@ -122,9 +111,9 @@ struct MiniGamesView: View {
         HStack(spacing: 16) {
             
             Image(systemName: icon)
-                .font(.system(size: 30))
+                .font(.system(size: 32)) // Android size 32dp
                 .foregroundColor(.white.opacity(0.9))
-                .frame(width: 40)
+                //.frame(width: 40) // Android doesn't fix width, but icon size is 32.
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -137,25 +126,13 @@ struct MiniGamesView: View {
             }
             
             Spacer()
-            
-            Image(systemName: "chevron.right")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundColor(.white.opacity(0.7))
         }
         .padding(.vertical, 20)
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 26)
-                .fill(.ultraThinMaterial.opacity(0.35))
-                .background(
-                    RoundedRectangle(cornerRadius: 26)
-                        .fill(Color.white.opacity(0.06))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 26)
-                        .stroke(Color.white.opacity(0.25))
-                )
+                .fill(Color.white.opacity(0.06)) // Match Android: Color.White.copy(alpha = 0.06f)
         )
     }
 }

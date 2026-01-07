@@ -29,9 +29,15 @@ struct EmojiMovieGameStartView: View {
         ZStack {
             
             // Background
-            // Background
-            AuroraBackground()
-                .ignoresSafeArea()
+            LinearGradient(
+                colors: [
+                    Color(red: 26/255, green: 0, blue: 40/255), // 0xFF1A0028
+                    Color(red: 60/255, green: 0, blue: 97/255)  // 0xFF3C0061
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
             
             
             VStack(spacing: 16) {
@@ -114,15 +120,42 @@ struct EmojiMovieGameStartView: View {
                 
                 
                 // Start Button
-                NebulaButton(
-                    title: selectedRounds == nil ? "Choose number of rounds" : "Start Game",
-                    isEnabled: selectedRounds != nil,
-                    action: {
+                Button(action: {
+                    if selectedRounds != nil {
                         navigateToGame = true
                     }
+                }) {
+                    Text(selectedRounds == nil ? "Choose number of rounds" : "Start Game")
+                        .font(.system(size: 15, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .foregroundColor(.white)
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: 16)
+                        .fill(
+                            selectedRounds == nil
+                            ? AnyShapeStyle(Color.white.opacity(0.15))
+                            : AnyShapeStyle(
+                                LinearGradient(
+                                    colors: [
+                                        Color(red: 0.85, green: 0.40, blue: 0.98),
+                                        Color(red: 0.60, green: 0.25, blue: 1.00)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(Color.white.opacity(selectedRounds == nil ? 0.25 : 0), lineWidth: 1)
                 )
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
+                .opacity(selectedRounds == nil ? 0.7 : 1)
+                .disabled(selectedRounds == nil)
                 
                 
                 // ----------------------------------------------------------- //
@@ -245,10 +278,11 @@ private struct SwipeSelector: View {
             .gesture(
                 DragGesture()
                     .onChanged { value in
-                        slideOffset = value.translation.width / 4
+                        // Smoother: 1.5 divisor instead of 4
+                        slideOffset = value.translation.width / 1.5
                     }
                     .onEnded { value in
-                        let threshold: CGFloat = 75
+                        let threshold: CGFloat = 40 // Lower threshold for easier trigger
                         
                         if value.translation.width < -threshold {
                             // Swipe left - next option
@@ -261,11 +295,6 @@ private struct SwipeSelector: View {
                                 // Bounce back
                                 withAnimation(.spring(response: 0.3)) {
                                     slideOffset = -20
-                                }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    withAnimation {
-                                        slideOffset = 0
-                                    }
                                 }
                             }
                         } else if value.translation.width > threshold {
@@ -280,17 +309,12 @@ private struct SwipeSelector: View {
                                 withAnimation(.spring(response: 0.3)) {
                                     slideOffset = 20
                                 }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    withAnimation {
-                                        slideOffset = 0
-                                    }
-                                }
                             }
-                        } else {
-                            // Reset if not enough swipe
-                            withAnimation {
-                                slideOffset = 0
-                            }
+                        }
+                        
+                        // Always reset offset
+                        withAnimation {
+                            slideOffset = 0
                         }
                     }
             )

@@ -7,11 +7,11 @@ import Foundation
 struct PlayerGroup: Identifiable, Hashable {
     let id = UUID()
     var name: String
-    var members: [String] // Individual member names
+
     var color: Color // Unique color for the group
     
     var playerCount: Int {
-        members.count
+        1 // Default to 1 since we're abstracting members
     }
     
     func hash(into hasher: inout Hasher) {
@@ -50,7 +50,7 @@ class LocalMultiplayerViewModel: ObservableObject {
     // MARK: - Groups
     @Published var groups: [PlayerGroup] = []
     @Published var groupError: String? = nil
-    @Published var currentEditingGroup: PlayerGroup? = nil // Track which group is being edited
+
     
     func createGroup(name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,53 +73,10 @@ class LocalMultiplayerViewModel: ObservableObject {
         // Assign color from palette based on group count
         let color = PlayerGroup.colorPalette[groups.count % PlayerGroup.colorPalette.count]
         
-        let newGroup = PlayerGroup(name: trimmed, members: [], color: color)
-        currentEditingGroup = newGroup
+        let newGroup = PlayerGroup(name: trimmed, color: color)
+        groups.append(newGroup)
         groupError = nil
         return true
-    }
-    
-    func addMemberToCurrentGroup(name: String) {
-        guard var group = currentEditingGroup else { return }
-        
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        
-        if trimmed.isEmpty {
-            groupError = "Member name cannot be empty"
-            return
-        }
-        
-        if group.members.contains(where: { $0.lowercased() == trimmed.lowercased() }) {
-            groupError = "This member already exists in the group"
-            return
-        }
-        
-        if group.members.count >= 4 {
-            groupError = "Maximum 4 members per group"
-            return
-        }
-        
-        group.members.append(trimmed)
-        currentEditingGroup = group
-        groupError = nil
-    }
-    
-    func finishEditingGroup() {
-        guard let group = currentEditingGroup else { return }
-        
-        if group.members.isEmpty {
-            groupError = "Group must have at least 1 member"
-            return
-        }
-        
-        groups.append(group)
-        currentEditingGroup = nil
-        groupError = nil
-    }
-    
-    func cancelEditingGroup() {
-        currentEditingGroup = nil
-        groupError = nil
     }
     
     func removeGroup(_ group: PlayerGroup) {
@@ -128,7 +85,7 @@ class LocalMultiplayerViewModel: ObservableObject {
     
     func clearGroups() {
         groups.removeAll()
-        currentEditingGroup = nil
+
         groupError = nil
     }
     
@@ -188,7 +145,7 @@ class LocalMultiplayerViewModel: ObservableObject {
                     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                     
                     let body: [String: Any] = [
-                        "rounds": selectedRounds,
+                        "rounds": selectedRounds * groups.count,
                         "difficulty": selectedDifficulty.lowercased(),
                         "category": selectedCategory.lowercased()
                     ]
@@ -339,7 +296,7 @@ class LocalMultiplayerViewModel: ObservableObject {
         }
         
         // Advance to next round
-        if currentRoundIndex < selectedRounds - 1 {
+        if currentRoundIndex < (selectedRounds * groups.count) - 1 {
             currentRoundIndex += 1
         } else {
             print("🏁 9 Guess game finished — showing summary")

@@ -5,16 +5,23 @@ struct OnlineMultiplayerMatchmakingView: View {
     @Environment(\.dismiss) private var dismiss
     
     @State private var currentAnimationIndex = 0
-    @State private var showFriendsDialog = false // Added state variable
+    // showFriendsDialog moved to ViewModel to persist state
     private let lottieFiles = ["Fire", "Idea", "Money"]
     private let cycleTimer = Timer.publish(every: 1.6, on: .main, in: .common).autoconnect()
     
     var body: some View {
         ZStack {
             // Background
-            // Background
-            AuroraBackground()
-                .ignoresSafeArea()
+            LinearGradient(
+                colors: [
+                    Color.black,
+                    Color(red: 0.23, green: 0.0, blue: 0.27),
+                    Color(red: 0.29, green: 0.0, blue: 0.51)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
             
             VStack(spacing: 24) {
                 // Header
@@ -107,21 +114,46 @@ struct OnlineMultiplayerMatchmakingView: View {
             // Buttons Row
             HStack(spacing: 12) {
                 // Find Random Match
-                NebulaButton(
-                    title: "Find Match",
-                    isEnabled: !viewModel.isLoading,
-                    isLoading: viewModel.isLoading,
-                    action: { viewModel.findMatch(isPrivate: false) }
-                )
+                Button(action: {
+                    viewModel.findMatch(isPrivate: false)
+                }) {
+                    HStack {
+                        if viewModel.isLoading {
+                            ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .scaleEffect(0.8)
+                        } else {
+                            Text("Find Match")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(.white)
+                                .padding(.vertical, 12)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .background(
+                        RoundedRectangle(cornerRadius: 18)
+                            .fill(viewModel.isLoading ? Color.white.opacity(0.2) : Color(red: 0.25, green: 0.72, blue: 1.0))
+                    )
+                }
+                .disabled(viewModel.isLoading)
                 
                 // Play with Friends
-                NebulaButton(
-                    title: "Play with Friends",
-                    isEnabled: !viewModel.isLoading,
-                    action: {
-                        withAnimation { showFriendsDialog = true }
+                Button(action: {
+                    withAnimation {
+                        viewModel.showFriendsDialog = true
                     }
-                )
+                }) {
+                    Text("Play with Friends")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(viewModel.isLoading ? Color.white.opacity(0.2) : Color(red: 0.61, green: 0.15, blue: 0.69))
+                        )
+                }
+                .disabled(viewModel.isLoading)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
@@ -136,8 +168,8 @@ struct OnlineMultiplayerMatchmakingView: View {
         } // End of VStack
         
         // Full Screen Overlay for Play with Friends (Inside ZStack)
-        if showFriendsDialog {
-            PlayWithFriendsOverlay(viewModel: viewModel, isPresented: $showFriendsDialog)
+        if viewModel.showFriendsDialog {
+            PlayWithFriendsOverlay(viewModel: viewModel, isPresented: $viewModel.showFriendsDialog)
                 .transition(.move(edge: .trailing))
                 .zIndex(2) // Ensure it's on top
         }
@@ -155,8 +187,10 @@ struct PlayWithFriendsOverlay: View {
     var body: some View {
         ZStack {
             // Background
-            // Background
-            AuroraBackground().ignoresSafeArea()
+            LinearGradient(
+                colors: [Color.black, Color(red: 0.23, green: 0.0, blue: 0.27), Color(red: 0.29, green: 0.0, blue: 0.51)],
+                startPoint: .top, endPoint: .bottom
+            ).ignoresSafeArea()
             
             VStack {
                 // Header
@@ -332,14 +366,24 @@ struct JoinView: View {
                 }
             }
             
-            NebulaButton(
-                title: "Connect",
-                isEnabled: joinCodeInput.count == 6 && !viewModel.isLoading,
-                isLoading: viewModel.isLoading,
-                action: {
-                    viewModel.joinPrivateGame(code: joinCodeInput)
+            Button(action: {
+                viewModel.joinPrivateGame(code: joinCodeInput)
+            }) {
+                if viewModel.isLoading {
+                    ProgressView().tint(.white)
+                } else {
+                    Text("Connect")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(.white)
                 }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(joinCodeInput.count == 6 ? Color(red: 0.25, green: 0.72, blue: 1.0) : Color.gray)
             )
+            .disabled(joinCodeInput.count != 6 || viewModel.isLoading)
             .padding(.horizontal)
         }
     }
@@ -438,6 +482,7 @@ private struct SwipeSelector: View {
                                 withAnimation {
                                     currentIndex += 1
                                     selectedOption = options[currentIndex]
+                                    slideOffset = 0
                                 }
                             } else {
                                 // Bounce back
@@ -456,6 +501,7 @@ private struct SwipeSelector: View {
                                 withAnimation {
                                     currentIndex -= 1
                                     selectedOption = options[currentIndex]
+                                    slideOffset = 0
                                 }
                             } else {
                                 // Bounce back

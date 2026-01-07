@@ -69,9 +69,16 @@ struct LocalGameModeSelectionView: View {
     var body: some View {
         ZStack {
             // Background
-            // Background
-            AuroraBackground()
-                .ignoresSafeArea()
+            LinearGradient(
+                colors: [
+                    Color.black,
+                    Color(red: 0.23, green: 0.0, blue: 0.27),
+                    Color(red: 0.29, green: 0.0, blue: 0.51)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
             
             VStack(spacing: 30) {
                 // Header

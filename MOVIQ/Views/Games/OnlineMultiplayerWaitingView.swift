@@ -7,9 +7,16 @@ struct OnlineMultiplayerWaitingView: View {
     var body: some View {
         ZStack {
             // Background
-            // Background
-            AuroraBackground()
-                .ignoresSafeArea()
+            LinearGradient(
+                colors: [
+                    Color.black,
+                    Color(red: 0.23, green: 0.0, blue: 0.27),
+                    Color(red: 0.29, green: 0.0, blue: 0.51)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
             
             VStack(spacing: 24) {
                 // Header
@@ -65,14 +72,21 @@ struct OnlineMultiplayerWaitingView: View {
                 
                 Spacer()
                 
-                NebulaButton(
-                    title: "Cancel",
-                    isSecondary: true,
-                    action: {
-                        viewModel.cancelMatch()
-                        dismiss()
-                    }
-                )
+                // Cancel Button
+                Button(action: {
+                    viewModel.cancelMatch()
+                    dismiss()
+                }) {
+                    Text("Cancel")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(Color.white.opacity(0.2))
+                        )
+                }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }

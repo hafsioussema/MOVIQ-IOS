@@ -24,6 +24,7 @@ class OnlineMultiplayerViewModel: ObservableObject {
     @Published var matchStatus: String = "idle" // idle, searching, waiting, active, finished
     @Published var isLoading: Bool = false
     @Published var errorMessage: String? = nil
+    @Published var showFriendsDialog: Bool = false // Added to persist overlay state
     
     // MARK: - Players
     @Published var player1Id: String = ""

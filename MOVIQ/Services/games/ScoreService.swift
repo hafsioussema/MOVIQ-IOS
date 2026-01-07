@@ -66,20 +66,22 @@ class ScoreService {
         userId: String,
         score: Int,
         difficulty: String,
+        totalQuestions: Int = 10,
+        correctAnswers: Int = 0,
         completion: @escaping (Bool) -> Void
     ) {
         let submission = ScoreSubmission(
             userId: userId,
             username: "Player", // Default
-            gameMode: "emoji-movie", // Default
+            gameMode: "solo-quiz", // Changed from emoji-movie
             totalScore: score,
             difficulty: difficulty,
             baseScore: score,
             difficultyMultiplier: 1.0,
             timeBonus: 0,
             timeTaken: 0,
-            correctAnswers: 0,
-            totalQuestions: 0
+            correctAnswers: correctAnswers,
+            totalQuestions: totalQuestions
         )
         
         Task {

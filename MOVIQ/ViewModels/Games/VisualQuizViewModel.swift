@@ -7,13 +7,14 @@
 
 import Foundation
 import SwiftUI
+import Combine
 
 @MainActor
 final class VisualQuizViewModel: ObservableObject {
     
     // MARK: - Quiz State
     @Published var usedMovieIDs: Set<Int> = []
-    @Published var maxQuestions: Int = 10
+    @Published var totalRounds: Int = 10
     @Published var isQuizFinished = false
     
     @Published var currentQuestion: VisualQuizQuestion?
@@ -22,38 +23,98 @@ final class VisualQuizViewModel: ObservableObject {
     
     @Published var selectedAnswer: String?
     @Published var isCorrect: Bool?
+    @Published var isAnswerSubmitted = false
+    @Published var isCheckingAnswer = false 
+    @Published var showConfetti = false
     
-    @Published var score = 0 // Points (e.g. 100 per question)
-    @Published var correctCount = 0 // Number of correct answers (e.g. 8/10)
-    @Published var questionIndex = 1
+    @Published var score = 0 
+    @Published var correctCount = 0 
+    @Published var currentIndex = 0
+    
+    // Settings
+    @Published var selectedCategory: String = "All"
+    @Published var selectedProducer: String = "All"
+    
+    // Timer
+    @Published var timeRemaining = 30
+    private var timerCancellable: AnyCancellable?
     
     private let service = TMDbService.shared
     
-    // MARK: - Load New Question
+    // Mappings
+    private let genreMap: [String: Int] = [
+        "Action": 28, "Comedy": 35, "Animation": 16, "Sci-Fi": 878, "Horror": 27
+    ]
+    
+    private let producerMap: [String: Int] = [
+        "Disney": 2, "Marvel": 420, "Pixar": 3, "Warner Bros": 174, "Universal": 33
+    ]
+    
+    // MARK: - Init
+    
+    init(rounds: Int = 5, category: String = "All", producer: String = "All") {
+        self.totalRounds = rounds
+        self.selectedCategory = category
+        self.selectedProducer = producer
+    }
+    
+    // MARK: - Game Logic
+    
+    func startTimer() {
+        stopTimer()
+        timeRemaining = 30
+        timerCancellable = Timer.publish(every: 1, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in
+                guard let self = self else { return }
+                if self.timeRemaining > 0 {
+                    self.timeRemaining -= 1
+                } else {
+                    self.stopTimer()
+                    if !self.isAnswerSubmitted {
+                        self.submitAnswer("") // Time's up
+                    }
+                }
+            }
+    }
+    
+    func stopTimer() {
+        timerCancellable?.cancel()
+        timerCancellable = nil
+    }
     
     func loadNewQuestion() async {
         isLoading = true
         errorMessage = nil
         selectedAnswer = nil
         isCorrect = nil
+        isAnswerSubmitted = false
+        isCheckingAnswer = false
+        showConfetti = false
         
         do {
-            let question = try await service.generateVisualQuizQuestion(excluding: usedMovieIDs)
-            self.currentQuestion = question
+            let gId = genreMap[selectedCategory]
+            let cId = producerMap[selectedProducer]
             
-            // Track movie ID to prevent repeating the same movie twice
+            let question = try await service.generateVisualQuizQuestion(
+                excluding: usedMovieIDs,
+                genreId: gId,
+                companyId: cId
+            )
+            
+            self.currentQuestion = question
             usedMovieIDs.insert(question.correctMovieID)
+            
+            isLoading = false
+            startTimer()
             
         } catch {
             print("❌ TMDB ERROR:", error.localizedDescription)
             await fallbackQuestion()
+            isLoading = false
+            startTimer()
         }
-        
-        isLoading = false
     }
-    
-    
-    // MARK: - Fallback if TMDB fails (No internet / API issues)
     
     func fallbackQuestion() async {
         self.currentQuestion = VisualQuizQuestion(
@@ -64,48 +125,51 @@ final class VisualQuizViewModel: ObservableObject {
         )
     }
 
-    // MARK: - Submit Answer (Auto-Advance)
-    
     func submitAnswer(_ answer: String) {
-        guard selectedAnswer == nil else { return }
+        guard !isAnswerSubmitted else { return }
         
+        stopTimer()
+        isAnswerSubmitted = true
+        isCheckingAnswer = true // UI State
         selectedAnswer = answer
         
         let correct = (answer == currentQuestion?.correctTitle)
         isCorrect = correct
         
         if correct {
-            score += 100 // 100 points per correct answer
+            let bonus = Int((Double(timeRemaining) / 30.0) * 50.0)
+            score += 100 + bonus
             correctCount += 1
+            showConfetti = true // Trigger UI Effect
         }
         
-        // Auto-advance after delay
-        Task {
-            try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5 seconds
-            await nextQuestion()
-        }
+        isCheckingAnswer = false // Done checking
+        
+        // Auto-advance managed by View (delay) or we can do it here.
+        // Android does "delay in LaunchedEffect" in View. iOS View works differently.
+        // The View tracks `isAnswerSubmitted` and triggers the animation. 
+        // Then the View calls `nextRound`.
     }
     
     // MARK: - Gamification
     @Published var gamificationResult: GamificationGameResult? = nil
+    @Published var results: [EmojiMovieAnswerResult] = [] // Reusing this model if convenient, or ignore
     
     func submitFinalScore() {
         guard let userId = AuthService.shared.getUserId() else { return }
-        
-        let difficultyMultiplier = 1.0
         
         let submission = ScoreSubmission(
             userId: userId,
             username: "Player",
             gameMode: "visual-quiz",
-            totalScore: score, // Actual points (e.g. 800)
+            totalScore: score,
             difficulty: "Medium",
             baseScore: score,
-            difficultyMultiplier: difficultyMultiplier,
+            difficultyMultiplier: 1.0,
             timeBonus: 0,
             timeTaken: 0.0,
-            correctAnswers: correctCount, // 8/10
-            totalQuestions: maxQuestions
+            correctAnswers: correctCount,
+            totalQuestions: totalRounds
         )
         
         Task {
@@ -121,26 +185,29 @@ final class VisualQuizViewModel: ObservableObject {
     
     // MARK: - Next Question
     
-    func nextQuestion() async {
-        if questionIndex >= maxQuestions {
+    func nextRound() {
+        if currentIndex + 1 >= totalRounds {
+            showConfetti = false // Reset confetti before showing summary
             isQuizFinished = true
             submitFinalScore()
             return
         }
         
-        questionIndex += 1
-        await loadNewQuestion()
+        currentIndex += 1
+        Task {
+            await loadNewQuestion()
+        }
     }
     
-    // MARK: - Reset Quiz
-    
-    func resetQuiz() async {
+    func restartGame() {
         score = 0
         correctCount = 0
-        questionIndex = 1
+        currentIndex = 0
         usedMovieIDs.removeAll()
         isQuizFinished = false
         gamificationResult = nil
-        await loadNewQuestion()
+        Task {
+            await loadNewQuestion()
+        }
     }
 }
