@@ -16,8 +16,8 @@ struct IntroOnboardingView: View {
     
     var body: some View {
         ZStack {
-            // 🎬 Fond d'affiches de films animées (version simplifiée)
-            SimpleMovieBackground()
+            // 🎬 Aurora Background
+            AuroraBackground()
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {

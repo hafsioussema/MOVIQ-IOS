@@ -449,10 +449,10 @@ struct NewsReviewsView: View {
                 Text(error)
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
-                Button("Retry") {
+                NebulaButton(title: "Retry") {
                     Task { await viewModel.loadArticles() }
                 }
-                .buttonStyle(.borderedProminent)
+                .padding(.horizontal)
             }
             .frame(maxWidth: .infinity)
             Spacer()
@@ -626,21 +626,11 @@ struct MovieReviewsView: View {
             }
             .zIndex(1)
             
-            Button {
+            NebulaButton(
+                title: "Search Reviews",
+                isLoading: viewModel.isLoading
+            ) {
                 Task { await viewModel.search() }
-            } label: {
-                Text("Search Reviews")
-                    .font(.system(size: 16, weight: .bold))
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(
-                        LinearGradient(
-                            colors: [Color(hex: "#A259FF"), Color(hex: "#7B2CBF")],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .cornerRadius(16)
             }
             .disabled(viewModel.selectedMovie == nil)
             .opacity(viewModel.selectedMovie == nil ? 0.5 : 1.0)

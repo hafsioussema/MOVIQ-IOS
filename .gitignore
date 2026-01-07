@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Xcode
+/build/
+*.xcuserstate
+**/xcuserdata/
+*.xcuserdatad/
+
+# Swift Package Manager
+/.build/
+
+# CocoaPods
+Pods/
+
+# Carthage
+/Carthage/Build/
+
+# Fastlane
+/fastlane/report.xml
+/fastlane/Preview.html
+/fastlane/screenshots

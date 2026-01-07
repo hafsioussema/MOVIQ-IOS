@@ -44,17 +44,9 @@ struct ActorRumorDetailView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             // Background gradient
-            LinearGradient(
-                colors: [
-                    Color(hex: "0F0C29"),
-                    Color(hex: "302B63"),
-                    Color(hex: "24243e"),
-                    Color(hex: "1a1a2e")
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Background gradient
+            AuroraBackground()
+                .ignoresSafeArea()
             
             ScrollView {
                 VStack(spacing: 0) {

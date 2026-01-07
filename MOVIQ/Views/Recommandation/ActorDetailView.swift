@@ -12,7 +12,7 @@ struct ActorDetailView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             // Background
-            Color.black
+            AuroraBackground()
                 .ignoresSafeArea()
             
             if isLoading {
@@ -157,29 +157,44 @@ struct HeroHeaderSection: View {
     
     var body: some View {
         ZStack(alignment: .bottom) {
-            // Background Image with Blur
-            if let profileUrl = details.profileUrl, let url = URL(string: profileUrl) {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .frame(height: 400)
-                            .blur(radius: 20)
+            // Background Layer (Image + Gradient)
+            ZStack {
+                // Background Image with Blur
+                if let profileUrl = details.profileUrl, let url = URL(string: profileUrl) {
+                    AsyncImage(url: url) { phase in
+                        if case .success(let image) = phase {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(height: 400)
+                                .blur(radius: 30) // Increased blur for smoother look
+                        }
                     }
                 }
+                
+                // Gradient Overlay
+                LinearGradient(
+                    gradient: Gradient(colors: [
+                        Color.black.opacity(0.2),
+                        Color.black.opacity(0.6),
+                        Color.black.opacity(0.9)
+                    ]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
-            
-            // Gradient Overlay
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    Color.clear,
-                    Color.black.opacity(0.7),
-                    Color.black
-                ]),
-                startPoint: .top,
-                endPoint: .bottom
+            .mask(
+                LinearGradient(
+                    gradient: Gradient(stops: [
+                        .init(color: .black, location: 0.0),
+                        .init(color: .black, location: 0.7),
+                        .init(color: .clear, location: 1.0)
+                    ]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             )
+            .frame(height: 400)
             
             // Content
             VStack(spacing: 20) {
@@ -195,19 +210,19 @@ struct HeroHeaderSection: View {
                                     .resizable()
                                     .scaledToFill()
                                     .frame(width: 180, height: 180)
-                            .clipShape(Circle())
-                    case .empty:
+                                    .clipShape(Circle())
+                            case .empty:
                                 ProgressView()
                                     .tint(.white)
                             default:
-                        Circle()
-                            .fill(Color(hex: actor.backgroundColor))
+                                Circle()
+                                    .fill(Color(hex: actor.backgroundColor))
                                     .frame(width: 180, height: 180)
-                            .overlay(
-                                Text(actor.initials)
+                                    .overlay(
+                                        Text(actor.initials)
                                             .font(.system(size: 64, weight: .bold))
-                                    .foregroundColor(.white)
-                            )
+                                            .foregroundColor(.white)
+                                    )
                             }
                         }
                     } else if let profileUrl = actor.profileUrl, let url = URL(string: profileUrl) {
@@ -223,11 +238,11 @@ struct HeroHeaderSection: View {
                                 Circle()
                                     .fill(Color(hex: actor.backgroundColor))
                                     .frame(width: 180, height: 180)
-                            .overlay(
+                                    .overlay(
                                         Text(actor.initials)
                                             .font(.system(size: 64, weight: .bold))
                                             .foregroundColor(.white)
-                            )
+                                    )
                             }
                         }
                     } else {
@@ -242,7 +257,7 @@ struct HeroHeaderSection: View {
                     }
                     
                     // Shimmer Effect
-                                Circle()
+                    Circle()
                         .fill(
                             LinearGradient(
                                 gradient: Gradient(colors: [
@@ -694,17 +709,11 @@ struct ErrorView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
             
-            Button(action: onRetry) {
-                Text("Retry")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.white.opacity(0.2))
-                    )
-            }
+            NebulaButton(
+                title: "Retry",
+                action: onRetry
+            )
+            .padding(.horizontal, 24)
             Spacer()
         }
     }
@@ -827,44 +836,26 @@ struct ActionButtonsSection: View {
     var body: some View {
         HStack(spacing: 12) {
             // Share Button
-            Button(action: { showShareSheet = true }) {
-                HStack {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 16, weight: .medium))
-                    Text("Share")
-                        .font(.system(size: 16, weight: .medium))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.white.opacity(0.15))
-                )
+            NebulaButton(
+                title: "Share",
+                icon: "square.and.arrow.up",
+                isSecondary: true
+            ) {
+                showShareSheet = true
             }
             
             // Follow Button
-            Button(action: {
+            NebulaButton(
+                title: isFollowing ? "Following" : "Follow",
+                icon: isFollowing ? "person.fill.checkmark" : "person.badge.plus",
+                isSecondary: false // Always primary for main action
+            ) {
                 isFollowing.toggle()
                 if isFollowing {
                     FollowedActorsManager.shared.saveFollowedActor(details)
                 } else {
                     FollowedActorsManager.shared.removeFollowedActor(actorId: details.id)
                 }
-            }) {
-                HStack {
-                    Image(systemName: isFollowing ? "person.fill.checkmark" : "person.badge.plus")
-                        .font(.system(size: 16, weight: .medium))
-                    Text(isFollowing ? "Following" : "Follow")
-                        .font(.system(size: 16, weight: .medium))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(isFollowing ? Color.blue : Color.white.opacity(0.15))
-                )
             }
         }
         .padding(.horizontal, 20)

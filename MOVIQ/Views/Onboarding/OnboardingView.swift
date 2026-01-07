@@ -132,40 +132,18 @@ struct OnboardingView: View {
                                                                             Spacer()
                                                                             HStack {
                                                                                 Spacer()
-                                                                                Button(action: {
+                                                                                NebulaButton(
+                                                                                    title: "Start MOVIQ",
+                                                                                    icon: "arrow.right.circle.fill",
+                                                                                    isLoading: viewModel.isSaving
+                                                                                ) {
                                                                                     Task {
                                                                                         await viewModel.saveUserData()
                                                                                     }
-                                                                                }) {
-                                                                                    HStack(spacing: 8) {
-                                                                                        if viewModel.isSaving {
-                                                                                            ProgressView()
-                                                                                                                                        .tint(.white)
-                                                                                                                                } else {
-                                                                                                                                    Text("Start MOVIQ")
-                                                                                                                                        .font(.headline)
-                                                                                                                                        .foregroundColor(.white)
-                                                                                                                                    Image(systemName: "arrow.right.circle.fill")
-                                                                                                                                        .font(.title2)
-                                                                                                                                        .foregroundColor(.white)
-                                                                                                                                }
-                                                                                                                            }
-                                                                                                                            .padding(.vertical, 14)
-                                                                                                                            .padding(.horizontal, 22)
-                                                                                                                            .background(
-                                                                                                                                LinearGradient(
-                                                                                                                                    colors: [Color.primaryPurple, Color.purple.opacity(0.6)],
-                                                                                                                                    startPoint: .topLeading,
-                                                                                                                                    endPoint: .bottomTrailing
-                                                                                                                                )
-                                                                                                                            )
-                                                                                                                            .cornerRadius(30)
-                                                                                                                            .shadow(color: .white.opacity(0.25), radius: 6, y: 3)
-                                                                                                                            .transition(.opacity.combined(with: .scale))
-                                                                                                                        }
-                                                                                                                        .padding(.bottom, 40)
-                                                                                                                        .padding(.trailing, 24)
-                                                                                                                        .disabled(viewModel.isSaving)
+                                                                                }
+                                                                                .padding(.bottom, 40)
+                                                                                .padding(.trailing, 24)
+                                                                                .disabled(viewModel.isSaving)
                                                                                                                     }
                                                                                                                 }
                                                                                                                 .animation(.easeInOut(duration: 0.3), value: viewModel.isFormValid)

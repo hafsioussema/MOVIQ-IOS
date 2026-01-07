@@ -437,36 +437,17 @@ struct ProfileView: View {
                         .padding(.vertical, 8)
 
                         // 🚪 Logout Button
-                        Button {
+                        // 🚪 Logout Button
+                        NebulaButton(
+                            title: "Log out",
+                            icon: "arrow.right.circle.fill",
+                            isLoading: isLoggingOut
+                        ) {
                             Task {
                                 isLoggingOut = true
                                 await appViewModel.logout()
                                 isLoggingOut = false
                             }
-                        } label: {
-                            HStack(spacing: 12) {
-                                if isLoggingOut {
-                                    ProgressView()
-                                        .tint(.white)
-                                } else {
-                                    Image(systemName: "arrow.right.circle.fill")
-                                        .font(.system(size: 18, weight: .semibold))
-                                    Text("Log out")
-                                        .font(.system(size: 16, weight: .bold, design: .default))
-                                }
-                            }
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(
-                                LinearGradient(
-                                    colors: [.red.opacity(0.85), .red.opacity(0.65)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .cornerRadius(18)
-                            .shadow(color: .red.opacity(0.5), radius: 12, x: 0, y: 6)
                         }
                         .padding(.horizontal)
                         .padding(.bottom, 40)

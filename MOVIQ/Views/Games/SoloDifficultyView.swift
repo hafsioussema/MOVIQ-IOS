@@ -45,11 +45,10 @@ struct SoloDifficultyView: View {
                             Spacer()
                         }
                         .padding(.horizontal, 24)
-                        .padding(.top, max(geometry.safeAreaInsets.top, 16))
+                        .padding(.top, max(geometry.safeAreaInsets.top, 16) + 30)
                         .frame(height: 60)
                         
-                        ScrollView(showsIndicators: false) {
-                            VStack(spacing: 0) {
+                        VStack(spacing: 0) {
                                 Spacer().frame(height: geometry.size.height * 0.02)
                                 
                                 // TITLE & ANIMATION
@@ -128,7 +127,6 @@ struct SoloDifficultyView: View {
                                 
                                 Spacer().frame(height: geometry.size.height * 0.15)
                             }
-                        }
                     }
                     
                     // START BUTTON (Floating at bottom)
@@ -236,7 +234,7 @@ struct SoloDifficultyView: View {
         
         @State private var currentIndex: Int = 0
         @State private var dragOffset: CGFloat = 0
-        @State private var arrowAlpha: Double = 0.4
+        @State private var arrowAlpha: Double = 0.8
         
         var body: some View {
             VStack(spacing: 10) {
@@ -308,10 +306,8 @@ struct SoloDifficultyView: View {
                     currentIndex = index
                 }
                 
-                // Arrow pulse animation
-                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                    arrowAlpha = 1.0
-                }
+                // Arrow pulse animation removed
+                arrowAlpha = 0.8
             }
             .onChange(of: selectedOption) { newValue in
                 if let index = options.firstIndex(of: newValue) {

@@ -11,15 +11,9 @@ struct DailyLimitDetailsView: View {
     
     var body: some View {
         ZStack {
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    Color(red: 0.1, green: 0.1, blue: 0.18),
-                    Color(red: 0.09, green: 0.13, blue: 0.24)
-                ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+            // Aurora Background
+            AuroraBackground()
+                .ignoresSafeArea()
             
             if let status = status {
                 ScrollView {

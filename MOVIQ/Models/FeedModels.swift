@@ -57,7 +57,7 @@ struct Post: Identifiable, Codable {
     let movieData: MovieData?
     let content: String
     let mood: Mood?
-    let tags: [String]
+    let tags: [String]?
     var likesCount: Int
     var commentsCount: Int
     let mediaUrl: String?
@@ -89,7 +89,7 @@ struct Post: Identifiable, Codable {
     }
     
     var parsedTags: [String] {
-        tags.flatMap { $0.split(separator: ",").map(String.init) }
+        tags.flatMap { $0.split(separator: ",").map(String.init) }!
     }
 }
 

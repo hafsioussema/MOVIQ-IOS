@@ -66,6 +66,7 @@ struct RecommandationHomeView: View {
             viewModel.getUserProfile()
             viewModel.getUserTasteProfile()
             viewModel.getViewingStatistics()
+            viewModel.getPersonalizedRecommendations(limit: 20)
             viewModel.getTrendingMovies(timeframe: "week", limit: 20)
             loadDailyTrailers()
             withAnimation(.easeOut(duration: 0.5)) {
